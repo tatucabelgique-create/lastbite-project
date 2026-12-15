@@ -1,4 +1,6 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   // Servi depuis un domaine personnalisé une fois lastbite.eu branché (voir
@@ -9,7 +11,15 @@ export default defineConfig({
   // .claude/launch.json.
   server: { port: 5174 },
   preview: { port: 4174 },
-  // Un seul point d'entrée pour l'instant (landing statique) — app.html +
-  // le plugin React rejoindront cette config en Phase 4, même pattern que
-  // relief.lu (vite.config.js, deux pages distinctes du même site).
+  plugins: [react()],
+  build: {
+    rollupOptions: {
+      // index.html (landing statique) et app.html (l'app React) sont deux
+      // pages distinctes du même site — même pattern que relief.lu.
+      input: {
+        main: resolve(__dirname, "index.html"),
+        app: resolve(__dirname, "app.html"),
+      },
+    },
+  },
 });
