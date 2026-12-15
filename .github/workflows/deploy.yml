@@ -27,6 +27,9 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://zrafzmrqpxkmgakfwxjy.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_dPazjKS9tWRw0SFiPvIvQA_WOgVZXqG
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
