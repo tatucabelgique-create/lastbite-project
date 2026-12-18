@@ -10,7 +10,7 @@ import { useI18n } from "../lib/i18n.jsx";
 // l'utilisateur, malgré la réserve soulevée plus tôt sur les règles de
 // consommation/sécurité alimentaire propres à chaque pays).
 const BRAND = "LASTBITE by RELIEF.LU";
-const CONTACT = "giovanni.ehp@gmail.com";
+const CONTACT = "contact@lastbite.eu";
 const COMPANY = "RELIEF.LU SARL-S";
 const ADDRESS = "2, rue Dr. Elvire Engel, L-8346 Grass, Luxembourg";
 
