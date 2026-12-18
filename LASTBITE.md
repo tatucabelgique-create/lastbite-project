@@ -1,9 +1,50 @@
 # LastBite — état du projet
 
-Extension de l'activité de relief.lu (même société) vers la Belgique, la
-France et l'Allemagne. Voir `/Users/mac/Downloads/relief-project/RELIEF.md`
-pour les leçons générales (JWT fragile, secret maison, bouton Test, etc.) —
-ce fichier ne documente que ce qui est spécifique à LastBite.
+Extension de l'activité de relief.lu (même société, même fondateur —
+décision du 2026-12-18) vers la Belgique, la France et l'Allemagne, sous une
+marque et un domaine différents. Voir
+`/Users/mac/Downloads/relief-project/RELIEF.md` pour les leçons générales du
+même fondateur (JWT fragile, secret maison, bouton Test, règles de travail)
+— ce fichier ne documente que ce qui est spécifique à LastBite.
+
+## Décisions de structure (validées avec l'utilisateur)
+
+- Même société/structure juridique que relief.lu (`RELIEF.LU SARL-S`), pas
+  une entité séparée.
+- Même stack technique (Vite/React + landing vanille + Supabase + GitHub
+  Actions/Pages).
+- **Projet Supabase séparé** de relief.lu (même modèle que relief.lu vs
+  Tatuca) — plan gratuit, dans la limite des 2 projets actifs autorisés
+  (Tatuca étant en pause, ne compte pas dans la limite).
+- Marchés : Belgique, France, Allemagne → langues `fr` et `de` (pas d'anglais
+  pour l'instant).
+- **Même compte Stripe** que relief.lu (choix du fondateur, pas une entité
+  séparée) — un endpoint de webhook dédié est nécessaire malgré tout, un
+  webhook Stripe ne peut livrer qu'à une seule URL (voir plus bas).
+- Contenu juridique (mentions légales, confidentialité, CGU, cookies) repris
+  **tel quel** de relief.lu (même société légale, même adresse) — seul le nom
+  de marque affiché change (`LASTBITE by RELIEF.LU` au lieu de `relief.lu`).
+  Choix explicite de l'utilisateur, malgré la réserve soulevée sur les règles
+  de consommation/sécurité alimentaire propres à chaque pays (BE/FR/DE vs
+  Luxembourg) — à garder en tête si ça doit être révisé un jour.
+
+## Infrastructure
+
+- **Repo** : https://github.com/tatucabelgique-create/lastbite-project
+- **Domaine** : lastbite.eu — DNS chez LWS (4 enregistrements A vers les IP
+  GitHub Pages `185.199.108/109/110/111.153`), GitHub Pages configuré en
+  Custom Domain, HTTPS forcé.
+- **Supabase** : projet séparé de relief.lu, réf. `zrafzmrqpxkmgakfwxjy`,
+  plan gratuit, région Europe.
+- **Email (Auth Supabase + SMTP)** : Resend, domaine `lastbite.eu` vérifié
+  séparément de relief.lu (DKIM/SPF chez LWS), clé API dédiée
+  (`lastbite-smtp`, accès "Sending access" uniquement, pas "Full access").
+  Nécessaire car la limite d'email native de Supabase (quelques emails/heure)
+  est trop basse pour un vrai usage.
+- **Stripe** : même compte que relief.lu, mode **test** pour l'instant
+  (clé `sk_test_...` en secret Supabase `STRIPE_SECRET_KEY`).
+- **Contact** : `contact@lastbite.eu` (textes juridiques), à distinguer du
+  compte Resend qui envoie techniquement les emails d'auth.
 
 ## Supabase Edge Functions — correspondance des noms
 
@@ -11,16 +52,91 @@ Le dialogue "Create new function" de Supabase assigne un nom aléatoire si le
 texte pré-rempli n'est pas effacé avant de taper le vrai nom. Vérifié dès la
 création de chaque fonction, pas après coup :
 
-| Dossier local | Nom affiché sur Supabase |
-|---|---|
-| `create-checkout-session` | `smooth-function` |
-| `stripe-webhook` | `clever-api` |
-| `create-connect-account` | `bright-service` |
+| Dossier local | Nom affiché sur Supabase | Rôle |
+|---|---|---|
+| `create-checkout-session` | `smooth-function` | Crée la session Stripe Checkout |
+| `stripe-webhook` | `clever-api` | Marque payé / libère le stock si session expirée |
+| `create-connect-account` | `bright-service` | Onboarding Stripe Connect du commerçant |
 
-## Infrastructure
+`clever-api` a "Enforce JWT Verification" **décoché** (Stripe appelle avec sa
+propre signature, pas un JWT Supabase) — sécurisé par la vérification de
+signature Stripe (`STRIPE_WEBHOOK_SECRET`) à l'intérieur du code, pas par la
+passerelle Supabase.
 
-- **Repo** : https://github.com/tatucabelgique-create/lastbite-project
-- **Domaine** : lastbite.eu (DNS chez LWS, GitHub Pages)
-- **Supabase** : projet séparé de relief.lu (`zrafzmrqpxkmgakfwxjy`), plan gratuit
-- **Email (Auth + SMTP)** : Resend, domaine `lastbite.eu` vérifié séparément de relief.lu, clé API dédiée (`lastbite-smtp`, accès "Sending access" uniquement)
-- **Stripe** : même compte que relief.lu (choix du fondateur), mode test pour l'instant
+Le webhook Stripe est enregistré sur le scope **"Votre compte"** (2
+événements : `checkout.session.completed`, `checkout.session.expired`) — pas
+"Connected accounts" (`account.updated` n'est pas encore traité, juste un
+emplacement réservé dans le code pour la Phase 11).
+
+## État d'avancement — Phases 1 à 10 toutes faites
+
+1. **Repo + coquille statique déployée** — pipeline GitHub Actions validé.
+2. **Landing réelle** — logo (dégradé crème→navy dans l'en-tête, le logo a
+   une partie navy illisible sur fond sombre sans ce dégradé), i18n fr/de,
+   bandeau cookies (structure posée, traceurs GA/Clarity/Pixel pas encore
+   branchés — pas de comptes créés pour l'instant).
+3. **Supabase + schéma minimal** — `merchants` (avec `country`, `stripe_account_id`),
+   `bags`, `reservations` (avec `payment_status`, `stripe_session_id`),
+   fonctions `reserve_bag`/`release_reservation`/`get_reservation_public`.
+   RLS : lecture publique des commerçants/paniers actifs, écriture/lecture
+   commerçant limitée à ses propres lignes, **pas de policy SELECT ouverte
+   sur `reservations`** (une fonction dédiée `security definer` est utilisée
+   à la place pour éviter d'exposer toute la table via la clé anon).
+4. **Coquille React** affichant les vraies données Supabase.
+5. **Recherche + tri par distance** — texte libre + géocodage (Photon pour
+   la recherche publique côté client, Nominatim prévu pour géocoder
+   l'adresse d'un commerçant à l'inscription — pas encore branché, aucun
+   formulaire d'adresse commerçant pour l'instant, juste ville en texte
+   libre). Pas de liste de villes fermée (contrairement à relief.lu) —
+   ne passerait pas à l'échelle sur 3 pays.
+6. **Inscription/connexion commerçant** — lien magique (+ code OTP en
+   repli), formulaire minimal (nom, pays, ville). Piège résolu : le retour
+   du lien magique ramenait sur la vue client par défaut (vue jamais
+   reflétée dans l'URL) — corrigé avec le même mécanisme que relief.lu
+   (`lastbite-pending-view` en localStorage, consommé une fois au montage).
+7. **Réservation sans paiement** — `reserve_bag` décrémente le stock,
+   génère un code de retrait, sans auth client (email libre, pas de compte
+   consommateur comme sur relief.lu — simplification volontaire du MVP).
+8. **Stripe Connect + paiement** — version volontairement simplifiée par
+   rapport à relief.lu (pas de majoration de service, pas de TVA séparée,
+   commission fixe 20% codée en dur, pas d'email/notification de
+   confirmation). Testé de bout en bout avec la carte test
+   `4242 4242 4242 4242` : réservation → Checkout → webhook → code de
+   retrait affiché uniquement si `payment_status='paid'` (vraie
+   vérification, pas un affichage optimiste).
+9. **Domaine lastbite.eu** — fait plus tôt que prévu dans le plan (priorité
+   demandée par l'utilisateur), voir Infrastructure ci-dessus.
+10. **Contenu juridique FR/DE** — voir décision ci-dessus (repris de
+    relief.lu, marque changée).
+
+## Explicitement reporté — Phase 11 (ne pas construire sans demande explicite)
+
+Avis/favoris, notifications push + rappels quotidiens (première vraie
+utilisation du pattern secret maison `x-cron-secret`/`CRON_SECRET` pour un
+job cron, à appliquer dès le départ plutôt qu'un JWT — voir RELIEF.md),
+paniers récurrents, paiement en espèces, tableau de bord commerçant (publier
+un panier — actuellement un commerçant peut s'inscrire et connecter Stripe,
+mais n'a aucun moyen de publier un sachet depuis l'app, seulement via
+insertion SQL manuelle), RPC admin, app native Capacitor, traqueurs
+analytics réels (GA/Clarity/Pixel — comptes pas créés), gestion `account.updated`
+côté webhook (nécessiterait un 2e endpoint Stripe, scope "Connected accounts").
+
+## Fichiers clés
+
+- `src/App.jsx` — vue publique (recherche, liste, réservation, paiement) +
+  bascule vers `MerchantAuth.jsx`.
+- `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
+  commerçant.
+- `src/components/LegalModal.jsx` — textes juridiques FR/DE.
+- `src/lib/{auth,merchants,reservations,payments,geolocation}.js` —
+  logique métier, chacun avec son rôle précis (voir commentaires en tête de
+  fichier).
+- `db/schema-01-baseline.sql`, `db/schema-02-location.sql` — migrations SQL
+  (+ la migration Phase 8 jamais sauvegardée en fichier local, seulement
+  exécutée directement — **à rattraper si besoin**, voir "à faire" ci-dessous).
+
+## À faire / points ouverts
+
+- Aucun moyen pour un commerçant de publier un sachet depuis l'app (Phase 11).
+- `.env.local` contient la clé anon réelle (gitignored, jamais commité) —
+  si ce projet est un jour cloné ailleurs, repartir de `.env.local.example`.
