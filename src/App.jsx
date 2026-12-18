@@ -3,10 +3,11 @@ import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces } from "./lib/geolocation";
 import { consumePendingView } from "./lib/auth";
+import { reserveBag } from "./lib/reservations";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 
 // Coquille minimale (Phase 4) + filtre de localisation (Phase 5) + inscription
-// commerçant (Phase 6, lien ci-dessous). Toujours sans réservation — Phase 7.
+// commerçant (Phase 6) + réservation sans paiement (Phase 7, ci-dessous).
 export default function App() {
   const { t } = useI18n();
   // Restaure la vue "merchant" après un retour de lien magique (voir
@@ -19,6 +20,11 @@ export default function App() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [userPos, setUserPos] = useState(null);
   const debounceRef = useRef(null);
+  const [reserving, setReserving] = useState(null); // bag en cours de réservation
+  const [reserveEmail, setReserveEmail] = useState("");
+  const [reserveError, setReserveError] = useState("");
+  const [reserveResult, setReserveResult] = useState(null); // { pickup_code }
+  const [reserveLoading, setReserveLoading] = useState(false);
 
   useEffect(() => {
     supabase
@@ -52,6 +58,35 @@ export default function App() {
     setUserPos(place);
     setSuggestions([]);
     setShowSuggestions(false);
+  }
+
+  function openReserve(bag) {
+    setReserving(bag);
+    setReserveEmail("");
+    setReserveError("");
+    setReserveResult(null);
+  }
+
+  async function handleReserve(e) {
+    e.preventDefault();
+    setReserveLoading(true);
+    setReserveError("");
+    try {
+      const result = await reserveBag(reserving.id, reserveEmail.trim(), 1);
+      setReserveResult(result);
+      // Le stock a changé — on recharge la liste pour refléter le nouveau
+      // quantity_left (voire faire disparaître le panier si épuisé).
+      const { data } = await supabase
+        .from("bags")
+        .select("id, title, description, price_cents, pickup_start, pickup_end, merchants(business_name, city, lat, lng)")
+        .eq("status", "active")
+        .gt("quantity_left", 0);
+      setBags(data || []);
+    } catch (err) {
+      setReserveError(err.message || "Une erreur est survenue.");
+    } finally {
+      setReserveLoading(false);
+    }
   }
 
   const sortedBags = useMemo(() => {
@@ -158,8 +193,65 @@ export default function App() {
             {bag.distanceKm != null && ` · ${bag.distanceKm.toFixed(1)} km`}
           </p>
           <p style={{ margin: "4px 0" }}>{(bag.price_cents / 100).toFixed(2)} €</p>
+          <button
+            type="button"
+            onClick={() => openReserve(bag)}
+            style={{ marginTop: 8, padding: "8px 16px", border: "1px solid #ccc", borderRadius: 8, cursor: "pointer" }}
+          >
+            Réserver
+          </button>
         </div>
       ))}
+
+      {reserving && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div style={{ background: "#fff", borderRadius: 12, padding: 24, maxWidth: 360, width: "100%" }}>
+            {reserveResult ? (
+              <>
+                <h3>Réservation confirmée</h3>
+                <p>Présente ce code au retrait :</p>
+                <p style={{ fontSize: 28, fontWeight: 700, letterSpacing: 2, textAlign: "center" }}>
+                  {reserveResult.pickup_code}
+                </p>
+                <button type="button" onClick={() => setReserving(null)} style={{ width: "100%", padding: 10, marginTop: 12 }}>
+                  Fermer
+                </button>
+              </>
+            ) : (
+              <form onSubmit={handleReserve}>
+                <h3>Réserver "{reserving.title}"</h3>
+                <input
+                  type="email"
+                  required
+                  value={reserveEmail}
+                  onChange={(e) => setReserveEmail(e.target.value)}
+                  placeholder="ton@email.com"
+                  style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
+                />
+                {reserveError && <p style={{ color: "crimson" }}>{reserveError}</p>}
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button type="button" onClick={() => setReserving(null)} style={{ flex: 1, padding: 10 }}>
+                    Annuler
+                  </button>
+                  <button type="submit" disabled={reserveLoading} style={{ flex: 1, padding: 10 }}>
+                    {reserveLoading ? "…" : "Confirmer"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
