@@ -1,0 +1,41 @@
+import { supabase } from "./supabase";
+
+export async function getMerchantBags(merchantId) {
+  const { data, error } = await supabase
+    .from("bags")
+    .select("*")
+    .eq("merchant_id", merchantId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function createBag(merchantId, { title, description, category, priceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }) {
+  const { error } = await supabase.from("bags").insert({
+    merchant_id: merchantId,
+    title,
+    description,
+    category,
+    price_cents: priceCents,
+    quantity_total: quantityTotal,
+    quantity_left: quantityTotal,
+    pickup_start: pickupStart,
+    pickup_end: pickupEnd,
+    image_url: imageUrl || null,
+  });
+  if (error) throw error;
+}
+
+export async function cancelBag(bagId) {
+  const { error } = await supabase.from("bags").update({ status: "cancelled" }).eq("id", bagId);
+  if (error) throw error;
+}
+
+// Même bucket que les photos de profil commerçant (public, déjà autorisé en
+// écriture pour tout utilisateur authentifié depuis la Phase 3).
+export async function uploadBagPhoto(merchantId, file) {
+  const path = `${merchantId}/${Date.now()}-${file.name}`;
+  const { error } = await supabase.storage.from("bag-photos").upload(path, file);
+  if (error) throw error;
+  return supabase.storage.from("bag-photos").getPublicUrl(path).data.publicUrl;
+}

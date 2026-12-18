@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { sendMagicLink, verifyOtpCode, getCurrentUser, onAuthChange, getErrorMessage } from "../lib/auth";
 import { getOwnMerchant, registerMerchant } from "../lib/merchants";
 import { createConnectAccount } from "../lib/payments";
+import MerchantDashboard from "./MerchantDashboard";
 
 // Phase 6 — inscription/connexion commerçant minimale : lien magique (ou
 // code OTP en repli, utile en PWA installée), puis formulaire d'inscription
@@ -154,7 +155,7 @@ export default function MerchantAuth() {
         {merchant.stripe_account_id ? "Reprendre la configuration Stripe" : "Connecter mon compte Stripe"}
       </button>
       {msg && <p style={{ color: "crimson" }}>{msg.text}</p>}
-      <p style={{ color: "#666", marginTop: 16 }}>Le tableau de bord (publier des paniers) arrive dans une phase suivante.</p>
+      <MerchantDashboard merchant={merchant} />
     </div>
   );
 }

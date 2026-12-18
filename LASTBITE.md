@@ -109,34 +109,53 @@ emplacement réservé dans le code pour la Phase 11).
 10. **Contenu juridique FR/DE** — voir décision ci-dessus (repris de
     relief.lu, marque changée).
 
-## Explicitement reporté — Phase 11 (ne pas construire sans demande explicite)
+## Phase 11 — en cours, chantier par chantier
 
-Avis/favoris, notifications push + rappels quotidiens (première vraie
-utilisation du pattern secret maison `x-cron-secret`/`CRON_SECRET` pour un
-job cron, à appliquer dès le départ plutôt qu'un JWT — voir RELIEF.md),
-paniers récurrents, paiement en espèces, tableau de bord commerçant (publier
-un panier — actuellement un commerçant peut s'inscrire et connecter Stripe,
-mais n'a aucun moyen de publier un sachet depuis l'app, seulement via
-insertion SQL manuelle), RPC admin, app native Capacitor, traqueurs
-analytics réels (GA/Clarity/Pixel — comptes pas créés), gestion `account.updated`
-côté webhook (nécessiterait un 2e endpoint Stripe, scope "Connected accounts").
+**Fait : tableau de bord commerçant (publier un panier)** — un commerçant
+connecté peut désormais publier un sachet (titre, description, catégorie,
+prix, quantité, créneau de retrait, photo optionnelle), voir la liste de ses
+propres sachets avec leur statut, et en annuler un (`status = 'cancelled'`,
+pas de suppression — garde l'historique des réservations liées). Aucune
+migration SQL requise : le schéma et les policies RLS `merchants can
+insert/update their own bags` existaient déjà depuis la Phase 3. Testé de
+bout en bout par l'utilisateur : publication → affichage correct côté vue
+publique (titre/prix) → annulation → disparition de la vue publique (après
+rafraîchissement — la liste des sachets n'est chargée qu'une fois au
+montage, pas de temps réel, même limitation que pour une nouvelle
+réservation). Si `merchant.stripe_account_id` est vide, un avertissement
+non bloquant s'affiche (la publication reste possible, Stripe n'est
+vérifié qu'au moment du paiement côté client).
+
+En testant, un bug de redirection a été trouvé et corrigé : `localhost`
+n'était pas dans la liste blanche Supabase (Authentication → URL
+Configuration → Redirect URLs), donc le lien magique retombait sur le Site
+URL par défaut (`https://lastbite.eu`, la landing statique) au lieu de
+revenir sur l'app locale en cours de test. Ajouté : `http://localhost:5174/**`.
+
+**Encore reporté** : avis/favoris, notifications push + rappels quotidiens
+(première vraie utilisation du pattern secret maison
+`x-cron-secret`/`CRON_SECRET` pour un job cron, à appliquer dès le départ
+plutôt qu'un JWT — voir RELIEF.md), paniers récurrents, paiement en
+espèces, RPC admin, app native Capacitor, traqueurs analytics réels
+(GA/Clarity/Pixel — comptes pas créés), gestion `account.updated` côté
+webhook (nécessiterait un 2e endpoint Stripe, scope "Connected accounts").
 
 ## Fichiers clés
 
 - `src/App.jsx` — vue publique (recherche, liste, réservation, paiement) +
   bascule vers `MerchantAuth.jsx`.
 - `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
-  commerçant.
+  commerçant, affiche `MerchantDashboard` une fois le compte créé.
+- `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler
+  ses propres sachets (Phase 11).
 - `src/components/LegalModal.jsx` — textes juridiques FR/DE.
-- `src/lib/{auth,merchants,reservations,payments,geolocation}.js` —
+- `src/lib/{auth,merchants,bags,reservations,payments,geolocation}.js` —
   logique métier, chacun avec son rôle précis (voir commentaires en tête de
   fichier).
-- `db/schema-01-baseline.sql`, `db/schema-02-location.sql` — migrations SQL
-  (+ la migration Phase 8 jamais sauvegardée en fichier local, seulement
-  exécutée directement — **à rattraper si besoin**, voir "à faire" ci-dessous).
+- `db/schema-01-baseline.sql`, `db/schema-02-location.sql`,
+  `db/schema-03-payments.sql` — migrations SQL.
 
 ## À faire / points ouverts
 
-- Aucun moyen pour un commerçant de publier un sachet depuis l'app (Phase 11).
 - `.env.local` contient la clé anon réelle (gitignored, jamais commité) —
   si ce projet est un jour cloné ailleurs, repartir de `.env.local.example`.
