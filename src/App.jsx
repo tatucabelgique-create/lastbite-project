@@ -6,6 +6,7 @@ import { consumePendingView } from "./lib/auth";
 import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
 import { createCheckoutSession } from "./lib/payments";
 import MerchantAuth from "./components/MerchantAuth.jsx";
+import LegalModal from "./components/LegalModal.jsx";
 
 // Coquille minimale (Phase 4) + filtre de localisation (Phase 5) + inscription
 // commerçant (Phase 6) + réservation sans paiement (Phase 7, ci-dessous).
@@ -30,6 +31,7 @@ export default function App() {
   // d'inscription ci-dessus, puisque la page est entièrement rechargée après
   // Stripe (redirection complète, pas une navigation interne).
   const [paymentResult, setPaymentResult] = useState(null); // { status: "paid"|"cancelled"|"pending", pickup_code? }
+  const [legalModal, setLegalModal] = useState(null); // "mentions" | "confidentialite" | "cguClients" | "cguCommercants" | "cookies"
 
   useEffect(() => {
     supabase
@@ -292,6 +294,26 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <footer style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 40, fontSize: 12, color: "#999" }}>
+        <button type="button" onClick={() => setLegalModal("mentions")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
+          Mentions légales
+        </button>
+        <button type="button" onClick={() => setLegalModal("confidentialite")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
+          Confidentialité
+        </button>
+        <button type="button" onClick={() => setLegalModal("cguClients")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
+          CGU Clients
+        </button>
+        <button type="button" onClick={() => setLegalModal("cguCommercants")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
+          CGU Commerçants
+        </button>
+        <button type="button" onClick={() => setLegalModal("cookies")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
+          Cookies
+        </button>
+      </footer>
+
+      <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
     </div>
   );
 }
