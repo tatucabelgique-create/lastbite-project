@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces } from "./lib/geolocation";
+import MerchantAuth from "./components/MerchantAuth.jsx";
 
-// Coquille minimale (Phase 4) + filtre de localisation (Phase 5, option 1 :
-// texte libre + géocodage, pas de liste de villes fermée — voir
-// src/lib/geolocation.js). Toujours sans auth ni réservation.
+// Coquille minimale (Phase 4) + filtre de localisation (Phase 5) + inscription
+// commerçant (Phase 6, lien ci-dessous). Toujours sans réservation — Phase 7.
 export default function App() {
   const { t } = useI18n();
+  const [view, setView] = useState("public"); // "public" | "merchant"
   const [bags, setBags] = useState(null); // null = en cours de chargement
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState([]);
@@ -66,11 +67,31 @@ export default function App() {
     });
   }, [bags, userPos]);
 
+  if (view === "merchant") {
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => setView("public")}
+          style={{ position: "fixed", top: 16, left: 16, background: "none", border: "none", cursor: "pointer" }}
+        >
+          ← Retour
+        </button>
+        <MerchantAuth />
+      </div>
+    );
+  }
+
   if (bags === null) return <p>{t("app.loading")}</p>;
 
   return (
     <div style={{ maxWidth: 480, margin: "40px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
-      <h1>LastBite</h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1>LastBite</h1>
+        <button type="button" onClick={() => setView("merchant")} style={{ background: "none", border: "1px solid #ccc", borderRadius: 8, padding: "6px 12px", cursor: "pointer" }}>
+          Je suis commerçant
+        </button>
+      </div>
       <div style={{ position: "relative", marginBottom: 20 }}>
         <input
           type="text"
