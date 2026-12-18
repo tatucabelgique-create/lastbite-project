@@ -1,13 +1,28 @@
 import { supabase } from "./supabase";
 
+// La vue (public/merchant) n'est jamais reflétée dans l'URL (juste un state
+// React) — sans ça, le clic sur le lien magique recharge la page et retombe
+// toujours sur la vue par défaut, même si la demande venait de l'espace
+// commerçant (bug trouvé en testant la Phase 6, même piège déjà résolu sur
+// relief.lu de la même façon).
+const PENDING_VIEW_KEY = "lastbite-pending-view";
+
 // Connexion par lien magique — pas de mot de passe à gérer, même mécanisme
 // que relief.lu (src/lib/auth.js), réutilisé pour les commerçants ici aussi.
-export async function sendMagicLink(email) {
+// `view` (optionnel) : la vue à restaurer après le clic sur le lien.
+export async function sendMagicLink(email, view) {
+  if (view) localStorage.setItem(PENDING_VIEW_KEY, view);
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: window.location.href },
   });
   if (error) throw error;
+}
+
+export function consumePendingView() {
+  const view = localStorage.getItem(PENDING_VIEW_KEY);
+  localStorage.removeItem(PENDING_VIEW_KEY);
+  return view;
 }
 
 // Alternative au clic sur le lien : saisir le code reçu par email. Utile en

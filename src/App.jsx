@@ -2,13 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces } from "./lib/geolocation";
+import { consumePendingView } from "./lib/auth";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 
 // Coquille minimale (Phase 4) + filtre de localisation (Phase 5) + inscription
 // commerçant (Phase 6, lien ci-dessous). Toujours sans réservation — Phase 7.
 export default function App() {
   const { t } = useI18n();
-  const [view, setView] = useState("public"); // "public" | "merchant"
+  // Restaure la vue "merchant" après un retour de lien magique (voir
+  // sendMagicLink/consumePendingView, lib/auth.js) — sans ça, cliquer le
+  // lien reçu par email ramène toujours sur la vue client par défaut.
+  const [view, setView] = useState(() => consumePendingView() || "public"); // "public" | "merchant"
   const [bags, setBags] = useState(null); // null = en cours de chargement
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState([]);

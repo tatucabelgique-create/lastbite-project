@@ -31,7 +31,7 @@ export default function MerchantAuth() {
 
   async function handleSend() {
     try {
-      await sendMagicLink(email.trim());
+      await sendMagicLink(email.trim(), "merchant");
       setSent(true);
       setMsg({ type: "success", text: "Lien envoyé — vérifie tes emails." });
     } catch (err) {
