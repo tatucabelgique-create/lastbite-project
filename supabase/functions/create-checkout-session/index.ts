@@ -1,0 +1,98 @@
+// Crée une session Stripe Checkout pour une réservation déjà créée (en
+// payment_status='pending' — voir reserve_bag() dans schema-01-baseline.sql).
+// Version volontairement simplifiée par rapport à relief.lu : pas de majoration
+// de service, pas de TVA séparée, commission fixe — à complexifier plus tard
+// si besoin (Phase 11).
+// Secrets requis (Supabase Dashboard → Edge Functions → Secrets) :
+// STRIPE_SECRET_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (ces deux
+// derniers sont déjà fournis automatiquement par Supabase à chaque fonction).
+import Stripe from "npm:stripe@17";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20" });
+const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+// Commission plate pour l'instant (pas de taux négocié par commerçant comme
+// sur relief.lu) — à rendre configurable par commerçant plus tard si besoin.
+const COMMISSION_RATE = 0.2;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  try {
+    const { reservation_id, return_base } = await req.json();
+
+    const { data: reservation, error } = await supabase
+      .from("reservations")
+      .select("id, quantity, payment_status, bags(title, price_cents, merchants(stripe_account_id))")
+      .eq("id", reservation_id)
+      .single();
+
+    if (error || !reservation) {
+      return new Response(JSON.stringify({ error: "Réservation introuvable." }), { status: 404, headers: corsHeaders });
+    }
+    if (reservation.payment_status !== "pending") {
+      return new Response(JSON.stringify({ error: "Cette réservation a déjà été traitée." }), { status: 400, headers: corsHeaders });
+    }
+
+    const base = (return_base || "https://lastbite.eu/").replace(/\/+$/, "");
+    const merchantRow = reservation.bags.merchants as { stripe_account_id: string | null } | null;
+
+    const totalCents = reservation.bags.price_cents * reservation.quantity;
+    const commissionCents = Math.round(totalCents * COMMISSION_RATE);
+
+    // Vérifié en direct auprès de Stripe plutôt que de se fier à une colonne
+    // mise à jour par webhook — même raisonnement que relief.lu : ne jamais
+    // bloquer une vente si cette vérification échoue, juste ne pas répartir.
+    let canSplit = false;
+    if (merchantRow?.stripe_account_id) {
+      try {
+        const account = await stripe.accounts.retrieve(merchantRow.stripe_account_id);
+        canSplit = !!account.charges_enabled;
+      } catch {
+        canSplit = false;
+      }
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: "eur",
+            product_data: { name: reservation.bags.title },
+            unit_amount: reservation.bags.price_cents,
+          },
+          quantity: reservation.quantity,
+        },
+      ],
+      metadata: { reservation_id: reservation.id },
+      success_url: `${base}/app.html?paid=1&reservation=${reservation.id}`,
+      cancel_url: `${base}/app.html?paid=0&reservation=${reservation.id}`,
+      expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+      ...(canSplit && {
+        payment_intent_data: {
+          application_fee_amount: commissionCents,
+          transfer_data: { destination: merchantRow!.stripe_account_id! },
+        },
+      }),
+    });
+
+    await supabase.from("reservations").update({ stripe_session_id: session.id }).eq("id", reservation.id);
+
+    return new Response(JSON.stringify({ url: session.url }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : "Erreur inconnue." }), {
+      status: 500,
+      headers: corsHeaders,
+    });
+  }
+});

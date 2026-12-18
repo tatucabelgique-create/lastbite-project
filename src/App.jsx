@@ -3,7 +3,8 @@ import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces } from "./lib/geolocation";
 import { consumePendingView } from "./lib/auth";
-import { reserveBag } from "./lib/reservations";
+import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
+import { createCheckoutSession } from "./lib/payments";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 
 // Coquille minimale (Phase 4) + filtre de localisation (Phase 5) + inscription
@@ -23,8 +24,12 @@ export default function App() {
   const [reserving, setReserving] = useState(null); // bag en cours de réservation
   const [reserveEmail, setReserveEmail] = useState("");
   const [reserveError, setReserveError] = useState("");
-  const [reserveResult, setReserveResult] = useState(null); // { pickup_code }
   const [reserveLoading, setReserveLoading] = useState(false);
+  // Résultat au retour de Stripe Checkout (?paid=1|0&reservation=<id>, voir
+  // create-checkout-session) — distinct de la réservation en cours
+  // d'inscription ci-dessus, puisque la page est entièrement rechargée après
+  // Stripe (redirection complète, pas une navigation interne).
+  const [paymentResult, setPaymentResult] = useState(null); // { status: "paid"|"cancelled"|"pending", pickup_code? }
 
   useEffect(() => {
     supabase
@@ -33,6 +38,29 @@ export default function App() {
       .eq("status", "active")
       .gt("quantity_left", 0)
       .then(({ data }) => setBags(data || []));
+
+    // Retour de Stripe Checkout — voir create-checkout-session (success_url/
+    // cancel_url). "paid=1" ne veut pas dire payé avec certitude (le client
+    // peut être revenu avant la confirmation), d'où la vérification de
+    // payment_status en base plutôt que de se fier au seul paramètre d'URL.
+    const params = new URLSearchParams(window.location.search);
+    const reservationId = params.get("reservation");
+    const paid = params.get("paid");
+    if (reservationId) {
+      window.history.replaceState(null, "", window.location.pathname);
+      if (paid === "0") {
+        releaseReservation(reservationId).catch(() => {});
+        setPaymentResult({ status: "cancelled" });
+      } else {
+        getReservation(reservationId)
+          .then((r) => {
+            setPaymentResult(
+              r.payment_status === "paid" ? { status: "paid", pickup_code: r.pickup_code } : { status: "pending" }
+            );
+          })
+          .catch(() => setPaymentResult({ status: "error" }));
+      }
+    }
   }, []);
 
   function handleSearchChange(value) {
@@ -64,7 +92,6 @@ export default function App() {
     setReserving(bag);
     setReserveEmail("");
     setReserveError("");
-    setReserveResult(null);
   }
 
   async function handleReserve(e) {
@@ -72,19 +99,15 @@ export default function App() {
     setReserveLoading(true);
     setReserveError("");
     try {
+      // reserveBag décrémente déjà le stock (payment_status='pending') — si
+      // la redirection Stripe échoue ou si le client annule, releaseReservation
+      // (déclenché au retour sur ?paid=0, voir le useEffect plus haut) remet
+      // le sachet en stock.
       const result = await reserveBag(reserving.id, reserveEmail.trim(), 1);
-      setReserveResult(result);
-      // Le stock a changé — on recharge la liste pour refléter le nouveau
-      // quantity_left (voire faire disparaître le panier si épuisé).
-      const { data } = await supabase
-        .from("bags")
-        .select("id, title, description, price_cents, pickup_start, pickup_end, merchants(business_name, city, lat, lng)")
-        .eq("status", "active")
-        .gt("quantity_left", 0);
-      setBags(data || []);
+      const url = await createCheckoutSession(result.reservation_id);
+      window.location.href = url;
     } catch (err) {
       setReserveError(err.message || "Une erreur est survenue.");
-    } finally {
       setReserveLoading(false);
     }
   }
@@ -216,39 +239,56 @@ export default function App() {
           }}
         >
           <div style={{ background: "#fff", borderRadius: 12, padding: 24, maxWidth: 360, width: "100%" }}>
-            {reserveResult ? (
+            <form onSubmit={handleReserve}>
+              <h3>Réserver "{reserving.title}"</h3>
+              <input
+                type="email"
+                required
+                value={reserveEmail}
+                onChange={(e) => setReserveEmail(e.target.value)}
+                placeholder="ton@email.com"
+                style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
+              />
+              {reserveError && <p style={{ color: "crimson" }}>{reserveError}</p>}
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" onClick={() => setReserving(null)} style={{ flex: 1, padding: 10 }}>
+                  Annuler
+                </button>
+                <button type="submit" disabled={reserveLoading} style={{ flex: 1, padding: 10 }}>
+                  {reserveLoading ? "…" : "Payer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {paymentResult && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div style={{ background: "#fff", borderRadius: 12, padding: 24, maxWidth: 360, width: "100%", textAlign: "center" }}>
+            {paymentResult.status === "paid" && (
               <>
                 <h3>Réservation confirmée</h3>
                 <p>Présente ce code au retrait :</p>
-                <p style={{ fontSize: 28, fontWeight: 700, letterSpacing: 2, textAlign: "center" }}>
-                  {reserveResult.pickup_code}
-                </p>
-                <button type="button" onClick={() => setReserving(null)} style={{ width: "100%", padding: 10, marginTop: 12 }}>
-                  Fermer
-                </button>
+                <p style={{ fontSize: 28, fontWeight: 700, letterSpacing: 2 }}>{paymentResult.pickup_code}</p>
               </>
-            ) : (
-              <form onSubmit={handleReserve}>
-                <h3>Réserver "{reserving.title}"</h3>
-                <input
-                  type="email"
-                  required
-                  value={reserveEmail}
-                  onChange={(e) => setReserveEmail(e.target.value)}
-                  placeholder="ton@email.com"
-                  style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
-                />
-                {reserveError && <p style={{ color: "crimson" }}>{reserveError}</p>}
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button type="button" onClick={() => setReserving(null)} style={{ flex: 1, padding: 10 }}>
-                    Annuler
-                  </button>
-                  <button type="submit" disabled={reserveLoading} style={{ flex: 1, padding: 10 }}>
-                    {reserveLoading ? "…" : "Confirmer"}
-                  </button>
-                </div>
-              </form>
             )}
+            {paymentResult.status === "cancelled" && <p>Paiement annulé — ton panier a été libéré.</p>}
+            {paymentResult.status === "pending" && <p>Paiement en cours de confirmation, réessaie dans un instant.</p>}
+            {paymentResult.status === "error" && <p>Une erreur est survenue, contacte-nous si le paiement a bien été débité.</p>}
+            <button type="button" onClick={() => setPaymentResult(null)} style={{ width: "100%", padding: 10, marginTop: 12 }}>
+              Fermer
+            </button>
           </div>
         </div>
       )}
