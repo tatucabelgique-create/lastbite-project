@@ -14,14 +14,15 @@ export async function reserveBag(bagId, email, quantity) {
   return data?.[0]; // { reservation_id, pickup_code }
 }
 
+// Passe par une fonction dédiée (get_reservation_public, security definer)
+// plutôt que par une policy RLS ouverte sur la table — une policy "using
+// (true)" exposerait TOUTE la table (codes de retrait, emails) à quiconque a
+// la clé anon, pas seulement la réservation demandée. Ici, un seul ID précis
+// renvoie une seule ligne, sans jamais permettre d'en lister d'autres.
 export async function getReservation(reservationId) {
-  const { data, error } = await supabase
-    .from("reservations")
-    .select("id, pickup_code, payment_status, quantity, bags(title, price_cents)")
-    .eq("id", reservationId)
-    .single();
+  const { data, error } = await supabase.rpc("get_reservation_public", { p_reservation_id: reservationId });
   if (error) throw error;
-  return data;
+  return data?.[0]; // { pickup_code, payment_status, quantity, bag_title }
 }
 
 // Appelé si le client revient sur l'URL d'annulation Stripe (voir App.jsx) —
