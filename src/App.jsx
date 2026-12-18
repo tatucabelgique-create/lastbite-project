@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces } from "./lib/geolocation";
@@ -10,8 +10,10 @@ export default function App() {
   const { t } = useI18n();
   const [bags, setBags] = useState(null); // null = en cours de chargement
   const [search, setSearch] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [userPos, setUserPos] = useState(null);
-  const [searching, setSearching] = useState(false);
+  const debounceRef = useRef(null);
 
   useEffect(() => {
     supabase
@@ -22,16 +24,29 @@ export default function App() {
       .then(({ data }) => setBags(data || []));
   }, []);
 
-  async function handleSearch(e) {
-    e.preventDefault();
-    if (!search.trim()) {
+  function handleSearchChange(value) {
+    setSearch(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (!value.trim()) {
+      setSuggestions([]);
+      setShowSuggestions(false);
       setUserPos(null);
       return;
     }
-    setSearching(true);
-    const results = await searchPlaces(search);
-    setUserPos(results[0] || null);
-    setSearching(false);
+    // Attend 300ms après la dernière frappe avant d'appeler Photon — évite
+    // un appel réseau à chaque caractère tapé.
+    debounceRef.current = setTimeout(async () => {
+      const results = await searchPlaces(value);
+      setSuggestions(results);
+      setShowSuggestions(true);
+    }, 300);
+  }
+
+  function selectSuggestion(place) {
+    setSearch(place.label);
+    setUserPos(place);
+    setSuggestions([]);
+    setShowSuggestions(false);
   }
 
   const sortedBags = useMemo(() => {
@@ -56,18 +71,59 @@ export default function App() {
   return (
     <div style={{ maxWidth: 480, margin: "40px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
       <h1>LastBite</h1>
-      <form onSubmit={handleSearch} style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+      <div style={{ position: "relative", marginBottom: 20 }}>
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => handleSearchChange(e.target.value)}
+          onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+          onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           placeholder="Bruxelles, Paris, Berlin…"
-          style={{ flex: 1, padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
+          style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
         />
-        <button type="submit" disabled={searching}>
-          {searching ? "…" : "Chercher"}
-        </button>
-      </form>
+        {showSuggestions && suggestions.length > 0 && (
+          <ul
+            style={{
+              position: "absolute",
+              top: "100%",
+              left: 0,
+              right: 0,
+              margin: "4px 0 0",
+              padding: 0,
+              listStyle: "none",
+              background: "#fff",
+              border: "1px solid #ddd",
+              borderRadius: 8,
+              zIndex: 10,
+              maxHeight: 200,
+              overflowY: "auto",
+            }}
+          >
+            {suggestions.map((place, i) => (
+              <li key={i}>
+                {/* onMouseDown plutôt que onClick : se déclenche avant le
+                    onBlur de l'input, sinon la liste se ferme avant que le
+                    clic ne soit traité. */}
+                <button
+                  type="button"
+                  onMouseDown={() => selectSuggestion(place)}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 12px",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {place.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {sortedBags.length === 0 && <p>{t("app.empty")}</p>}
       {sortedBags.map((bag) => (
         <div key={bag.id} style={{ border: "1px solid #ddd", borderRadius: 12, padding: 16, marginBottom: 12 }}>
