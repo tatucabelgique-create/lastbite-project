@@ -228,6 +228,52 @@ futur écran admin (RPC admin, encore à faire). Rempli à l'inscription
 (`registerMerchant` dans `lib/merchants.js`) + backfill pour les
 commerçants déjà inscrits.
 
+### Inscription commerçant complète, comme relief.lu (2026-12-20)
+
+Décision explicite de l'utilisateur : le formulaire d'inscription doit
+collecter les mêmes informations précises que sur relief.lu
+(`MerchantRegistrationForm.jsx`), pas juste nom/pays/ville. Ajouté,
+adapté pour 3 pays au lieu d'un seul (Luxembourg) :
+
+- **Champs** : adresse, code postal, ville (reste en texte libre, pas de
+  liste fermée — décision Phase 5), téléphone, numéro d'immatriculation.
+  `db/schema-08-merchant-registration-fields.sql` (`postal_code`, `phone`,
+  `registration_number` — `address`/`city`/`lat`/`lng` existaient déjà).
+- **Par pays** (`COUNTRY_INFO` dans `MerchantAuth.jsx`) : format du code
+  postal validé (BE 4 chiffres, FR/DE 5 chiffres) et libellé du numéro
+  d'immatriculation adapté (BCE pour la Belgique, SIRET pour la France,
+  Handelsregisternummer pour l'Allemagne) — contrairement à relief.lu qui
+  n'a qu'un seul pays (regex `/^L-\d{4}$/` fixe).
+- **Géocodage** : `geocodeAddress()` (déjà écrite en Phase 5, jamais
+  branchée jusqu'ici) appelée à la soumission, non bloquant — même logique
+  que relief.lu, si Nominatim échoue l'inscription continue simplement
+  sans coordonnées.
+- **`merchants.verified`** (vérification admin qui bloque la publication
+  de paniers sur relief.lu) **volontairement pas repris** — décision
+  explicite de l'utilisateur : aucun écran admin n'existe encore pour
+  approuver qui que ce soit, l'ajouter maintenant bloquerait tous les
+  nouveaux commerçants sans issue. À reprendre avec le vrai chantier
+  "RPC admin".
+
+**Logo et bannière commerçant** (`db/schema-09-merchant-logo-banner.sql`,
+colonnes `logo_url`/`banner_url`) : mêmes fonctions que relief.lu
+(`uploadMerchantLogo`/`uploadMerchantBanner` dans `lib/merchants.js`,
+réutilisent le bucket `bag-photos` déjà ouvert en écriture), même
+redimensionnement avant upload (`src/lib/imageResize.js`, copié tel quel
+de relief.lu — logo en PNG avec transparence préservée, bannière en JPEG
+compressé). `BagCard.jsx` : repli sur `merchants.banner_url` quand un
+sachet n'a pas sa propre photo, petit cercle `merchants.logo_url` en
+superposition en bas à gauche de la carte (même pattern visuel que
+relief.lu).
+
+**Nav "Inscrivez votre commerce" / "Espace partenaire" séparés à nouveau**
+(après les avoir fusionnés en un seul bouton plus tôt dans la session,
+puis l'utilisateur a demandé de les redistinguer) : `MerchantAuth`
+accepte une prop `intent` ("register" | "login") qui ne change que le
+texte affiché sur l'écran de connexion — le mécanisme reste identique des
+deux côtés (lien magique), LastBite n'ayant qu'un seul flux
+inscription+connexion, contrairement à TGTG qui sépare vraiment les deux.
+
 ## Refonte visuelle (2026-12-20) — calquée sur une vraie capture TGTG
 
 Après plusieurs essais infructueux (calque sur relief.lu tout seul, palette
@@ -323,13 +369,13 @@ déjà de landing), la vieille landing statique est retirée.
 - `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler
   ses propres sachets (Phase 11).
 - `src/components/LegalModal.jsx` — textes juridiques FR/DE.
-- `src/lib/{auth,merchants,bags,reservations,payments,geolocation,favorites,reviews}.js` —
+- `src/lib/{auth,merchants,bags,reservations,payments,geolocation,favorites,reviews,imageResize}.js` —
   logique métier, chacun avec son rôle précis (voir commentaires en tête de
   fichier).
 - `src/components/ReviewForm.jsx` — avis proposé après une réservation payée.
-- `db/schema-01-baseline.sql`, `db/schema-02-location.sql`,
-  `db/schema-03-payments.sql`, `db/schema-04-favorites-reviews.sql`,
-  `db/schema-05-review-merchant-id.sql` — migrations SQL.
+- `db/schema-01-baseline.sql` à `db/schema-09-merchant-logo-banner.sql` —
+  migrations SQL, une par évolution (voir leur en-tête respectif pour le
+  détail de chacune).
 - `design-mockup.html` — maquette autonome ayant servi à valider la refonte
   visuelle avant intégration (données fictives, gardée comme référence).
 

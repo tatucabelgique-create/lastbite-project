@@ -52,16 +52,26 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
   // été réservé).
   const sellingFast = !soldOut && bag.quantity_total > 1 && (bag.quantity_total - bag.quantity_left) / bag.quantity_total >= 0.66;
 
+  // Repli sur la bannière du commerçant si ce sachet précis n'a pas sa
+  // propre photo (voir uploadMerchantBanner, lib/merchants.js) — même
+  // logique que relief.lu.
+  const thumbUrl = bag.image_url || bag.merchants?.banner_url;
+
   return (
     <div className={`card ${soldOut ? "is-sold-out" : ""}`}>
-      <div className="thumb" style={bag.image_url ? { backgroundImage: `url('${bag.image_url}')` } : undefined}>
-        {!bag.image_url && "🥡"}
+      <div className="thumb" style={thumbUrl ? { backgroundImage: `url('${thumbUrl}')` } : undefined}>
+        {!thumbUrl && "🥡"}
         <div className={`pill-base badge-availability ${soldOut ? "badge-sold-out" : ""} ${sellingFast ? "badge-selling-fast" : ""}`}>
           {soldOut ? "Pas de paniers" : sellingFast ? "Part vite" : `${bag.quantity_left} disponible${bag.quantity_left > 1 ? "s" : ""}`}
         </div>
         {rating && (
           <div className="pill-base badge-rating">
             ★ {rating.avg.toFixed(1)}
+          </div>
+        )}
+        {bag.merchants?.logo_url && (
+          <div className="merchant-logo">
+            <img src={bag.merchants.logo_url} alt="" loading="lazy" />
           </div>
         )}
       </div>

@@ -24,6 +24,9 @@ export default function App() {
   // sendMagicLink/consumePendingView, lib/auth.js) — sans ça, cliquer le
   // lien reçu par email ramène toujours sur la vue client par défaut.
   const [view, setView] = useState(() => consumePendingView() || "public"); // "public" | "merchant"
+  // "register" | "login" — ne change que le texte affiché par MerchantAuth,
+  // voir son commentaire : même mécanisme des deux côtés (lien magique).
+  const [merchantIntent, setMerchantIntent] = useState("login");
   const [bags, setBags] = useState(null); // null = en cours de chargement
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState([]);
@@ -68,7 +71,7 @@ export default function App() {
     supabase
       .from("bags")
       .select(
-        "id, merchant_id, title, description, price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, city, lat, lng)"
+        "id, merchant_id, title, description, price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, city, lat, lng, logo_url, banner_url)"
       )
       .in("status", ["active", "sold_out"])
       .then(({ data }) => setBags(data || []));
@@ -203,7 +206,7 @@ export default function App() {
           </nav>
         </div>
         <div className="content">
-          <MerchantAuth />
+          <MerchantAuth intent={merchantIntent} />
         </div>
         <CookieConsent />
       </div>
@@ -238,8 +241,26 @@ export default function App() {
           </a>
 
           <div className="nav-right">
-            <button type="button" className="nav-link" onClick={() => setView("merchant")}>
-              Espace commerçant
+            <button
+              type="button"
+              className="nav-link"
+              onClick={() => {
+                setMerchantIntent("register");
+                setView("merchant");
+              }}
+            >
+              Inscrivez votre commerce
+            </button>
+            <div className="nav-sep" />
+            <button
+              type="button"
+              className="nav-link"
+              onClick={() => {
+                setMerchantIntent("login");
+                setView("merchant");
+              }}
+            >
+              Espace partenaire
             </button>
             <div className="nav-sep" />
             <button type="button" className="btn pill-white" disabled title="Bientôt disponible">
