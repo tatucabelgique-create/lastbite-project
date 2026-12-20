@@ -1,0 +1,30 @@
+<!--
+  Template email Supabase pour LastBite — collé dans :
+  Authentication → Email Templates → "Confirm signup" ET "Magic Link"
+  (même contenu pour les deux, mis à jour le 2026-12-20). Code uniquement,
+  pas de bouton/lien — choix explicite de l'utilisateur après test (le lien
+  ouvre un nouvel onglet, le code suffit et reste dans l'app).
+  Variable Supabase utilisée : {{ .Token }}
+-->
+<div style="background:#efe6d3; padding:32px 16px; font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" style="max-width:480px; margin:0 auto; background:#ffffff; border-radius:16px; overflow:hidden; border:1px solid rgba(22,35,44,0.1);">
+    <tr>
+      <td style="background:#16232c; padding:24px 32px;">
+        <span style="font-size:20px; font-weight:800; color:#efe6d3;">Last<span style="color:#e8a33d;">bite</span></span>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:32px;">
+        <p style="margin:0 0 20px; font-size:15px; line-height:1.5; color:#16232c;">
+          Entre ce code dans l'application pour te connecter à LastBite :
+        </p>
+        <p style="margin:0 0 24px; text-align:center; font-family:'Courier New',monospace; font-size:32px; font-weight:700; letter-spacing:5px; color:#16232c; background:#efe6d3; border-radius:10px; padding:16px;">
+          {{ .Token }}
+        </p>
+        <p style="margin:0; font-size:12px; color:#b7ab8c; line-height:1.5;">
+          Si tu n'es pas à l'origine de cette demande, ignore simplement cet email.
+        </p>
+      </td>
+    </tr>
+  </table>
+</div>

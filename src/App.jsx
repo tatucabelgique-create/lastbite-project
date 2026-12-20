@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geolocation";
-import { consumePendingView } from "./lib/auth";
+import { consumePendingView, getCurrentUser, onAuthChange, logout } from "./lib/auth";
 import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
 import { createCheckoutSession } from "./lib/payments";
 import MerchantAuth from "./components/MerchantAuth.jsx";
@@ -10,6 +10,7 @@ import LegalModal from "./components/LegalModal.jsx";
 import BagCard from "./components/BagCard.jsx";
 import MapView from "./components/MapView.jsx";
 import CookieConsent from "./components/CookieConsent.jsx";
+import CustomerAuth from "./components/CustomerAuth.jsx";
 
 // Design validé via design-mockup.html (maquette calquée sur une vraie
 // capture TGTG, adaptée aux couleurs LastBite) — nav + hero sombres, zone
@@ -39,6 +40,15 @@ export default function App() {
   // Stripe (redirection complète, pas une navigation interne).
   const [paymentResult, setPaymentResult] = useState(null); // { status: "paid"|"cancelled"|"pending", pickup_code? }
   const [legalModal, setLegalModal] = useState(null); // "mentions" | "confidentialite" | "cguClients" | "cguCommercants" | "cookies"
+  // Compte client optionnel (Phase 11 — favoris/avis) : juste auth.uid(),
+  // aucune ligne de profil propre contrairement aux commerçants.
+  const [user, setUser] = useState(undefined); // undefined = pas encore vérifié, null = anonyme
+  const [showCustomerAuth, setShowCustomerAuth] = useState(false);
+
+  useEffect(() => {
+    getCurrentUser().then(setUser);
+    return onAuthChange(setUser);
+  }, []);
 
   useEffect(() => {
     // Pas de filtre quantity_left>0 ici — un sachet épuisé doit rester
@@ -228,6 +238,16 @@ export default function App() {
             <button type="button" className={`nav-lang ${lang === "de" ? "active" : ""}`} onClick={() => setLang("de")}>
               DE
             </button>
+            <div className="nav-sep" />
+            {user ? (
+              <button type="button" className="nav-link nav-auth" onClick={logout}>
+                Se déconnecter
+              </button>
+            ) : (
+              <button type="button" className="nav-link nav-auth" onClick={() => setShowCustomerAuth(true)}>
+                Se connecter
+              </button>
+            )}
           </div>
         </nav>
 
@@ -416,6 +436,7 @@ export default function App() {
 
       <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
       <CookieConsent />
+      {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
     </div>
   );
 }

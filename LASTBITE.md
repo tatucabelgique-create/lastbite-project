@@ -132,13 +132,54 @@ Configuration → Redirect URLs), donc le lien magique retombait sur le Site
 URL par défaut (`https://lastbite.eu`, la landing statique) au lieu de
 revenir sur l'app locale en cours de test. Ajouté : `http://localhost:5174/**`.
 
-**Encore reporté** : avis/favoris, notifications push + rappels quotidiens
-(première vraie utilisation du pattern secret maison
-`x-cron-secret`/`CRON_SECRET` pour un job cron, à appliquer dès le départ
-plutôt qu'un JWT — voir RELIEF.md), paniers récurrents, paiement en
-espèces, RPC admin, app native Capacitor, traqueurs analytics réels
-(GA/Clarity/Pixel — comptes pas créés), gestion `account.updated` côté
-webhook (nécessiterait un 2e endpoint Stripe, scope "Connected accounts").
+**Encore reporté** : notifications push + rappels quotidiens (première
+vraie utilisation du pattern secret maison `x-cron-secret`/`CRON_SECRET`
+pour un job cron, à appliquer dès le départ plutôt qu'un JWT — voir
+RELIEF.md), paniers récurrents, paiement en espèces, RPC admin, app native
+Capacitor, traqueurs analytics réels (GA/Clarity/Pixel — comptes pas
+créés), gestion `account.updated` côté webhook (nécessiterait un 2e
+endpoint Stripe, scope "Connected accounts").
+
+### Avis / favoris — Phase A (compte client) faite, Phase B (SQL) à venir
+
+Décision explicite de l'utilisateur : contrairement à la réservation (email
+libre, sans compte, Phase 7), favoris et avis nécessitent un vrai compte
+client pour être fiables et synchronisés entre appareils — comme sur
+relief.lu. Ajouté : **compte client optionnel**, réutilisant le lien
+magique déjà existant (`lib/auth.js`, générique, pas spécifique aux
+commerçants) :
+
+- `src/components/CustomerAuth.jsx` — modale de connexion (lien magique +
+  code OTP), pas de ligne de profil propre à créer (contrairement à un
+  commerçant/table `merchants`) — un client authentifié n'a besoin que de
+  `auth.uid()`.
+- Bouton "Se connecter"/"Se déconnecter" dans la nav (classe `.nav-auth`,
+  volontairement exemptée de la règle mobile qui masque les autres
+  `.nav-link` — sans ça, impossible de se connecter sur mobile).
+- `lib/auth.js` a gagné `logout()`.
+- Réserver sans compte reste possible — se connecter débloque juste
+  favoris/avis/historique, ce n'est pas une obligation.
+
+**Testé de bout en bout** (lien magique → code OTP → "Se déconnecter"
+affiché). Deux pièges rencontrés en testant, résolus :
+- **Template email par défaut illisible côté UX** : un email jamais vu
+  déclenche le template Supabase "Confirm signup" (lien seul, pas de code)
+  tant que le compte n'a pas été confirmé une première fois ; une fois
+  confirmé, c'est le template "Magic Link" qui s'applique aux connexions
+  suivantes — les deux doivent donc être personnalisés, pas un seul.
+  Template final retenu (code seul, pas de bouton — choix explicite de
+  l'utilisateur après test, un lien oblige à ouvrir un nouvel onglet) :
+  voir `supabase-email-template.html`, collé dans les deux templates
+  ("Confirm signup" et "Magic Link") du dashboard Supabase du projet
+  LastBite.
+- **Port SMTP Resend** : était à 587 (STARTTLS), changé en **465** (TLS
+  implicite) — recommandation officielle de Resend pour Supabase
+  ([doc Resend](https://resend.com/docs/send-with-supabase-smtp)), les
+  deux fonctionnent mais 465 est le choix par défaut documenté.
+
+**Phase B (migration SQL — `reservations.user_id` + tables `favorites`/
+`reviews`) pas encore commencée**, voir plan détaillé proposé à l'utilisateur
+dans la conversation — à reprendre à la prochaine session si besoin.
 
 ## Refonte visuelle (2026-12-20) — calquée sur une vraie capture TGTG
 
@@ -228,7 +269,8 @@ déjà de landing), la vieille landing statique est retirée.
 - `src/styles.css` — feuille de style unique de l'app (importée dans
   `main.jsx`), voir "Refonte visuelle" ci-dessus pour la structure.
 - `src/components/BagCard.jsx` — carte sachet (public), `MapView.jsx` —
-  onglet carte simulé, `CookieConsent.jsx` — bandeau cookies.
+  onglet carte simulé, `CookieConsent.jsx` — bandeau cookies,
+  `CustomerAuth.jsx` — connexion client optionnelle (favoris/avis).
 - `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
   commerçant, affiche `MerchantDashboard` une fois le compte créé.
 - `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler

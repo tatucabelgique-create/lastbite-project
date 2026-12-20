@@ -79,7 +79,7 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .nav-lang.active { background: var(--honey); color: var(--navy); border-color: var(--honey); }
 .btn.pill-white { background: var(--navy); color: var(--paper); }
 @media (max-width: 760px) {
-  .nav-left .nav-link, .nav-right .nav-link, .nav-sep { display: none; }
+  .nav-left .nav-link, .nav-right .nav-link:not(.nav-auth), .nav-sep { display: none; }
 }
 
 /* ---------- Hero ---------- */

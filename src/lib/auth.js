@@ -33,6 +33,10 @@ export async function verifyOtpCode(email, token) {
   if (error) throw error;
 }
 
+export async function logout() {
+  await supabase.auth.signOut();
+}
+
 export async function getCurrentUser() {
   const {
     data: { session },
