@@ -86,77 +86,86 @@ export default function MerchantDashboard({ merchant }) {
     }
   }
 
-  const inputStyle = { width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 };
-
   return (
-    <div style={{ marginTop: 24 }}>
-      {!merchant.stripe_account_id && (
-        <p style={{ background: "#fff3cd", padding: 10, borderRadius: 8, fontSize: 14 }}>
-          Stripe n'est pas encore connecté — tu peux publier des sachets, mais tes clients ne pourront pas encore payer.
-        </p>
-      )}
-
-      <h3>Publier un sachet</h3>
-      <form onSubmit={handlePublish}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Titre (ex : Panier surprise boulangerie)" required style={inputStyle} />
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optionnel)" rows={2} style={inputStyle} />
-        <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input
-            type="number"
-            min="0.5"
-            step="0.5"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="Prix (€)"
-            required
-            style={{ ...inputStyle, flex: 1 }}
-          />
-          <input
-            type="number"
-            min="1"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            placeholder="Quantité"
-            required
-            style={{ ...inputStyle, flex: 1 }}
-          />
-        </div>
-        <label style={{ fontSize: 13, color: "#666" }}>Retrait à partir de</label>
-        <input type="datetime-local" value={pickupStart} onChange={(e) => setPickupStart(e.target.value)} required style={inputStyle} />
-        <label style={{ fontSize: 13, color: "#666" }}>Retrait jusqu'à</label>
-        <input type="datetime-local" value={pickupEnd} onChange={(e) => setPickupEnd(e.target.value)} required style={inputStyle} />
-        <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] || null)} style={inputStyle} />
-        <button type="submit" disabled={publishing} style={{ width: "100%", padding: 10 }}>
-          {publishing ? "…" : "Publier"}
-        </button>
-      </form>
-      {msg && <p style={{ color: msg.type === "error" ? "crimson" : "green" }}>{msg.text}</p>}
-
-      <h3 style={{ marginTop: 32 }}>Mes sachets</h3>
-      {bags === null && <p>Chargement…</p>}
-      {bags?.length === 0 && <p style={{ color: "#666" }}>Aucun sachet publié pour l'instant.</p>}
-      {bags?.map((bag) => (
-        <div key={bag.id} style={{ border: "1px solid #eee", borderRadius: 8, padding: 10, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div>
-            <strong>{bag.title}</strong>
-            <div style={{ fontSize: 13, color: "#666" }}>
-              {(bag.price_cents / 100).toFixed(2)} € · {bag.quantity_left}/{bag.quantity_total} restant(s) · {STATUS_LABEL[bag.status] || bag.status}
+    <>
+      <div className="panel">
+        <h2>Publier un sachet</h2>
+        {!merchant.stripe_account_id && (
+          <p className="notice">
+            Stripe n'est pas encore connecté — tu peux publier des sachets, mais tes clients ne pourront pas encore payer.
+          </p>
+        )}
+        <form onSubmit={handlePublish}>
+          <div className="field">
+            <label>Titre</label>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Panier surprise boulangerie" required />
+          </div>
+          <div className="field">
+            <label>Description (optionnel)</label>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+          </div>
+          <div className="field">
+            <label>Catégorie</label>
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="row-2">
+            <div className="field">
+              <label>Prix (€)</label>
+              <input type="number" min="0.5" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Quantité</label>
+              <input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
             </div>
           </div>
-          {bag.status === "active" && (
-            <button type="button" onClick={() => handleCancel(bag.id)} style={{ padding: "6px 10px" }}>
-              Annuler
-            </button>
-          )}
-        </div>
-      ))}
-    </div>
+          <div className="field">
+            <label>Retrait à partir de</label>
+            <input type="datetime-local" value={pickupStart} onChange={(e) => setPickupStart(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Retrait jusqu'à</label>
+            <input type="datetime-local" value={pickupEnd} onChange={(e) => setPickupEnd(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Photo (optionnel)</label>
+            <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+          </div>
+          <button type="submit" className="btn block" disabled={publishing}>
+            {publishing ? "…" : "Publier"}
+          </button>
+        </form>
+        {msg && <p className={msg.type === "error" ? "error-msg" : "success-msg"}>{msg.text}</p>}
+      </div>
+
+      <div className="panel">
+        <h2>Mes sachets</h2>
+        {bags === null && <p className="page-sub">Chargement…</p>}
+        {bags?.length === 0 && <p className="page-sub">Aucun sachet publié pour l'instant.</p>}
+        {bags?.map((bag) => (
+          <div key={bag.id} className="my-bag">
+            <div className="info">
+              <b>{bag.title}</b>
+              <span>
+                {(bag.price_cents / 100).toFixed(2)} € · {bag.quantity_left}/{bag.quantity_total} restant(s)
+              </span>
+              <span className={`chip-pill chip-${bag.status}`} style={{ display: "inline-block", width: "fit-content", marginTop: 6 }}>
+                {STATUS_LABEL[bag.status] || bag.status}
+              </span>
+            </div>
+            {bag.status === "active" && (
+              <button type="button" className="btn secondary small" onClick={() => handleCancel(bag.id)}>
+                Annuler
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

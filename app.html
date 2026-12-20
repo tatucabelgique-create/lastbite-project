@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LastBite</title>
+  <!-- Préchargées en <link>, pas en @import CSS — même raison que relief :
+       réduit la fenêtre de flash avant bascule sur la vraie police. Pas de
+       Fraunces (serif) : le vrai TGTG n'en a aucune trace, tout est en
+       sans-serif gras. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
 </head>
 <body>
   <div id="root"></div>

@@ -1,0 +1,82 @@
+import { useEffect, useState } from "react";
+
+// Mêmes constantes/fonctions que relief-project/src/components/BagCard.jsx
+// (fonctionnalité "façon TGTG" déjà validée par l'utilisateur contre de
+// vraies captures) — réduit aux champs que le schéma LastBite a vraiment
+// (pas de notation/avis/favoris/régime/prix barré pour l'instant, Phase 11).
+const CO2_KG_PER_BAG = 2.5;
+
+function formatPickupWindow(startISO, endISO) {
+  const s = new Date(startISO);
+  const e = new Date(endISO);
+  const opts = { hour: "2-digit", minute: "2-digit" };
+  return s.toLocaleTimeString("fr-FR", opts) + " – " + e.toLocaleTimeString("fr-FR", opts);
+}
+
+function isToday(iso) {
+  return new Date(iso).toDateString() === new Date().toDateString();
+}
+
+function isTomorrow(iso) {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return new Date(iso).toDateString() === tomorrow.toDateString();
+}
+
+function formatDuration(ms) {
+  const totalMin = Math.max(0, Math.round(ms / 60000));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${m}min`;
+}
+
+function useCountdown(startISO, endISO) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const start = new Date(startISO).getTime();
+  const end = new Date(endISO).getTime();
+  if (now >= end) return "Clôturé";
+  if (now < start) return `Ouvre à ${new Date(startISO).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+  return `Ferme dans ${formatDuration(end - now)}`;
+}
+
+export default function BagCard({ bag, onReserve }) {
+  const countdown = useCountdown(bag.pickup_start, bag.pickup_end);
+  const soldOut = bag.soldOut ?? (bag.status === "sold_out" || bag.quantity_left <= 0);
+  // Même seuil que relief (taux de vente >= 66%, pas juste "il en reste 1" —
+  // sinon un sachet publié à l'unité déclenche le badge sans avoir jamais
+  // été réservé).
+  const sellingFast = !soldOut && bag.quantity_total > 1 && (bag.quantity_total - bag.quantity_left) / bag.quantity_total >= 0.66;
+
+  return (
+    <div className={`card ${soldOut ? "is-sold-out" : ""}`}>
+      <div className="thumb" style={bag.image_url ? { backgroundImage: `url('${bag.image_url}')` } : undefined}>
+        {!bag.image_url && "🥡"}
+        <div className={`pill-base badge-availability ${soldOut ? "badge-sold-out" : ""} ${sellingFast ? "badge-selling-fast" : ""}`}>
+          {soldOut ? "Pas de paniers" : sellingFast ? "Part vite" : `${bag.quantity_left} disponible${bag.quantity_left > 1 ? "s" : ""}`}
+        </div>
+      </div>
+      <div className="body">
+        <div className="merchant">{bag.merchants?.business_name}</div>
+        <h3>{bag.title}</h3>
+        <div className="meta">
+          {isToday(bag.pickup_start) ? "Aujourd'hui" : isTomorrow(bag.pickup_start) ? "Demain" : ""} {formatPickupWindow(bag.pickup_start, bag.pickup_end)}
+          {bag.merchants?.city && <> · {bag.merchants.city}</>}
+          {bag.distanceKm != null && <> · {bag.distanceKm.toFixed(1)} km</>}
+        </div>
+        {!soldOut && <div className="countdown">{countdown}</div>}
+        <div className="row" style={{ marginTop: 10 }}>
+          <span className="price">{(bag.price_cents / 100).toFixed(2)} €</span>
+          <button type="button" className="btn small" disabled={soldOut} onClick={() => onReserve(bag)}>
+            {soldOut ? "Épuisé" : "Réserver"}
+          </button>
+        </div>
+        {!soldOut && <div className="pill-base co2-pill">🌍 ~{CO2_KG_PER_BAG} kg CO₂ économisés</div>}
+      </div>
+    </div>
+  );
+}

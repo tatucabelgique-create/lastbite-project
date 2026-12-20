@@ -435,48 +435,22 @@ export default function LegalModal({ type, onClose }) {
   return (
     <div
       onClick={(e) => e.target === e.currentTarget && requestClose()}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(0,0,0,0.5)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-        opacity: closing ? 0 : 1,
-        transition: "opacity 0.2s",
-        zIndex: 50,
-      }}
+      className={`overlay ${closing ? "closing" : "open"}`}
     >
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 12,
-          padding: 24,
-          maxWidth: 560,
-          width: "100%",
-          maxHeight: "85vh",
-          overflowY: "auto",
-          position: "relative",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <button
-          onClick={requestClose}
-          style={{ position: "absolute", top: 16, right: 16, background: "none", border: "none", fontSize: 18, cursor: "pointer" }}
-        >
+      <div className="modal wide">
+        <button onClick={requestClose} className="close">
           ✕
         </button>
         <h2>{content.title}</h2>
         {content.paragraphs.map((p, i) =>
           typeof p === "string" ? (
-            <p key={i} style={{ color: "#444", lineHeight: 1.5 }}>
+            <p key={i} className="desc">
               {linkify(p)}
             </p>
           ) : (
             <div key={i} style={{ marginTop: 16 }}>
-              <h3 style={{ fontSize: 16 }}>{p.heading}</h3>
-              <p style={{ color: "#444", lineHeight: 1.5 }}>{linkify(p.text)}</p>
+              <h3 style={{ fontFamily: "'Fraunces', serif", fontSize: 16, fontWeight: 560 }}>{p.heading}</h3>
+              <p className="desc">{linkify(p.text)}</p>
             </div>
           )
         )}

@@ -140,10 +140,72 @@ espèces, RPC admin, app native Capacitor, traqueurs analytics réels
 (GA/Clarity/Pixel — comptes pas créés), gestion `account.updated` côté
 webhook (nécessiterait un 2e endpoint Stripe, scope "Connected accounts").
 
+## Refonte visuelle (2026-12-20) — calquée sur une vraie capture TGTG
+
+Après plusieurs essais infructueux (calque sur relief.lu tout seul, palette
+sombre partout), l'utilisateur a fourni une vraie capture d'écran du site
+TGTG (`https://www.toogoodtogo.com/.../find`) et un prompt de structure
+détaillé à reproduire avec les couleurs LastBite. Prototypé d'abord en un
+seul fichier HTML autonome (`design-mockup.html`, données fictives, pas
+besoin du serveur dev) pour validation rapide, puis intégré dans l'app
+réelle une fois approuvé.
+
+**Structure retenue** : nav + hero sous un **seul dégradé continu**
+crème→navy (`.header-block`, repères en pixels fixes — pas en %, sinon la
+transition est trop abrupte sur le petit bloc de la vue commerçant qui n'a
+que la nav) — nécessaire car le logo LastBite est une image SVG avec sa
+partie "Last" peinte en navy en dur (pas du texte colorable en CSS comme le
+logo de relief) : sur un fond navy uni, cette partie disparaît. La nav
+(recherche ville, liens, logo, FR/DE) utilise des couleurs navy puisqu'elle
+tombe dans la zone claire du dégradé ; le hero (titre/sous-titre) reste en
+texte clair plus bas, dans la zone navy. En dessous, zone catalogue sur fond
+**blanc** (pas sombre comme relief.lu) : bascule Liste/Carte, filtre
+"disponibles uniquement", grille de cartes blanches avec photo/pastille de
+disponibilité — c'est la structure réelle de TGTG, pas une appli tout en
+sombre.
+
+**Photo du hero** : pas de photo LastBite fournie — photo Pexels libre de
+droits (licence gratuite, usage commercial autorisé, pas d'attribution
+requise), `https://www.pexels.com/photo/8165323/` (deux personnes déjeunant
+dehors avec de la nourriture à emporter). **À remplacer par une vraie photo
+LastBite dès qu'une est disponible.**
+
+**Carte (onglet "Carte")** : `MapView.jsx` — simulée (pas de vraie carte
+interactive type Leaflet, ça reste Phase 11), mais avec de vraies positions
+calculées à partir de `merchants.lat/lng` (projetées sur un fond statique),
+pas des coordonnées inventées comme dans la maquette de référence.
+
+**Prix barré + prix réduit** de la maquette/capture TGTG : **volontairement
+non repris** — nécessiterait une colonne `original_price_cents` en base
+(migration Supabase), pas ajoutée sans accord explicite de l'utilisateur.
+
+**Filtre "disponibles uniquement"** : la requête des sachets a été élargie
+pour inclure aussi `status='sold_out'` (plus seulement `quantity_left>0`
+comme avant) — sinon aucun sachet épuisé n'était jamais chargé et le filtre
+n'avait rien à masquer.
+
+**FR/DE** : le sélecteur de langue de la nav est maintenant réellement
+branché sur `useI18n()` (`lang`/`setLang`) — jusque-là l'app n'avait pas de
+bascule de langue visible, seule la landing (`index.html`) en avait une.
+
+**Géolocalisation réelle** : `src/lib/geolocation.js` a gagné `locate()` +
+`reverseGeocode()` (mêmes fonctions que relief.lu), le bouton "Utiliser
+l'emplacement actuel" du hero utilise la vraie API `navigator.geolocation`,
+pas une simulation comme dans la maquette de référence.
+
+**`BottomNav.jsx` supprimé** : la nav du haut (avec "Inscrivez votre
+commerce"/"Espace partenaire") couvre maintenant la navigation vers l'espace
+commerçant — plus besoin d'une barre fixe en bas d'écran, cohérent avec la
+structure desktop/web de TGTG plutôt qu'une appli mobile pure.
+
 ## Fichiers clés
 
-- `src/App.jsx` — vue publique (recherche, liste, réservation, paiement) +
-  bascule vers `MerchantAuth.jsx`.
+- `src/App.jsx` — vue publique (nav, hero, recherche, catalogue
+  Liste/Carte, réservation, paiement) + bascule vers `MerchantAuth.jsx`.
+- `src/styles.css` — feuille de style unique de l'app (importée dans
+  `main.jsx`), voir "Refonte visuelle" ci-dessus pour la structure.
+- `src/components/BagCard.jsx` — carte sachet (public), `MapView.jsx` —
+  onglet carte simulé.
 - `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
   commerçant, affiche `MerchantDashboard` une fois le compte créé.
 - `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler
@@ -154,8 +216,12 @@ webhook (nécessiterait un 2e endpoint Stripe, scope "Connected accounts").
   fichier).
 - `db/schema-01-baseline.sql`, `db/schema-02-location.sql`,
   `db/schema-03-payments.sql` — migrations SQL.
+- `design-mockup.html` — maquette autonome ayant servi à valider la refonte
+  visuelle avant intégration (données fictives, gardée comme référence).
 
 ## À faire / points ouverts
 
+- Remplacer la photo Pexels du hero par une vraie photo LastBite dès que
+  disponible (voir "Refonte visuelle" ci-dessus).
 - `.env.local` contient la clé anon réelle (gitignored, jamais commité) —
   si ce projet est un jour cloné ailleurs, repartir de `.env.local.example`.

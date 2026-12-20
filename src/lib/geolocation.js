@@ -37,6 +37,35 @@ export async function searchPlaces(query) {
   }
 }
 
+// Position actuelle du navigateur + nom lisible (reverse-geocodage Photon,
+// même service CORS-friendly que searchPlaces ci-dessus) — pattern repris
+// de relief-project/src/lib/geolocation.js (locate()/reverseGeocode()).
+export async function reverseGeocode(lat, lng) {
+  try {
+    const res = await fetch(`https://photon.komoot.io/reverse?lon=${lng}&lat=${lat}&lang=fr`);
+    const data = await res.json();
+    const p = data.features?.[0]?.properties;
+    if (!p) return null;
+    return [p.name, p.name !== p.city ? p.city : null].filter(Boolean).join(", ") || null;
+  } catch {
+    return null;
+  }
+}
+
+export function locate() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("unsupported"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => reject(new Error("denied")),
+      { timeout: 8000 }
+    );
+  });
+}
+
 // Géocodage de l'adresse d'un commerçant à l'inscription (Nominatim, pas
 // Photon — usage ponctuel, pas interactif). Restreint au pays du commerçant
 // (countrycodes) pour éviter un mauvais pays — relief.lu s'est fait avoir

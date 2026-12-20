@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
-import { haversineKm, searchPlaces } from "./lib/geolocation";
+import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geolocation";
 import { consumePendingView } from "./lib/auth";
 import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
 import { createCheckoutSession } from "./lib/payments";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
+import BagCard from "./components/BagCard.jsx";
+import MapView from "./components/MapView.jsx";
 
-// Coquille minimale (Phase 4) + filtre de localisation (Phase 5) + inscription
-// commerçant (Phase 6) + réservation sans paiement (Phase 7, ci-dessous).
+// Design validé via design-mockup.html (maquette calquée sur une vraie
+// capture TGTG, adaptée aux couleurs LastBite) — nav + hero sombres, zone
+// catalogue claire. Voir LASTBITE.md pour l'historique des itérations.
 export default function App() {
-  const { t } = useI18n();
+  const { t, lang, setLang } = useI18n();
   // Restaure la vue "merchant" après un retour de lien magique (voir
   // sendMagicLink/consumePendingView, lib/auth.js) — sans ça, cliquer le
   // lien reçu par email ramène toujours sur la vue client par défaut.
@@ -21,7 +24,10 @@ export default function App() {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [userPos, setUserPos] = useState(null);
+  const [locating, setLocating] = useState(false);
   const debounceRef = useRef(null);
+  const [catalogView, setCatalogView] = useState("list"); // "list" | "map"
+  const [availableOnly, setAvailableOnly] = useState(false);
   const [reserving, setReserving] = useState(null); // bag en cours de réservation
   const [reserveEmail, setReserveEmail] = useState("");
   const [reserveError, setReserveError] = useState("");
@@ -34,11 +40,15 @@ export default function App() {
   const [legalModal, setLegalModal] = useState(null); // "mentions" | "confidentialite" | "cguClients" | "cguCommercants" | "cookies"
 
   useEffect(() => {
+    // Pas de filtre quantity_left>0 ici — un sachet épuisé doit rester
+    // visible (grisé, "Pas de paniers") pour que le filtre "disponibles
+    // uniquement" ait un effet réel, comme sur le vrai TGTG.
     supabase
       .from("bags")
-      .select("id, title, description, price_cents, pickup_start, pickup_end, merchants(business_name, city, lat, lng)")
-      .eq("status", "active")
-      .gt("quantity_left", 0)
+      .select(
+        "id, title, description, price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, city, lat, lng)"
+      )
+      .in("status", ["active", "sold_out"])
       .then(({ data }) => setBags(data || []));
 
     // Retour de Stripe Checkout — voir create-checkout-session (success_url/
@@ -90,6 +100,22 @@ export default function App() {
     setShowSuggestions(false);
   }
 
+  async function handleLocate() {
+    setLocating(true);
+    try {
+      const pos = await locate();
+      setUserPos(pos);
+      const label = await reverseGeocode(pos.lat, pos.lng);
+      setSearch(label || "Position actuelle");
+    } catch {
+      // Refusé ou non supporté — l'utilisateur garde simplement la recherche
+      // texte, pas besoin d'un message d'erreur pour une fonctionnalité
+      // optionnelle.
+    } finally {
+      setLocating(false);
+    }
+  }
+
   function openReserve(bag) {
     setReserving(bag);
     setReserveEmail("");
@@ -118,200 +144,263 @@ export default function App() {
     if (!bags) return [];
     const withDistance = bags.map((b) => ({
       ...b,
+      soldOut: b.status === "sold_out" || b.quantity_left <= 0,
       distanceKm:
         userPos && b.merchants?.lat != null
           ? haversineKm(userPos.lat, userPos.lng, b.merchants.lat, b.merchants.lng)
           : null,
     }));
-    if (!userPos) return withDistance;
-    return [...withDistance].sort((a, b) => {
+    const filtered = availableOnly ? withDistance.filter((b) => !b.soldOut) : withDistance;
+    if (!userPos) return filtered;
+    return [...filtered].sort((a, b) => {
       if (a.distanceKm == null) return 1;
       if (b.distanceKm == null) return -1;
       return a.distanceKm - b.distanceKm;
     });
-  }, [bags, userPos]);
+  }, [bags, userPos, availableOnly]);
 
   if (view === "merchant") {
     return (
       <div>
-        <button
-          type="button"
-          onClick={() => setView("public")}
-          style={{ position: "fixed", top: 16, left: 16, background: "none", border: "none", cursor: "pointer" }}
-        >
-          ← Retour
-        </button>
-        <MerchantAuth />
+        <div className="header-block" style={{ paddingBottom: 24 }}>
+          <nav className="nav">
+            <div className="nav-left">
+              <button type="button" className="nav-link" onClick={() => setView("public")}>
+                ← Retour
+              </button>
+            </div>
+            <a href="#" className="nav-logo" onClick={(e) => e.preventDefault()}>
+              <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="LastBite" />
+            </a>
+            <div className="nav-right" />
+          </nav>
+        </div>
+        <div className="content">
+          <MerchantAuth />
+        </div>
       </div>
     );
   }
 
-  if (bags === null) return <p>{t("app.loading")}</p>;
+  if (bags === null) return <p style={{ textAlign: "center", marginTop: 60 }}>{t("app.loading")}</p>;
 
   return (
-    <div style={{ maxWidth: 480, margin: "40px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>LastBite</h1>
-        <button type="button" onClick={() => setView("merchant")} style={{ background: "none", border: "1px solid #ccc", borderRadius: 8, padding: "6px 12px", cursor: "pointer" }}>
-          Je suis commerçant
-        </button>
-      </div>
-      <div style={{ position: "relative", marginBottom: 20 }}>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-          onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-          placeholder="Bruxelles, Paris, Berlin…"
-          style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
-        />
-        {showSuggestions && suggestions.length > 0 && (
-          <ul
-            style={{
-              position: "absolute",
-              top: "100%",
-              left: 0,
-              right: 0,
-              margin: "4px 0 0",
-              padding: 0,
-              listStyle: "none",
-              background: "#fff",
-              border: "1px solid #ddd",
-              borderRadius: 8,
-              zIndex: 10,
-              maxHeight: 200,
-              overflowY: "auto",
-            }}
-          >
-            {suggestions.map((place, i) => (
-              <li key={i}>
-                {/* onMouseDown plutôt que onClick : se déclenche avant le
-                    onBlur de l'input, sinon la liste se ferme avant que le
-                    clic ne soit traité. */}
-                <button
-                  type="button"
-                  onMouseDown={() => selectSuggestion(place)}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    textAlign: "left",
-                    padding: "8px 12px",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                >
-                  {place.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {sortedBags.length === 0 && <p>{t("app.empty")}</p>}
-      {sortedBags.map((bag) => (
-        <div key={bag.id} style={{ border: "1px solid #ddd", borderRadius: 12, padding: 16, marginBottom: 12 }}>
-          <strong>{bag.title}</strong>
-          <p style={{ margin: "4px 0", color: "#666" }}>
-            {bag.merchants?.business_name} — {bag.merchants?.city}
-            {bag.distanceKm != null && ` · ${bag.distanceKm.toFixed(1)} km`}
-          </p>
-          <p style={{ margin: "4px 0" }}>{(bag.price_cents / 100).toFixed(2)} €</p>
-          <button
-            type="button"
-            onClick={() => openReserve(bag)}
-            style={{ marginTop: 8, padding: "8px 16px", border: "1px solid #ccc", borderRadius: 8, cursor: "pointer" }}
-          >
-            Réserver
-          </button>
-        </div>
-      ))}
-
-      {reserving && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <div style={{ background: "#fff", borderRadius: 12, padding: 24, maxWidth: 360, width: "100%" }}>
-            <form onSubmit={handleReserve}>
-              <h3>Réserver "{reserving.title}"</h3>
+    <div>
+      <div className="header-block">
+        <nav className="nav">
+          <div className="nav-left">
+            <div className="nav-search">
+              <span>🔍</span>
               <input
-                type="email"
-                required
-                value={reserveEmail}
-                onChange={(e) => setReserveEmail(e.target.value)}
-                placeholder="ton@email.com"
-                style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
+                type="text"
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Ville"
               />
-              {reserveError && <p style={{ color: "crimson" }}>{reserveError}</p>}
-              <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" onClick={() => setReserving(null)} style={{ flex: 1, padding: 10 }}>
-                  Annuler
+              {search && (
+                <button type="button" onClick={() => handleSearchChange("")} title="Effacer">
+                  ✕
                 </button>
-                <button type="submit" disabled={reserveLoading} style={{ flex: 1, padding: 10 }}>
-                  {reserveLoading ? "…" : "Payer"}
-                </button>
-              </div>
-            </form>
+              )}
+            </div>
           </div>
-        </div>
-      )}
 
-      {paymentResult && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <div style={{ background: "#fff", borderRadius: 12, padding: 24, maxWidth: 360, width: "100%", textAlign: "center" }}>
-            {paymentResult.status === "paid" && (
-              <>
-                <h3>Réservation confirmée</h3>
-                <p>Présente ce code au retrait :</p>
-                <p style={{ fontSize: 28, fontWeight: 700, letterSpacing: 2 }}>{paymentResult.pickup_code}</p>
-              </>
-            )}
-            {paymentResult.status === "cancelled" && <p>Paiement annulé — ton panier a été libéré.</p>}
-            {paymentResult.status === "pending" && <p>Paiement en cours de confirmation, réessaie dans un instant.</p>}
-            {paymentResult.status === "error" && <p>Une erreur est survenue, contacte-nous si le paiement a bien été débité.</p>}
-            <button type="button" onClick={() => setPaymentResult(null)} style={{ width: "100%", padding: 10, marginTop: 12 }}>
-              Fermer
+          <a href="#" className="nav-logo" onClick={(e) => e.preventDefault()}>
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="LastBite" />
+          </a>
+
+          <div className="nav-right">
+            <button type="button" className="nav-link" onClick={() => setView("merchant")}>
+              Inscrivez votre commerce
+            </button>
+            <div className="nav-sep" />
+            <button type="button" className="nav-link" onClick={() => setView("merchant")}>
+              Espace partenaire
+            </button>
+            <button type="button" className="btn pill-white" disabled title="Bientôt disponible">
+              Téléchargez l'application
+            </button>
+            <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
+              FR
+            </button>
+            <button type="button" className={`nav-lang ${lang === "de" ? "active" : ""}`} onClick={() => setLang("de")}>
+              DE
             </button>
           </div>
-        </div>
-      )}
+        </nav>
 
-      <footer style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 40, fontSize: 12, color: "#999" }}>
-        <button type="button" onClick={() => setLegalModal("mentions")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
-          Mentions légales
-        </button>
-        <button type="button" onClick={() => setLegalModal("confidentialite")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
-          Confidentialité
-        </button>
-        <button type="button" onClick={() => setLegalModal("cguClients")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
-          CGU Clients
-        </button>
-        <button type="button" onClick={() => setLegalModal("cguCommercants")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
-          CGU Commerçants
-        </button>
-        <button type="button" onClick={() => setLegalModal("cookies")} style={{ background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "#999" }}>
-          Cookies
-        </button>
-      </footer>
+        <section className="hero">
+          <div className="hero-grid">
+            <div className="hero-text">
+              <span className="eyebrow">Petits prix, zéro gaspi</span>
+              <h1 className="page-title">{t("app.heroTitle")}</h1>
+              <p className="page-sub">{t("app.heroSub")}</p>
+
+              <div className="search-row">
+                <div className="search-row-inner">
+                  <span className="icon">🔍</span>
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                    placeholder="Bruxelles, Paris, Berlin…"
+                  />
+                  {search && (
+                    <button type="button" onClick={() => handleSearchChange("")} title="Effacer">
+                      ✕
+                    </button>
+                  )}
+                </div>
+                {showSuggestions && suggestions.length > 0 && (
+                  <ul className="suggestions">
+                    {suggestions.map((place, i) => (
+                      <li key={i}>
+                        {/* onMouseDown plutôt que onClick : se déclenche avant le
+                            onBlur de l'input, sinon la liste se ferme avant que le
+                            clic ne soit traité. */}
+                        <button type="button" onMouseDown={() => selectSuggestion(place)}>
+                          {place.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <button type="button" className="locate-btn" onClick={handleLocate} disabled={locating}>
+                <span className="dot" /> {locating ? "Localisation…" : "Utiliser l'emplacement actuel"}
+              </button>
+            </div>
+            <div className="hero-visual">
+              {/* Photo Pexels (licence gratuite, usage commercial autorisé,
+                  pas d'attribution requise) — en attendant une vraie photo
+                  LastBite, voir https://www.pexels.com/photo/8165323/ */}
+              <img
+                src="https://images.pexels.com/photos/8165323/pexels-photo-8165323.jpeg?auto=compress&cs=tinysrgb&w=1200"
+                alt=""
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="content">
+        <div className="catalog-toolbar">
+          <div className="view-toggle">
+            <button type="button" className={catalogView === "list" ? "active" : ""} onClick={() => setCatalogView("list")}>
+              ☰ Liste
+            </button>
+            <button type="button" className={catalogView === "map" ? "active" : ""} onClick={() => setCatalogView("map")}>
+              🗺 Carte
+            </button>
+          </div>
+          <button
+            type="button"
+            className={`filter-pill ${availableOnly ? "active" : ""}`}
+            onClick={() => setAvailableOnly((v) => !v)}
+          >
+            Afficher uniquement les articles disponibles
+          </button>
+        </div>
+
+        <div className="location-row">📍 {search || "Près de chez toi"}</div>
+        <h2 className="content-heading">Sachets Surprise dans votre région</h2>
+
+        {sortedBags.length === 0 && (
+          <div className="panel" style={{ marginBottom: 24 }}>
+            <h2 style={{ marginBottom: 10 }}>{t("mission.title")}</h2>
+            <p className="page-sub" style={{ marginBottom: 0, color: "var(--ink-dim)" }}>
+              {t("mission.text")}
+            </p>
+          </div>
+        )}
+
+        {sortedBags.length > 0 && catalogView === "list" && (
+          <div className="grid">
+            {sortedBags.map((bag) => (
+              <BagCard key={bag.id} bag={bag} onReserve={openReserve} />
+            ))}
+          </div>
+        )}
+
+        {sortedBags.length > 0 && catalogView === "map" && <MapView bags={sortedBags} onReserve={openReserve} />}
+
+        {sortedBags.length === 0 && <p className="empty">{t("app.empty")}</p>}
+
+        {reserving && (
+          <div className="overlay open" onClick={(e) => e.target === e.currentTarget && setReserving(null)}>
+            <div className="modal">
+              <button type="button" className="close" onClick={() => setReserving(null)}>
+                ✕
+              </button>
+              <form onSubmit={handleReserve}>
+                <h2>Réserver "{reserving.title}"</h2>
+                <div className="field">
+                  <label>Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={reserveEmail}
+                    onChange={(e) => setReserveEmail(e.target.value)}
+                    placeholder="ton@email.com"
+                  />
+                </div>
+                {reserveError && <p className="error-msg">{reserveError}</p>}
+                <button type="submit" className="btn block" disabled={reserveLoading} style={{ marginTop: 4 }}>
+                  {reserveLoading ? "…" : "Payer"}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {paymentResult && (
+          <div className="overlay open">
+            <div className="modal" style={{ textAlign: "center" }}>
+              <button type="button" className="close" onClick={() => setPaymentResult(null)}>
+                ✕
+              </button>
+              {paymentResult.status === "paid" && (
+                <>
+                  <h2>Réservation confirmée</h2>
+                  <p className="desc">Présente ce code au retrait :</p>
+                  <div className="code-box">
+                    <div className="code">{paymentResult.pickup_code}</div>
+                    <div className="code-label">Code de retrait</div>
+                  </div>
+                </>
+              )}
+              {paymentResult.status === "cancelled" && <p className="desc">Paiement annulé — ton panier a été libéré.</p>}
+              {paymentResult.status === "pending" && <p className="desc">Paiement en cours de confirmation, réessaie dans un instant.</p>}
+              {paymentResult.status === "error" && (
+                <p className="desc">Une erreur est survenue, contacte-nous si le paiement a bien été débité.</p>
+              )}
+              <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => setPaymentResult(null)}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        )}
+
+        <footer className="footer-links">
+          <button type="button" className="btn secondary small" onClick={() => setLegalModal("mentions")}>
+            Mentions légales
+          </button>
+          <button type="button" className="btn secondary small" onClick={() => setLegalModal("confidentialite")}>
+            Confidentialité
+          </button>
+          <button type="button" className="btn secondary small" onClick={() => setLegalModal("cguClients")}>
+            CGU Clients
+          </button>
+          <button type="button" className="btn secondary small" onClick={() => setLegalModal("cguCommercants")}>
+            CGU Commerçants
+          </button>
+          <button type="button" className="btn secondary small" onClick={() => setLegalModal("cookies")}>
+            Cookies
+          </button>
+        </footer>
+      </div>
 
       <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
     </div>

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LastBite — maquette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #16232c;
+    --navy-2: #1e313d;
+    --honey: #e8a33d;
+    --honey-dim: #b87f2e;
+    --paper: #efe6d3;
+    --paper-dim: #b7ab8c;
+    --ink: #16232c;
+    --ink-dim: #6b7680;
+    --line: rgba(22, 35, 44, 0.12);
+    --red: #c23b2e;
+    --sage: #2f7a52;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Work Sans", sans-serif; color: var(--ink); background: #fff; }
+  button { font-family: inherit; cursor: pointer; }
+  input { font-family: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- Barre de navigation ---------- */
+  .nav {
+    background: var(--navy); color: var(--paper);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; gap: 20px; flex-wrap: wrap;
+  }
+  .nav-left, .nav-right { display: flex; align-items: center; gap: 18px; flex: 1; }
+  .nav-right { justify-content: flex-end; }
+  .nav-search {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(239, 230, 211, 0.12); border: 1px solid rgba(239, 230, 211, 0.18);
+    border-radius: 100px; padding: 8px 8px 8px 14px; min-width: 180px;
+  }
+  .nav-search input {
+    background: none; border: none; color: var(--paper); font-size: 13px; width: 110px; outline: none;
+  }
+  .nav-search input::placeholder { color: var(--paper-dim); }
+  .nav-search button {
+    background: none; border: none; color: var(--paper-dim); font-size: 14px; line-height: 1; padding: 2px;
+  }
+  .nav-link { font-size: 13px; font-weight: 600; color: var(--paper-dim); white-space: nowrap; }
+  .nav-link:hover { color: var(--paper); }
+  .nav-logo img { height: 22px; display: block; }
+  .nav-sep { width: 1px; height: 16px; background: rgba(239, 230, 211, 0.25); }
+  .nav-lang {
+    background: none; border: 1px solid rgba(239, 230, 211, 0.3); color: var(--paper);
+    font-size: 12px; font-weight: 700; border-radius: 100px; padding: 5px 12px;
+  }
+  .btn-pill-white {
+    background: var(--paper); color: var(--navy); font-weight: 700; font-size: 13px;
+    border: none; border-radius: 100px; padding: 9px 18px; white-space: nowrap;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero { background: var(--navy); }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: 460px; }
+  .hero-text { padding: 56px 28px 56px 56px; display: flex; flex-direction: column; justify-content: center; max-width: 560px; }
+  .eyebrow { color: var(--honey); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px; }
+  .hero-title {
+    color: var(--paper); font-weight: 800; text-transform: uppercase; font-size: clamp(30px, 3.6vw, 46px);
+    line-height: 1.06; letter-spacing: -0.01em; margin: 0 0 22px;
+  }
+  .hero-search {
+    display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 100px;
+    padding: 14px 10px 14px 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); max-width: 420px;
+  }
+  .hero-search span.icon { color: var(--ink-dim); font-size: 15px; }
+  .hero-search input { flex: 1; border: none; outline: none; font-size: 15px; color: var(--ink); }
+  .hero-search button { background: none; border: none; color: var(--ink-dim); font-size: 16px; padding: 4px 8px; }
+  .locate-btn {
+    background: none; border: none; color: var(--paper-dim); font-size: 13px; font-weight: 600;
+    margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 0; align-self: flex-start;
+  }
+  .locate-btn:hover { color: var(--paper); }
+  .locate-btn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--honey); display: inline-block; }
+
+  .hero-visual { position: relative; overflow: hidden; }
+  /* Pas de vraie photo (aucune fournie) — dégradé "lifestyle" propre avec le
+     sachet LastBite en évidence, plutôt qu'une fausse image prétendant être
+     une vraie photo. */
+  .hero-visual-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(232, 163, 61, 0.35) 0%, transparent 45%),
+      radial-gradient(circle at 75% 70%, rgba(239, 230, 211, 0.18) 0%, transparent 50%),
+      linear-gradient(135deg, #1e313d 0%, #16232c 100%);
+  }
+  .hero-visual-bag {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 42%; aspect-ratio: 1; border-radius: 50%; background: var(--honey);
+    display: flex; align-items: center; justify-content: center; font-size: 96px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+  }
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; min-height: 0; }
+    .hero-text { padding: 40px 20px; max-width: none; }
+    .hero-visual { height: 220px; }
+  }
+
+  /* ---------- Catalogue ---------- */
+  .catalog { background: #fff; padding: 28px 28px 80px; }
+  .catalog-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .view-toggle { display: flex; gap: 22px; }
+  .view-toggle button {
+    background: none; border: none; display: flex; align-items: center; gap: 6px;
+    font-size: 14px; font-weight: 700; color: var(--ink-dim); padding-bottom: 8px; border-bottom: 2px solid transparent;
+  }
+  .view-toggle button.active { color: var(--ink); border-color: var(--honey); }
+  .filter-pill {
+    background: #fff; border: 1px solid var(--line); border-radius: 100px; padding: 9px 16px;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .filter-pill.active { background: var(--navy); color: var(--paper); border-color: var(--navy); }
+  .location-row { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--sage); margin-bottom: 10px; }
+  .catalog-title { font-size: 24px; font-weight: 800; margin: 0 0 22px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; transition: box-shadow 0.15s ease, transform 0.1s ease; background: #fff; }
+  .card:hover { box-shadow: 0 10px 28px rgba(22, 35, 44, 0.12); transform: translateY(-2px); }
+  .card.is-sold-out { opacity: 0.6; }
+  .card-thumb { height: 150px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 36px; }
+  .card-badge {
+    position: absolute; top: 10px; left: 10px; background: #fff; border-radius: 100px; padding: 5px 12px;
+    font-size: 11px; font-weight: 700; font-family: "IBM Plex Mono", monospace; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); color: var(--ink);
+  }
+  .card-badge.sold-out { color: var(--ink-dim); }
+  .card-body { padding: 16px; }
+  .card-merchant { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .card-meta { font-size: 13px; color: var(--ink-dim); margin-bottom: 10px; }
+  .card-prices { display: flex; align-items: baseline; gap: 8px; }
+  .price-original { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--ink-dim); text-decoration: line-through; }
+  .price-now { font-family: "IBM Plex Mono", monospace; font-size: 18px; font-weight: 700; color: var(--honey-dim); }
+
+  /* ---------- Carte simulée ---------- */
+  .map-view { display: none; height: 460px; border-radius: 16px; overflow: hidden; position: relative; background: #e9e4d8; }
+  .map-view.active { display: block; }
+  .map-view .streets {
+    position: absolute; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(22,35,44,0.05) 0 2px, transparent 2px 64px),
+      repeating-linear-gradient(90deg, rgba(22,35,44,0.05) 0 2px, transparent 2px 64px);
+  }
+  .pin {
+    position: absolute; width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: translate(-50%, -100%) rotate(-45deg);
+    background: var(--honey); border: 2px solid var(--navy); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  }
+  .pin span { transform: rotate(45deg); font-size: 14px; }
+  .pin.sold-out { background: #cfc7b4; }
+  .map-popup {
+    position: absolute; transform: translate(-50%, -100%); margin-top: -46px;
+    background: #fff; border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 22px rgba(0,0,0,0.2);
+    font-size: 13px; white-space: nowrap; display: none;
+  }
+  .map-popup.open { display: block; }
+  .map-popup b { display: block; font-size: 13px; }
+  .map-popup .p { font-family: "IBM Plex Mono", monospace; color: var(--honey-dim); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-left">
+    <div class="nav-search">
+      <span class="icon">🔍</span>
+      <input type="text" id="searchNav" placeholder="Ville" value="Bruxelles, Belgique" />
+      <button onclick="clearSearch()" title="Effacer">✕</button>
+    </div>
+    <a class="nav-link" href="#">À propos</a>
+    <a class="nav-link" href="#">Entreprise</a>
+  </div>
+
+  <a class="nav-logo" href="#">
+    <img src="public/logo.svg" alt="LastBite" />
+  </a>
+
+  <div class="nav-right">
+    <a class="nav-link" href="#">Inscrivez votre commerce</a>
+    <div class="nav-sep"></div>
+    <a class="nav-link" href="#">Espace partenaire</a>
+    <button class="btn-pill-white">Téléchargez l'application</button>
+    <button class="nav-lang">FR</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-grid">
+    <div class="hero-text">
+      <span class="eyebrow">Petits prix, zéro gaspi</span>
+      <h1 class="hero-title">Le bon repas, au bon prix, avant qu'il ne soit trop tard.</h1>
+      <div class="hero-search">
+        <span class="icon">🔍</span>
+        <input type="text" id="searchHero" placeholder="Bruxelles, Paris, Berlin…" value="Bruxelles, Belgique" />
+        <button onclick="clearSearch()" title="Effacer">✕</button>
+      </div>
+      <button class="locate-btn" onclick="useCurrentLocation()">
+        <span class="dot"></span> <span id="locateLabel">Utiliser l'emplacement actuel</span>
+      </button>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-visual-bg"></div>
+      <div class="hero-visual-bag">🥡</div>
+    </div>
+  </div>
+</section>
+
+<section class="catalog">
+  <div class="catalog-toolbar">
+    <div class="view-toggle">
+      <button id="btnList" class="active" onclick="setView('list')">☰ Liste</button>
+      <button id="btnMap" onclick="setView('map')">🗺 Carte</button>
+    </div>
+    <button id="btnFilter" class="filter-pill" onclick="toggleFilter()">Afficher uniquement les articles disponibles</button>
+  </div>
+
+  <div class="location-row">📍 <span id="cityLabel">Bruxelles, Belgique</span></div>
+  <h2 class="catalog-title">Sachets Surprise dans votre région</h2>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="map-view" id="mapView">
+    <div class="streets"></div>
+    <div id="pins"></div>
+  </div>
+</section>
+
+<script>
+  const MERCHANTS = [
+    { id: 1, name: "Boulangerie du Parc", time: "18h00 – 19h00", original: 12, price: 4, left: 3, emoji: "🥐", x: 22, y: 35 },
+    { id: 2, name: "Épicerie Verte", time: "19h00 – 20h00", original: 15, price: 5, left: 2, emoji: "🥬", x: 55, y: 60 },
+    { id: 3, name: "Café Central", time: "17h30 – 18h30", original: 9, price: 3, left: 5, emoji: "☕", x: 72, y: 28 },
+    { id: 4, name: "Maison Dupont", time: "18h30 – 19h30", original: 14, price: 5, left: 0, emoji: "🍞", x: 38, y: 75 },
+    { id: 5, name: "Pâtisserie Lumière", time: "19h30 – 20h30", original: 11, price: 4, left: 0, emoji: "🍰", x: 15, y: 65 },
+    { id: 6, name: "Traiteur Bruxelles", time: "18h00 – 19h00", original: 18, price: 6, left: 0, emoji: "🍱", x: 82, y: 55 },
+  ];
+
+  let availableOnly = false;
+  let currentView = "list";
+
+  function renderGrid() {
+    const grid = document.getElementById("grid");
+    const items = availableOnly ? MERCHANTS.filter((m) => m.left > 0) : MERCHANTS;
+    grid.innerHTML = items
+      .map((m) => {
+        const soldOut = m.left === 0;
+        return `
+      <div class="card ${soldOut ? "is-sold-out" : ""}">
+        <div class="card-thumb" style="background:#ece4d6;">
+          ${m.emoji}
+          <span class="card-badge ${soldOut ? "sold-out" : ""}">${soldOut ? "Pas de paniers" : m.left + " restant" + (m.left > 1 ? "s" : "")}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-merchant">${m.name}</div>
+          <div class="card-meta">${m.time}</div>
+          <div class="card-prices">
+            <span class="price-original">${m.original.toFixed(2)} €</span>
+            <span class="price-now">${m.price.toFixed(2)} €</span>
+          </div>
+        </div>
+      </div>`;
+      })
+      .join("");
+  }
+
+  function renderPins() {
+    const pins = document.getElementById("pins");
+    pins.innerHTML = MERCHANTS.map((m) => {
+      const soldOut = m.left === 0;
+      return `
+      <div class="pin ${soldOut ? "sold-out" : ""}" style="left:${m.x}%; top:${m.y}%;" onclick="togglePopup(${m.id}, event)">
+        <span>${m.emoji}</span>
+      </div>
+      <div class="map-popup" id="popup-${m.id}" style="left:${m.x}%; top:${m.y}%;">
+        <b>${m.name}</b>
+        ${soldOut ? "Pas de paniers" : `<span class="p">${m.price.toFixed(2)} €</span> · ${m.left} restant${m.left > 1 ? "s" : ""}`}
+      </div>`;
+    }).join("");
+  }
+
+  function togglePopup(id, e) {
+    e.stopPropagation();
+    document.querySelectorAll(".map-popup").forEach((p) => {
+      if (p.id !== "popup-" + id) p.classList.remove("open");
+    });
+    document.getElementById("popup-" + id).classList.toggle("open");
+  }
+  document.addEventListener("click", () => document.querySelectorAll(".map-popup").forEach((p) => p.classList.remove("open")));
+
+  function toggleFilter() {
+    availableOnly = !availableOnly;
+    document.getElementById("btnFilter").classList.toggle("active", availableOnly);
+    renderGrid();
+  }
+
+  function setView(view) {
+    currentView = view;
+    document.getElementById("btnList").classList.toggle("active", view === "list");
+    document.getElementById("btnMap").classList.toggle("active", view === "map");
+    document.getElementById("grid").style.display = view === "list" ? "grid" : "none";
+    document.getElementById("mapView").classList.toggle("active", view === "map");
+  }
+
+  function syncSearch(value) {
+    document.getElementById("searchNav").value = value;
+    document.getElementById("searchHero").value = value;
+    document.getElementById("cityLabel").textContent = value || "Toutes les villes";
+  }
+  document.getElementById("searchNav").addEventListener("input", (e) => syncSearch(e.target.value));
+  document.getElementById("searchHero").addEventListener("input", (e) => syncSearch(e.target.value));
+
+  function clearSearch() {
+    syncSearch("");
+  }
+
+  function useCurrentLocation() {
+    const label = document.getElementById("locateLabel");
+    label.textContent = "Localisation…";
+    setTimeout(() => {
+      syncSearch("Bruxelles, Belgique (position actuelle)");
+      label.textContent = "Utiliser l'emplacement actuel";
+    }, 700);
+  }
+
+  renderGrid();
+  renderPins();
+</script>
+</body>
+</html>

@@ -63,32 +63,25 @@ export default function MerchantAuth() {
     }
   }
 
-  if (user === undefined) return <p>Chargement…</p>;
+  if (user === undefined) return <p className="page-sub" style={{ textAlign: "center", marginTop: 60 }}>Chargement…</p>;
 
   if (!user) {
     return (
-      <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
+      <div className="panel">
         <h2>Espace commerçant</h2>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="toi@commerce.be"
-          style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
-        />
-        <button onClick={handleSend} style={{ width: "100%", padding: 10 }}>
+        <div className="field">
+          <label>Email</label>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="toi@commerce.be" />
+        </div>
+        <button className="btn block" onClick={handleSend}>
           Recevoir un lien de connexion
         </button>
-        {msg && <p style={{ color: msg.type === "error" ? "crimson" : "green" }}>{msg.text}</p>}
+        {msg && <p className={msg.type === "error" ? "error-msg" : "success-msg"}>{msg.text}</p>}
         {sent && (
-          <div style={{ marginTop: 16 }}>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="Code reçu par email"
-              style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
-            />
-            <button onClick={handleVerifyCode} style={{ width: "100%", padding: 10 }}>
+          <div className="field" style={{ marginTop: 18 }}>
+            <label>Code reçu par email</label>
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="12345678" inputMode="numeric" />
+            <button className="btn secondary small block" style={{ marginTop: 8 }} onClick={handleVerifyCode}>
               Valider le code
             </button>
           </div>
@@ -97,41 +90,32 @@ export default function MerchantAuth() {
     );
   }
 
-  if (merchant === undefined) return <p>Chargement…</p>;
+  if (merchant === undefined) return <p className="page-sub" style={{ textAlign: "center", marginTop: 60 }}>Chargement…</p>;
 
   if (!merchant) {
     return (
-      <form
-        onSubmit={handleRegister}
-        style={{ maxWidth: 360, margin: "60px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}
-      >
+      <form onSubmit={handleRegister} className="panel">
         <h2>Créer ton commerce</h2>
-        <input
-          value={businessName}
-          onChange={(e) => setBusinessName(e.target.value)}
-          placeholder="Nom du commerce"
-          required
-          style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
-        />
-        <select
-          value={country}
-          onChange={(e) => setCountry(e.target.value)}
-          style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
-        >
-          <option value="BE">Belgique</option>
-          <option value="FR">France</option>
-          <option value="DE">Allemagne</option>
-        </select>
-        <input
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          placeholder="Ville"
-          style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #ccc", marginBottom: 8 }}
-        />
-        <button type="submit" disabled={registering} style={{ width: "100%", padding: 10 }}>
+        <div className="field">
+          <label>Nom du commerce</label>
+          <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Nom du commerce" required />
+        </div>
+        <div className="field">
+          <label>Pays</label>
+          <select value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="BE">Belgique</option>
+            <option value="FR">France</option>
+            <option value="DE">Allemagne</option>
+          </select>
+        </div>
+        <div className="field">
+          <label>Ville</label>
+          <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ville" />
+        </div>
+        <button type="submit" className="btn block" disabled={registering}>
           {registering ? "…" : "Créer mon commerce"}
         </button>
-        {msg && <p style={{ color: "crimson" }}>{msg.text}</p>}
+        {msg && <p className="error-msg">{msg.text}</p>}
       </form>
     );
   }
@@ -146,15 +130,17 @@ export default function MerchantAuth() {
   }
 
   return (
-    <div style={{ maxWidth: 360, margin: "60px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
-      <h2>Bienvenue, {merchant.business_name}</h2>
-      <p>
-        {merchant.city}, {merchant.country}
-      </p>
-      <button type="button" onClick={handleConnectStripe} style={{ width: "100%", padding: 10, marginTop: 8 }}>
-        {merchant.stripe_account_id ? "Reprendre la configuration Stripe" : "Connecter mon compte Stripe"}
-      </button>
-      {msg && <p style={{ color: "crimson" }}>{msg.text}</p>}
+    <div>
+      <div className="panel">
+        <h2>Bienvenue, {merchant.business_name}</h2>
+        <p className="page-sub">
+          {merchant.city}, {merchant.country}
+        </p>
+        <button type="button" className="btn secondary block" onClick={handleConnectStripe}>
+          {merchant.stripe_account_id ? "Reprendre la configuration Stripe" : "Connecter mon compte Stripe"}
+        </button>
+        {msg && <p className="error-msg">{msg.text}</p>}
+      </div>
       <MerchantDashboard merchant={merchant} />
     </div>
   );
