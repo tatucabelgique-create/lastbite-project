@@ -7,6 +7,7 @@ import { reserveBag, getReservation, releaseReservation } from "./lib/reservatio
 import { createCheckoutSession } from "./lib/payments";
 import { useFavorites } from "./lib/favorites";
 import { getMerchantRatings } from "./lib/reviews";
+import { checkIsAdmin } from "./lib/admin";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
 import BagCard from "./components/BagCard.jsx";
@@ -14,6 +15,7 @@ import MapView from "./components/MapView.jsx";
 import CookieConsent from "./components/CookieConsent.jsx";
 import CustomerAuth from "./components/CustomerAuth.jsx";
 import ReviewForm from "./components/ReviewForm.jsx";
+import AdminView from "./components/AdminView.jsx";
 
 // Design validé via design-mockup.html (maquette calquée sur une vraie
 // capture TGTG, adaptée aux couleurs LastBite) — nav + hero sombres, zone
@@ -54,6 +56,13 @@ export default function App() {
   const [ratings, setRatings] = useState({});
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const { favoriteIds, toggleFavorite } = useFavorites(user);
+  // undefined = pas encore vérifié — is_admin() reste false pour un visiteur
+  // anonyme ou un compte normal, voir db/schema-10-admin-verification.sql.
+  const [isAdmin, setIsAdmin] = useState(undefined);
+
+  useEffect(() => {
+    checkIsAdmin().then(setIsAdmin);
+  }, [user]);
 
   useEffect(() => {
     getCurrentUser().then(setUser);
@@ -64,17 +73,24 @@ export default function App() {
     getMerchantRatings().then(setRatings);
   }, []);
 
-  useEffect(() => {
-    // Pas de filtre quantity_left>0 ici — un sachet épuisé doit rester
-    // visible (grisé, "Pas de paniers") pour que le filtre "disponibles
-    // uniquement" ait un effet réel, comme sur le vrai TGTG.
+  // Pas de filtre quantity_left>0 ici — un sachet épuisé doit rester visible
+  // (grisé, "Pas de paniers") pour que le filtre "disponibles uniquement"
+  // ait un effet réel, comme sur le vrai TGTG. Fonction nommée (pas juste
+  // dans le useEffect) pour pouvoir la rappeler au retour de l'espace
+  // commerçant — sans ça, un sachet publié pendant la session n'apparaissait
+  // jamais dans la vue publique tant que la page n'était pas rechargée.
+  function loadBags() {
     supabase
       .from("bags")
       .select(
-        "id, merchant_id, title, description, price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, city, lat, lng, logo_url, banner_url)"
+        "id, merchant_id, title, description, category, price_cents, original_price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, address, postal_code, city, country, lat, lng, logo_url, banner_url)"
       )
       .in("status", ["active", "sold_out"])
       .then(({ data }) => setBags(data || []));
+  }
+
+  useEffect(() => {
+    loadBags();
 
     // Retour de Stripe Checkout — voir create-checkout-session (success_url/
     // cancel_url). "paid=1" ne veut pas dire payé avec certitude (le client
@@ -189,13 +205,20 @@ export default function App() {
     });
   }, [bags, userPos, availableOnly, favoritesOnly, favoriteIds]);
 
-  if (view === "merchant") {
+  if (view === "merchant" || view === "admin") {
     return (
       <div>
         <div className="header-block" style={{ paddingBottom: 24 }}>
           <nav className="nav">
             <div className="nav-left">
-              <button type="button" className="nav-link" onClick={() => setView("public")}>
+              <button
+                type="button"
+                className="nav-link"
+                onClick={() => {
+                  loadBags();
+                  setView("public");
+                }}
+              >
                 ← Retour
               </button>
             </div>
@@ -206,7 +229,7 @@ export default function App() {
           </nav>
         </div>
         <div className="content">
-          <MerchantAuth intent={merchantIntent} />
+          {view === "admin" ? <AdminView user={user} isAdmin={isAdmin} /> : <MerchantAuth intent={merchantIntent} />}
         </div>
         <CookieConsent />
       </div>
@@ -273,6 +296,11 @@ export default function App() {
               DE
             </button>
             <div className="nav-sep" />
+            {isAdmin && (
+              <button type="button" className="nav-link nav-auth" onClick={() => setView("admin")}>
+                Admin
+              </button>
+            )}
             {user ? (
               <button type="button" className="nav-link nav-auth" onClick={logout}>
                 Se déconnecter

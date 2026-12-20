@@ -6,8 +6,27 @@ export async function getOwnMerchant(userId) {
   return data;
 }
 
-// Inscription — pas de vérification manuelle (admin) pour l'instant, comme
-// la toute première version de relief.lu avant ses migrations ultérieures.
+// Admin uniquement (voir db/schema-10-admin-verification.sql : policy
+// "admin can update any merchant", vérifiée côté serveur — pas besoin de
+// re-vérifier ici, un appel par un non-admin échouerait simplement).
+export async function listMerchants() {
+  const { data, error } = await supabase
+    .from("merchants")
+    .select("*")
+    .not("address", "is", null)
+    .order("verified", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+export async function setMerchantVerified(merchantId, verified) {
+  const { error } = await supabase.from("merchants").update({ verified }).eq("id", merchantId);
+  if (error) throw error;
+}
+
+// Inscription — vérification manuelle (admin) requise avant de pouvoir
+// publier un sachet (voir db/schema-10-admin-verification.sql).
 export async function registerMerchant(
   userId,
   { businessName, country, address, postalCode, city, phone, registrationNumber, email, lat, lng }

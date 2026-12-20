@@ -135,10 +135,74 @@ revenir sur l'app locale en cours de test. Ajouté : `http://localhost:5174/**`.
 **Encore reporté** : notifications push + rappels quotidiens (première
 vraie utilisation du pattern secret maison `x-cron-secret`/`CRON_SECRET`
 pour un job cron, à appliquer dès le départ plutôt qu'un JWT — voir
-RELIEF.md), paniers récurrents, paiement en espèces, RPC admin, app native
-Capacitor, traqueurs analytics réels (GA/Clarity/Pixel — comptes pas
-créés), gestion `account.updated` côté webhook (nécessiterait un 2e
-endpoint Stripe, scope "Connected accounts").
+RELIEF.md), paniers récurrents, paiement en espèces, app native Capacitor,
+traqueurs analytics réels (GA/Clarity/Pixel — comptes pas créés), gestion
+`account.updated` côté webhook (nécessiterait un 2e endpoint Stripe, scope
+"Connected accounts").
+
+### RPC admin — fait (vérification commerçant + 2FA, comme relief.lu)
+
+Même pattern que relief.lu, réduit à ce qui existe côté LastBite (pas de
+facturation/stats PWA/push marketing — rien de tout ça n'existe ici) :
+
+- **Email admin : `contact@lastbite.eu`** (choix explicite de l'utilisateur,
+  différent de relief.lu qui utilise l'email personnel du fondateur).
+- **`is_admin()`** (RPC Postgres, `db/schema-10-admin-verification.sql`) —
+  utilisé uniquement côté client pour afficher/masquer le lien "Admin" dans
+  la nav. Ne protège rien à lui seul : la vraie protection est la policy
+  `"admin can update any merchant"` et le trigger
+  `merchants_protect_verified()`, tous deux vérifiés côté serveur et
+  exigeant **email ET 2FA (aal2)** — pas juste l'email, contrairement à
+  `is_admin()` qui ne sert qu'à l'affichage.
+- **2FA TOTP** (Google Authenticator/Authy) ajoutée dès le départ
+  (contrairement à relief.lu qui l'a ajoutée après coup) — décision
+  explicite de l'utilisateur. `AdminView.jsx` force l'inscription si aucun
+  facteur n'existe, puis demande le code à 6 chiffres à chaque connexion
+  tant que `aal.currentLevel !== "aal2"`.
+- **`merchants.verified`** bloque maintenant la publication de sachets
+  (policy `bags` insert exige `exists(... and verified)`) — décision
+  explicite de l'utilisateur, après avoir initialement choisi de ne pas
+  bloquer (voir plus haut) puis changé d'avis une fois l'écran admin prêt.
+  **Tous les commerçants test déjà inscrits ont dû être approuvés
+  manuellement une fois** après cette migration, sinon bloqués.
+- `MerchantVerification.jsx` : liste "à vérifier"/"vérifiés", infos
+  affichées (logo, adresse, téléphone, n° immatriculation, email, statut
+  Stripe, statut GPS), boutons Approuver/Suspendre. Pas d'EditMerchantModal
+  ni d'AdminPublishBagModal (pas de champs financiers à éditer côté
+  LastBite, publier à la place d'un commerçant pas demandé).
+
+**Deux bugs RLS trouvés en testant, corrigés** :
+- `listMerchants()` renvoyait toujours un tableau vide pour l'admin — la
+  policy `"anyone can read basic merchant info"` ne s'appliquait qu'au
+  rôle `anon` (visiteur non connecté), jamais à `authenticated` : un admin
+  connecté ne pouvait lire que sa propre ligne (aucune, n'étant pas
+  commerçant). Corrigé par `db/schema-11-fix-merchants-select-policy.sql`
+  (ajoute `authenticated` aux rôles de cette policy).
+- Un sachet publié par un commerçant n'apparaissait jamais côté client
+  tant que la page n'était pas rechargée manuellement, même en cliquant
+  "← Retour" depuis l'espace commerçant — la liste des sachets n'était
+  chargée qu'une fois, au tout premier montage de l'app. Corrigé :
+  `loadBags()` extraite en fonction nommée, rappelée explicitement au clic
+  sur "← Retour".
+
+### Prix réduit calculé automatiquement (-70%, effet ",99 €")
+
+Décision explicite de l'utilisateur, après un premier essai où prix
+d'origine et prix réduit étaient saisis séparément (confusion constatée en
+testant) : le commerçant ne saisit plus qu'un seul prix, le **prix
+d'origine** — le prix réduit affiché est calculé automatiquement
+(`computeDiscountedCents()`, `src/lib/bags.js`) à -70%, arrondi pour finir
+en `,99 €` (ex. 15,00 € → 4,50 € brut → 4,99 €). Aperçu du calcul affiché
+en direct sous le champ pendant la saisie. `bags.original_price_cents`
+(`db/schema-12-original-price.sql`) stocke le prix d'origine, affiché
+barré sur `BagCard.jsx` et dans la liste "Mes sachets" du tableau de bord.
+
+**Carte sachet enrichie** (même occasion, demande explicite de
+l'utilisateur en comparant à une vraie capture TGTG) : étiquette de
+catégorie, icône horloge + horaire de retrait + badge "Aujourd'hui"/"Demain",
+icône de localisation + adresse complète du commerçant (nécessite
+`merchants.address`/`postal_code`/`country` désormais sélectionnés dans la
+requête des sachets, voir `App.jsx`).
 
 ### Avis / favoris — fait (compte client + SQL + code)
 
@@ -366,14 +430,17 @@ déjà de landing), la vieille landing statique est retirée.
   `CustomerAuth.jsx` — connexion client optionnelle (favoris/avis).
 - `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
   commerçant, affiche `MerchantDashboard` une fois le compte créé.
-- `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler
-  ses propres sachets (Phase 11).
+- `src/components/MerchantDashboard.jsx` — publier un sachet (prix
+  d'origine → prix réduit calculé auto), lister/annuler ses propres
+  sachets.
 - `src/components/LegalModal.jsx` — textes juridiques FR/DE.
-- `src/lib/{auth,merchants,bags,reservations,payments,geolocation,favorites,reviews,imageResize}.js` —
+- `src/components/AdminView.jsx` — gate 2FA TOTP, affiche
+  `MerchantVerification.jsx` (approuver/suspendre un commerçant).
+- `src/lib/{auth,merchants,bags,reservations,payments,geolocation,favorites,reviews,imageResize,admin}.js` —
   logique métier, chacun avec son rôle précis (voir commentaires en tête de
   fichier).
 - `src/components/ReviewForm.jsx` — avis proposé après une réservation payée.
-- `db/schema-01-baseline.sql` à `db/schema-09-merchant-logo-banner.sql` —
+- `db/schema-01-baseline.sql` à `db/schema-12-original-price.sql` —
   migrations SQL, une par évolution (voir leur en-tête respectif pour le
   détail de chacune).
 - `design-mockup.html` — maquette autonome ayant servi à valider la refonte
@@ -381,6 +448,9 @@ déjà de landing), la vieille landing statique est retirée.
 
 ## À faire / points ouverts
 
+- **Prochaine étape demandée par l'utilisateur : version PWA** (app
+  installable sur l'écran d'accueil — manifest.json, icônes, service
+  worker). Pas encore commencé.
 - Remplacer la photo Pexels du hero par une vraie photo LastBite dès que
   disponible (voir "Refonte visuelle" ci-dessus).
 - `.env.local` contient la clé anon réelle (gitignored, jamais commité) —

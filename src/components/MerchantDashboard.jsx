@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getMerchantBags, createBag, cancelBag, uploadBagPhoto } from "../lib/bags";
+import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "../lib/bags";
 
 const CATEGORIES = ["boulangerie", "epicerie", "restaurant", "autre"];
 
@@ -29,7 +29,7 @@ export default function MerchantDashboard({ merchant }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
-  const [price, setPrice] = useState("3.00");
+  const [originalPrice, setOriginalPrice] = useState("15.00");
   const [quantity, setQuantity] = useState(1);
   const [pickupStart, setPickupStart] = useState(defaultStart);
   const [pickupEnd, setPickupEnd] = useState(defaultEnd);
@@ -52,11 +52,14 @@ export default function MerchantDashboard({ merchant }) {
       let imageUrl = null;
       if (photo) imageUrl = await uploadBagPhoto(merchant.id, photo);
 
+      const originalPriceCents = Math.round(parseFloat(originalPrice.replace(",", ".")) * 100);
+
       await createBag(merchant.id, {
         title,
         description,
         category,
-        priceCents: Math.round(parseFloat(price.replace(",", ".")) * 100),
+        priceCents: computeDiscountedCents(originalPriceCents),
+        originalPriceCents,
         quantityTotal: Number(quantity),
         pickupStart: new Date(pickupStart).toISOString(),
         pickupEnd: new Date(pickupEnd).toISOString(),
@@ -65,7 +68,7 @@ export default function MerchantDashboard({ merchant }) {
 
       setTitle("");
       setDescription("");
-      setPrice("3.00");
+      setOriginalPrice("15.00");
       setQuantity(1);
       setPhoto(null);
       setMsg({ type: "success", text: "Sachet publié." });
@@ -116,8 +119,12 @@ export default function MerchantDashboard({ merchant }) {
           </div>
           <div className="row-2">
             <div className="field">
-              <label>Prix (€)</label>
-              <input type="number" min="0.5" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} required />
+              <label>Prix d'origine (€)</label>
+              <input type="number" min="1" step="0.5" value={originalPrice} onChange={(e) => setOriginalPrice(e.target.value)} required />
+              <span className="field-hint">
+                Prix réduit affiché : {(computeDiscountedCents(Math.round(parseFloat(originalPrice.replace(",", ".") || 0) * 100)) / 100).toFixed(2)} €
+                (-70%)
+              </span>
             </div>
             <div className="field">
               <label>Quantité</label>
@@ -152,7 +159,8 @@ export default function MerchantDashboard({ merchant }) {
             <div className="info">
               <b>{bag.title}</b>
               <span>
-                {(bag.price_cents / 100).toFixed(2)} € · {bag.quantity_left}/{bag.quantity_total} restant(s)
+                {bag.original_price_cents > bag.price_cents && <s>{(bag.original_price_cents / 100).toFixed(2)} €</s>} {(bag.price_cents / 100).toFixed(2)}{" "}
+                € · {bag.quantity_left}/{bag.quantity_total} restant(s)
               </span>
               <span className={`chip-pill chip-${bag.status}`} style={{ display: "inline-block", width: "fit-content", marginTop: 6 }}>
                 {STATUS_LABEL[bag.status] || bag.status}

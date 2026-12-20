@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 // (pas de notation/avis/favoris/régime/prix barré pour l'instant, Phase 11).
 const CO2_KG_PER_BAG = 2.5;
 
+const CATEGORY_LABEL = { boulangerie: "Boulangerie", epicerie: "Épicerie", restaurant: "Restaurant", autre: "Autre" };
+
 function formatPickupWindow(startISO, endISO) {
   const s = new Date(startISO);
   const e = new Date(endISO);
@@ -92,15 +94,34 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
             </button>
           )}
         </div>
+        {bag.category && <div className="category-label">{CATEGORY_LABEL[bag.category] || bag.category}</div>}
         <h3>{bag.title}</h3>
-        <div className="meta">
-          {isToday(bag.pickup_start) ? "Aujourd'hui" : isTomorrow(bag.pickup_start) ? "Demain" : ""} {formatPickupWindow(bag.pickup_start, bag.pickup_end)}
-          {bag.merchants?.city && <> · {bag.merchants.city}</>}
-          {bag.distanceKm != null && <> · {bag.distanceKm.toFixed(1)} km</>}
+        <div className="meta-row">
+          <span className="icon">🕐</span>
+          <span>Récupérer : {formatPickupWindow(bag.pickup_start, bag.pickup_end)}</span>
+          {(isToday(bag.pickup_start) || isTomorrow(bag.pickup_start)) && (
+            <span className="pill-base today-badge">{isToday(bag.pickup_start) ? "Aujourd'hui" : "Demain"}</span>
+          )}
         </div>
+        {(bag.merchants?.address || bag.merchants?.city) && (
+          <div className="meta-row">
+            <span className="icon">📍</span>
+            <span>
+              {[bag.merchants?.address, [bag.merchants?.postal_code, bag.merchants?.city].filter(Boolean).join(" "), bag.merchants?.country]
+                .filter(Boolean)
+                .join(", ")}
+              {bag.distanceKm != null && ` · ${bag.distanceKm.toFixed(1)} km`}
+            </span>
+          </div>
+        )}
         {!soldOut && <div className="countdown">{countdown}</div>}
         <div className="row" style={{ marginTop: 10 }}>
-          <span className="price">{(bag.price_cents / 100).toFixed(2)} €</span>
+          <span>
+            {bag.original_price_cents > bag.price_cents && (
+              <span className="price-original">{(bag.original_price_cents / 100).toFixed(2)} €</span>
+            )}
+            <span className="price">{(bag.price_cents / 100).toFixed(2)} €</span>
+          </span>
           <button type="button" className="btn small" disabled={soldOut} onClick={() => onReserve(bag)}>
             {soldOut ? "Épuisé" : "Réserver"}
           </button>

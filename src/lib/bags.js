@@ -1,5 +1,15 @@
 import { supabase } from "./supabase";
 
+// Prix réduit = -70% du prix d'origine, arrondi pour finir en ",99 €"
+// (effet psychologique classique du commerce — décision explicite de
+// l'utilisateur) : le commerçant ne saisit que le prix d'origine, plus
+// besoin de calculer le prix réduit lui-même.
+export function computeDiscountedCents(originalCents) {
+  const raw = originalCents * 0.3;
+  const euros = Math.max(1, Math.round(raw / 100));
+  return euros * 100 - 1;
+}
+
 export async function getMerchantBags(merchantId) {
   const { data, error } = await supabase
     .from("bags")
@@ -10,13 +20,19 @@ export async function getMerchantBags(merchantId) {
   return data;
 }
 
-export async function createBag(merchantId, { title, description, category, priceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }) {
+export async function createBag(
+  merchantId,
+  { title, description, category, priceCents, originalPriceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }
+) {
   const { error } = await supabase.from("bags").insert({
     merchant_id: merchantId,
     title,
     description,
     category,
     price_cents: priceCents,
+    // Optionnel — affiché barré sur la carte publique si renseigné
+    // (voir BagCard.jsx), sinon seul le prix réduit s'affiche.
+    original_price_cents: originalPriceCents || null,
     quantity_total: quantityTotal,
     quantity_left: quantityTotal,
     pickup_start: pickupStart,
