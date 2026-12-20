@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -12,14 +11,7 @@ export default defineConfig({
   server: { port: 5174 },
   preview: { port: 4174 },
   plugins: [react()],
-  build: {
-    rollupOptions: {
-      // index.html (landing statique) et app.html (l'app React) sont deux
-      // pages distinctes du même site — même pattern que relief.lu.
-      input: {
-        main: resolve(__dirname, "index.html"),
-        app: resolve(__dirname, "app.html"),
-      },
-    },
-  },
+  // Une seule page désormais : l'app React (index.html) fait aussi office
+  // de landing (son hero sert de vitrine) — l'ancienne landing statique
+  // séparée (app.html) a été retirée le 2026-12-20, voir LASTBITE.md.
 });

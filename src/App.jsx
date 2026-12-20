@@ -9,6 +9,7 @@ import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
 import BagCard from "./components/BagCard.jsx";
 import MapView from "./components/MapView.jsx";
+import CookieConsent from "./components/CookieConsent.jsx";
 
 // Design validé via design-mockup.html (maquette calquée sur une vraie
 // capture TGTG, adaptée aux couleurs LastBite) — nav + hero sombres, zone
@@ -178,6 +179,7 @@ export default function App() {
         <div className="content">
           <MerchantAuth />
         </div>
+        <CookieConsent />
       </div>
     );
   }
@@ -289,10 +291,20 @@ export default function App() {
         <div className="catalog-toolbar">
           <div className="view-toggle">
             <button type="button" className={catalogView === "list" ? "active" : ""} onClick={() => setCatalogView("list")}>
-              ☰ Liste
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+              Liste
             </button>
             <button type="button" className={catalogView === "map" ? "active" : ""} onClick={() => setCatalogView("map")}>
-              🗺 Carte
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                <polygon points="3 6 9 4 15 6 21 4 21 18 15 20 9 18 3 20" />
+                <line x1="9" y1="4" x2="9" y2="18" />
+                <line x1="15" y1="6" x2="15" y2="20" />
+              </svg>
+              Carte
             </button>
           </div>
           <button
@@ -403,6 +415,7 @@ export default function App() {
       </div>
 
       <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
+      <CookieConsent />
     </div>
   );
 }

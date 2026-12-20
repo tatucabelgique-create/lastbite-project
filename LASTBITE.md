@@ -198,6 +198,29 @@ commerce"/"Espace partenaire") couvre maintenant la navigation vers l'espace
 commerçant — plus besoin d'une barre fixe en bas d'écran, cohérent avec la
 structure desktop/web de TGTG plutôt qu'une appli mobile pure.
 
+**Icônes du bascule Liste/Carte** : remplacé les emoji ☰/🗺 (rendu
+inconsistant/moche selon la plateforme) par des SVG inline (lignes + carte
+pliée), comme sur la vraie capture TGTG.
+
+### L'app devient la page racine (2026-12-20)
+
+Jusque-là, `lastbite.eu` servait une landing statique séparée (`index.html`,
+"Bientôt disponible") et l'app React vivait sur `/app.html`, sans aucun lien
+entre les deux — l'utilisateur ne voyait donc jamais la refonte en allant
+sur `lastbite.eu`. Décision : l'app devient la page racine (son hero sert
+déjà de landing), la vieille landing statique est retirée.
+
+- `app.html` renommé en `index.html` (nouvelle racine) ; l'ancien
+  `index.html` statique a été supprimé.
+- `vite.config.js` simplifié à une seule entrée de build (plus de
+  `rollupOptions.input` à deux pages).
+- Le bandeau cookies de l'ancienne landing (structure seule, pas de
+  traceurs réels branchés) a été **porté dans l'app React**
+  (`src/components/CookieConsent.jsx`, même clé `localStorage`
+  `lastbite_cookie_consent`, mêmes textes fr/de) — sans ça, cette page aurait
+  disparu avec la landing, ce qui aurait été une vraie régression (bandeau
+  de consentement requis).
+
 ## Fichiers clés
 
 - `src/App.jsx` — vue publique (nav, hero, recherche, catalogue
@@ -205,7 +228,7 @@ structure desktop/web de TGTG plutôt qu'une appli mobile pure.
 - `src/styles.css` — feuille de style unique de l'app (importée dans
   `main.jsx`), voir "Refonte visuelle" ci-dessus pour la structure.
 - `src/components/BagCard.jsx` — carte sachet (public), `MapView.jsx` —
-  onglet carte simulé.
+  onglet carte simulé, `CookieConsent.jsx` — bandeau cookies.
 - `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
   commerçant, affiche `MerchantDashboard` une fois le compte créé.
 - `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler

@@ -158,6 +158,9 @@ p { margin: 0 0 8px; line-height: 1.5; }
   font-size: 14px; font-weight: 700; color: var(--ink-dim); padding-bottom: 8px; border-bottom: 2px solid transparent;
 }
 .view-toggle button.active { color: var(--ink); border-color: var(--honey); }
+/* Remplace le rectangle de focus bleu par défaut du navigateur (visible au
+   clic) par un anneau discret cohérent avec le reste du design. */
+.view-toggle button:focus-visible { outline: 2px solid var(--honey); outline-offset: 2px; border-radius: 4px; }
 .filter-pill {
   background: #fff; border: 1px solid var(--line); border-radius: 100px; padding: 9px 16px;
   font-size: 13px; font-weight: 600; color: var(--ink);
@@ -266,3 +269,16 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .chip-cancelled, .chip-expired { background: rgba(194, 59, 46, 0.1); color: var(--red); }
 
 .footer-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 30px 0 0; }
+
+/* Bandeau cookies — même structure que l'ancienne landing statique. */
+.cookie-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
+  display: flex; align-items: flex-end; justify-content: center; padding: 16px; z-index: 100;
+}
+.cookie-modal { background: var(--navy); border: 1px solid rgba(239, 230, 211, 0.15); border-radius: 16px; padding: 24px; max-width: 420px; width: 100%; }
+.cookie-modal p { font-size: 13px; color: var(--paper-dim); line-height: 1.5; margin: 0 0 16px; }
+.cookie-actions { display: flex; gap: 10px; }
+.cookie-actions .btn { flex: 1; }
+/* .btn.secondary est pensé pour la zone claire (catalogue) — ici la modale
+   est sur fond navy, il faut la variante claire. */
+.cookie-modal .btn.secondary { border-color: rgba(239, 230, 211, 0.3); color: var(--paper); }

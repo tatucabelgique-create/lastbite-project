@@ -13,6 +13,9 @@ const DICT = {
     "mission.text":
       "LastBite réunit les commerces qui ont des invendus et celles et ceux qui veulent bien manger sans gaspiller, en Belgique, en France et en Allemagne.",
     "bag.pickup": "Retrait",
+    "cookies.text": "Nous utilisons uniquement des cookies techniques nécessaires au fonctionnement du site pour l'instant.",
+    "cookies.decline": "Refuser",
+    "cookies.accept": "OK",
   },
   de: {
     "app.loading": "Wird geladen…",
@@ -23,6 +26,9 @@ const DICT = {
     "mission.text":
       "LastBite bringt Geschäfte mit überschüssigen Lebensmitteln und Menschen zusammen, die gut essen wollen, ohne zu verschwenden — in Belgien, Frankreich und Deutschland.",
     "bag.pickup": "Abholung",
+    "cookies.text": "Wir verwenden derzeit nur technisch notwendige Cookies für den Betrieb der Website.",
+    "cookies.decline": "Ablehnen",
+    "cookies.accept": "OK",
   },
 };
 
