@@ -44,7 +44,7 @@ function useCountdown(startISO, endISO) {
   return `Ferme dans ${formatDuration(end - now)}`;
 }
 
-export default function BagCard({ bag, onReserve }) {
+export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFavorite }) {
   const countdown = useCountdown(bag.pickup_start, bag.pickup_end);
   const soldOut = bag.soldOut ?? (bag.status === "sold_out" || bag.quantity_left <= 0);
   // Même seuil que relief (taux de vente >= 66%, pas juste "il en reste 1" —
@@ -59,9 +59,29 @@ export default function BagCard({ bag, onReserve }) {
         <div className={`pill-base badge-availability ${soldOut ? "badge-sold-out" : ""} ${sellingFast ? "badge-selling-fast" : ""}`}>
           {soldOut ? "Pas de paniers" : sellingFast ? "Part vite" : `${bag.quantity_left} disponible${bag.quantity_left > 1 ? "s" : ""}`}
         </div>
+        {rating && (
+          <div className="pill-base badge-rating">
+            ★ {rating.avg.toFixed(1)}
+          </div>
+        )}
       </div>
       <div className="body">
-        <div className="merchant">{bag.merchants?.business_name}</div>
+        <div className="merchant row">
+          <span>{bag.merchants?.business_name}</span>
+          {onToggleFavorite && (
+            <button
+              type="button"
+              className={`favorite-btn ${isFavorite ? "active" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleFavorite(bag.merchant_id);
+              }}
+              title={isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+            >
+              {isFavorite ? "♥" : "♡"}
+            </button>
+          )}
+        </div>
         <h3>{bag.title}</h3>
         <div className="meta">
           {isToday(bag.pickup_start) ? "Aujourd'hui" : isTomorrow(bag.pickup_start) ? "Demain" : ""} {formatPickupWindow(bag.pickup_start, bag.pickup_end)}

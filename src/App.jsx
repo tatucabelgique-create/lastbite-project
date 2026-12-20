@@ -5,12 +5,15 @@ import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geoloca
 import { consumePendingView, getCurrentUser, onAuthChange, logout } from "./lib/auth";
 import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
 import { createCheckoutSession } from "./lib/payments";
+import { useFavorites } from "./lib/favorites";
+import { getMerchantRatings } from "./lib/reviews";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
 import BagCard from "./components/BagCard.jsx";
 import MapView from "./components/MapView.jsx";
 import CookieConsent from "./components/CookieConsent.jsx";
 import CustomerAuth from "./components/CustomerAuth.jsx";
+import ReviewForm from "./components/ReviewForm.jsx";
 
 // Design validé via design-mockup.html (maquette calquée sur une vraie
 // capture TGTG, adaptée aux couleurs LastBite) — nav + hero sombres, zone
@@ -30,6 +33,7 @@ export default function App() {
   const debounceRef = useRef(null);
   const [catalogView, setCatalogView] = useState("list"); // "list" | "map"
   const [availableOnly, setAvailableOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [reserving, setReserving] = useState(null); // bag en cours de réservation
   const [reserveEmail, setReserveEmail] = useState("");
   const [reserveError, setReserveError] = useState("");
@@ -44,10 +48,17 @@ export default function App() {
   // aucune ligne de profil propre contrairement aux commerçants.
   const [user, setUser] = useState(undefined); // undefined = pas encore vérifié, null = anonyme
   const [showCustomerAuth, setShowCustomerAuth] = useState(false);
+  const [ratings, setRatings] = useState({});
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const { favoriteIds, toggleFavorite } = useFavorites(user);
 
   useEffect(() => {
     getCurrentUser().then(setUser);
     return onAuthChange(setUser);
+  }, []);
+
+  useEffect(() => {
+    getMerchantRatings().then(setRatings);
   }, []);
 
   useEffect(() => {
@@ -57,7 +68,7 @@ export default function App() {
     supabase
       .from("bags")
       .select(
-        "id, title, description, price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, city, lat, lng)"
+        "id, merchant_id, title, description, price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, city, lat, lng)"
       )
       .in("status", ["active", "sold_out"])
       .then(({ data }) => setBags(data || []));
@@ -78,7 +89,9 @@ export default function App() {
         getReservation(reservationId)
           .then((r) => {
             setPaymentResult(
-              r.payment_status === "paid" ? { status: "paid", pickup_code: r.pickup_code } : { status: "pending" }
+              r.payment_status === "paid"
+                ? { status: "paid", pickup_code: r.pickup_code, reservationId, merchantId: r.merchant_id }
+                : { status: "pending" }
             );
           })
           .catch(() => setPaymentResult({ status: "error" }));
@@ -129,7 +142,9 @@ export default function App() {
 
   function openReserve(bag) {
     setReserving(bag);
-    setReserveEmail("");
+    // Pré-rempli avec l'email du compte si le client est connecté — pas
+    // besoin de le retaper, contrairement à une réservation anonyme.
+    setReserveEmail(user?.email || "");
     setReserveError("");
   }
 
@@ -142,7 +157,7 @@ export default function App() {
       // la redirection Stripe échoue ou si le client annule, releaseReservation
       // (déclenché au retour sur ?paid=0, voir le useEffect plus haut) remet
       // le sachet en stock.
-      const result = await reserveBag(reserving.id, reserveEmail.trim(), 1);
+      const result = await reserveBag(reserving.id, reserveEmail.trim(), 1, user?.id);
       const url = await createCheckoutSession(result.reservation_id);
       window.location.href = url;
     } catch (err) {
@@ -161,14 +176,15 @@ export default function App() {
           ? haversineKm(userPos.lat, userPos.lng, b.merchants.lat, b.merchants.lng)
           : null,
     }));
-    const filtered = availableOnly ? withDistance.filter((b) => !b.soldOut) : withDistance;
+    let filtered = availableOnly ? withDistance.filter((b) => !b.soldOut) : withDistance;
+    if (favoritesOnly) filtered = filtered.filter((b) => favoriteIds.has(b.merchant_id));
     if (!userPos) return filtered;
     return [...filtered].sort((a, b) => {
       if (a.distanceKm == null) return 1;
       if (b.distanceKm == null) return -1;
       return a.distanceKm - b.distanceKm;
     });
-  }, [bags, userPos, availableOnly]);
+  }, [bags, userPos, availableOnly, favoritesOnly, favoriteIds]);
 
   if (view === "merchant") {
     return (
@@ -223,12 +239,9 @@ export default function App() {
 
           <div className="nav-right">
             <button type="button" className="nav-link" onClick={() => setView("merchant")}>
-              Inscrivez votre commerce
+              Espace commerçant
             </button>
             <div className="nav-sep" />
-            <button type="button" className="nav-link" onClick={() => setView("merchant")}>
-              Espace partenaire
-            </button>
             <button type="button" className="btn pill-white" disabled title="Bientôt disponible">
               Téléchargez l'application
             </button>
@@ -327,13 +340,24 @@ export default function App() {
               Carte
             </button>
           </div>
-          <button
-            type="button"
-            className={`filter-pill ${availableOnly ? "active" : ""}`}
-            onClick={() => setAvailableOnly((v) => !v)}
-          >
-            Afficher uniquement les articles disponibles
-          </button>
+          <div style={{ display: "flex", gap: 10 }}>
+            {user && (
+              <button
+                type="button"
+                className={`filter-pill ${favoritesOnly ? "active" : ""}`}
+                onClick={() => setFavoritesOnly((v) => !v)}
+              >
+                ♥ Mes favoris
+              </button>
+            )}
+            <button
+              type="button"
+              className={`filter-pill ${availableOnly ? "active" : ""}`}
+              onClick={() => setAvailableOnly((v) => !v)}
+            >
+              Afficher uniquement les articles disponibles
+            </button>
+          </div>
         </div>
 
         <div className="location-row">📍 {search || "Près de chez toi"}</div>
@@ -351,7 +375,14 @@ export default function App() {
         {sortedBags.length > 0 && catalogView === "list" && (
           <div className="grid">
             {sortedBags.map((bag) => (
-              <BagCard key={bag.id} bag={bag} onReserve={openReserve} />
+              <BagCard
+                key={bag.id}
+                bag={bag}
+                onReserve={openReserve}
+                rating={ratings[bag.merchant_id]}
+                isFavorite={favoriteIds.has(bag.merchant_id)}
+                onToggleFavorite={user ? toggleFavorite : undefined}
+              />
             ))}
           </div>
         )}
@@ -401,6 +432,14 @@ export default function App() {
                     <div className="code">{paymentResult.pickup_code}</div>
                     <div className="code-label">Code de retrait</div>
                   </div>
+                  {user && !reviewSubmitted && (
+                    <ReviewForm
+                      reservationId={paymentResult.reservationId}
+                      merchantId={paymentResult.merchantId}
+                      onDone={() => setReviewSubmitted(true)}
+                    />
+                  )}
+                  {reviewSubmitted && <p className="success-msg">Merci pour ton avis !</p>}
                 </>
               )}
               {paymentResult.status === "cancelled" && <p className="desc">Paiement annulé — ton panier a été libéré.</p>}

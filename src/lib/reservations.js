@@ -4,11 +4,12 @@ import { supabase } from "./supabase";
 // décrémente le stock et génère un code de retrait en une seule transaction,
 // protégé contre les accès concurrents (voir le "for update" dans la
 // fonction SQL).
-export async function reserveBag(bagId, email, quantity) {
+export async function reserveBag(bagId, email, quantity, userId) {
   const { data, error } = await supabase.rpc("reserve_bag", {
     p_bag_id: bagId,
     p_email: email,
     p_quantity: quantity,
+    p_user_id: userId || null,
   });
   if (error) throw error;
   return data?.[0]; // { reservation_id, pickup_code }

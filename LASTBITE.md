@@ -140,7 +140,7 @@ Capacitor, traqueurs analytics réels (GA/Clarity/Pixel — comptes pas
 créés), gestion `account.updated` côté webhook (nécessiterait un 2e
 endpoint Stripe, scope "Connected accounts").
 
-### Avis / favoris — Phase A (compte client) faite, Phase B (SQL) à venir
+### Avis / favoris — fait (compte client + SQL + code)
 
 Décision explicite de l'utilisateur : contrairement à la réservation (email
 libre, sans compte, Phase 7), favoris et avis nécessitent un vrai compte
@@ -177,9 +177,56 @@ affiché). Deux pièges rencontrés en testant, résolus :
   ([doc Resend](https://resend.com/docs/send-with-supabase-smtp)), les
   deux fonctionnent mais 465 est le choix par défaut documenté.
 
-**Phase B (migration SQL — `reservations.user_id` + tables `favorites`/
-`reviews`) pas encore commencée**, voir plan détaillé proposé à l'utilisateur
-dans la conversation — à reprendre à la prochaine session si besoin.
+**Phase B (migration SQL) faite** — `db/schema-04-favorites-reviews.sql` :
+`reservations.user_id` (nullable), tables `favorites`/`reviews` + RLS,
+`reserve_bag()` étendue avec un `p_user_id` optionnel. Piège rencontré :
+changer le type de retour de `get_reservation_public()` (ajout de
+`merchant_id`, nécessaire pour savoir à qui attacher un avis) a échoué avec
+`cannot change return type of existing function` — Postgres exige un
+`drop function` explicite avant un `create or replace` qui change la
+signature de retour, un simple `create or replace` ne suffit pas dans ce
+cas (voir `db/schema-05-review-merchant-id.sql`).
+
+**Phase C (code) faite** :
+- `src/lib/favorites.js` — `useFavorites(user)` (mise à jour optimiste du
+  cœur, retour en arrière silencieux si erreur réseau).
+- `src/lib/reviews.js` — `getMerchantRatings()` (agrégation client-side,
+  pas de fonction SQL dédiée), `addReview()`.
+- `BagCard.jsx` — cœur ♡/♥ (si connecté), pastille ★ note moyenne (si des
+  avis existent).
+- `ReviewForm.jsx` — proposé dans la modale de confirmation de paiement
+  juste après une réservation payée, uniquement si le client est connecté ;
+  un avis par réservation (contrainte unique en base).
+- Filtre "♥ Mes favoris" dans la barre d'outils du catalogue (visible
+  uniquement si connecté).
+- `MapView.jsx` (onglet Carte) **n'affiche pas** favoris/notes — laissé
+  simple, pas demandé pour cette vue.
+
+**Deux bugs trouvés en testant de bout en bout, résolus** :
+- **Email non pré-rempli à la réservation** : un client connecté devait
+  retaper son email dans la modale de réservation. Corrigé —
+  `openReserve()` pré-remplit désormais avec `user.email`.
+- **Avis toujours rejeté ("tu ne peux laisser un avis que pour tes propres
+  réservations")** même avec le bon `user_id` enregistré — piège RLS
+  classique : la policy d'insertion sur `reviews` vérifie l'appartenance via
+  une sous-requête sur `reservations`, mais cette sous-requête est
+  elle-même soumise aux policies de `reservations` — et aucune policy
+  n'autorisait un client (non-commerçant) à lire sa propre réservation.
+  Corrigé par `db/schema-06-customer-read-own-reservations.sql` (nouvelle
+  policy SELECT `auth.uid() = user_id`).
+
+**Nav simplifiée** : "Inscrivez votre commerce" et "Espace partenaire"
+faisaient exactement la même chose (LastBite n'a qu'un seul flux
+commerçant, inscription + connexion dans le même écran, contrairement à
+TGTG qui distingue les deux) — fusionnés en un seul bouton "Espace
+commerçant".
+
+**`merchants.email` ajoutée** (`db/schema-07-merchant-email.sql`, même
+raison que relief.lu v23) : l'email du commerçant ne vivait que dans
+`auth.users`, inaccessible depuis l'API REST publique — nécessaire pour un
+futur écran admin (RPC admin, encore à faire). Rempli à l'inscription
+(`registerMerchant` dans `lib/merchants.js`) + backfill pour les
+commerçants déjà inscrits.
 
 ## Refonte visuelle (2026-12-20) — calquée sur une vraie capture TGTG
 
@@ -276,11 +323,13 @@ déjà de landing), la vieille landing statique est retirée.
 - `src/components/MerchantDashboard.jsx` — publier un sachet, lister/annuler
   ses propres sachets (Phase 11).
 - `src/components/LegalModal.jsx` — textes juridiques FR/DE.
-- `src/lib/{auth,merchants,bags,reservations,payments,geolocation}.js` —
+- `src/lib/{auth,merchants,bags,reservations,payments,geolocation,favorites,reviews}.js` —
   logique métier, chacun avec son rôle précis (voir commentaires en tête de
   fichier).
+- `src/components/ReviewForm.jsx` — avis proposé après une réservation payée.
 - `db/schema-01-baseline.sql`, `db/schema-02-location.sql`,
-  `db/schema-03-payments.sql` — migrations SQL.
+  `db/schema-03-payments.sql`, `db/schema-04-favorites-reviews.sql`,
+  `db/schema-05-review-merchant-id.sql` — migrations SQL.
 - `design-mockup.html` — maquette autonome ayant servi à valider la refonte
   visuelle avant intégration (données fictives, gardée comme référence).
 

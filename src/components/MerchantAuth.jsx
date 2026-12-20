@@ -54,7 +54,7 @@ export default function MerchantAuth() {
     setRegistering(true);
     setMsg(null);
     try {
-      await registerMerchant(user.id, { businessName, country, city });
+      await registerMerchant(user.id, { businessName, country, city, email: user.email });
       setMerchant(await getOwnMerchant(user.id));
     } catch (err) {
       setMsg({ type: "error", text: getErrorMessage(err) });
