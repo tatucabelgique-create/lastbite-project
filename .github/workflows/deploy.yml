@@ -26,6 +26,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: sed -i "s/__BUILD_ID__/${{ github.sha }}/" public/sw.js
       - run: npm run build
         env:
           VITE_SUPABASE_URL: https://zrafzmrqpxkmgakfwxjy.supabase.co

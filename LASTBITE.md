@@ -445,12 +445,69 @@ déjà de landing), la vieille landing statique est retirée.
   détail de chacune).
 - `design-mockup.html` — maquette autonome ayant servi à valider la refonte
   visuelle avant intégration (données fictives, gardée comme référence).
+- `public/manifest.json`, `public/sw.js`, `public/icon-192.png`,
+  `public/icon-512.png`, `public/apple-touch-icon.png`, `public/favicon.png`
+  — PWA (voir section dédiée ci-dessous).
+
+## PWA (2026-12-20) — app installable, même pattern que relief.lu
+
+Demande explicite de l'utilisateur après la refonte visuelle : "après
+compactage on s'attaque a la version PWA". Reprend le pattern déjà en place
+sur relief.lu (`RELIEF.md`), avec une correction appliquée dès le départ
+plutôt qu'après coup (voir plus bas).
+
+- **Icônes** : LastBite n'a qu'un logotype (`public/logo.svg`, le mot
+  "Lastbite" en silhouette, 1349×269 — inutilisable tel quel comme icône
+  carrée d'app). Un monogramme carré "LB" (Helvetica Neue Bold, honey
+  `#E8A33D` sur fond navy `#16232C`, les 2 couleurs de marque) a été dessiné
+  en SVG puis rasterisé via `qlmanage -t -s <taille>` (générateur de
+  miniatures Quick Look de macOS — aucune dépendance npm/Python
+  supplémentaire nécessaire, ni `sharp` ni `rsvg-convert` qui ne sont pas
+  installés sur cette machine). Généré en 192px, 512px (réutilisé pour les
+  2 purposes `any` et `maskable` du manifest, le monogramme tient largement
+  dans la zone de sécurité centrale), 180px (apple-touch-icon) et 32px
+  (favicon).
+- **`public/manifest.json`** : `start_url`/`scope` en `"./"` et icônes en
+  chemin relatif (pas de `%BASE_URL%`) — un manifest résout ses URLs
+  relatives à sa propre position, donc ça reste correct quel que soit le
+  base path Vite, sans templating nécessaire à cet endroit précis.
+- **`public/sw.js`** : porté quasi tel quel de `relief-project/public/sw.js`
+  (réseau-prioritaire pour le HTML avec repli cache hors-ligne, cache-first
+  pour le reste, bannière de mise à jour jamais silencieuse via
+  `SKIP_WAITING` manuel). Pas de handlers `push`/`notificationclick` pour
+  l'instant — les notifications push ne sont pas encore construites côté
+  LastBite (ça reste dans le backlog Phase 11), les ajouter quand cette
+  fonctionnalité arrivera plutôt que du code mort maintenant.
+- **Correction appliquée dès le départ (pas un copier-coller du bug de
+  relief.lu)** : en lisant `relief-project/.github/workflows/deploy.yml`
+  pour m'en inspirer, j'ai trouvé que le remplacement de `__BUILD_ID__`
+  dans `sw.js` n'existe QUE dans `native-build.yml` (builds Capacitor),
+  jamais dans `deploy.yml` (déploiement web réel) — en clair, sur le vrai
+  site relief.lu, le service worker ne change jamais d'un déploiement à
+  l'autre, donc rien ne déclenche jamais la bannière de mise à jour pour
+  les visiteurs web. Pour LastBite, l'étape `sed -i
+  "s/__BUILD_ID__/${{ github.sha }}/" public/sw.js` a été ajoutée
+  directement dans `.github/workflows/deploy.yml` (avant `npm run build`),
+  donc chaque déploiement web change réellement le SW et déclenche la
+  détection de mise à jour. **Ce bug probable sur relief.lu n'a pas encore
+  été signalé/corrigé côté relief.lu lui-même** — à vérifier/corriger là-bas
+  séparément si confirmé.
+- **`src/main.jsx`** : ajout du composant `UpdatePrompt` (même code que
+  relief.lu) qui enregistre le SW et affiche une bannière "Mettre à jour"
+  quand une nouvelle version est en attente — jamais de rechargement
+  silencieux pendant que l'utilisateur est sur l'app.
+- **`index.html`** : `<link rel="manifest">`, `apple-touch-icon`, favicon,
+  `<meta name="theme-color">` et `viewport-fit=cover` (zones sécurisées
+  iOS/encoche) ajoutés dans le `<head>`, en utilisant `%BASE_URL%` (résolu
+  par Vite au build, ici en `/`).
+- **Vérifié** : `npm run build` ok, `dist/` contient bien
+  `manifest.json`/`sw.js`/les icônes ; testé en navigateur
+  (`npm run preview`, nouvelle entrée `.claude/launch.json`) — manifest
+  chargé et valide, service worker bien actif, aucune erreur console,
+  rendu visuel inchangé.
 
 ## À faire / points ouverts
 
-- **Prochaine étape demandée par l'utilisateur : version PWA** (app
-  installable sur l'écran d'accueil — manifest.json, icônes, service
-  worker). Pas encore commencé.
 - Remplacer la photo Pexels du hero par une vraie photo LastBite dès que
   disponible (voir "Refonte visuelle" ci-dessus).
 - `.env.local` contient la clé anon réelle (gitignored, jamais commité) —
