@@ -32,32 +32,57 @@ import BagCarousel from "./components/BagCarousel.jsx";
 // labelKey résolu via t() au moment du rendu (pas de label en dur ici — ce
 // tableau vit en dehors du composant, donc pas de contexte de langue
 // disponible à cet endroit).
-// Photos Pexels (licence gratuite, usage commercial autorisé, pas
-// d'attribution requise — même source/licence que la photo du hero, voir
-// plus bas) plutôt que des emoji : demande explicite de l'utilisateur,
-// capture d'écran TGTG à l'appui ("je veux les même que sur le screenshot").
-// Recadrées en cercle via CSS (object-fit: cover), pas besoin de les
-// héberger localement — même choix que la photo du hero, hotlink direct.
+// Icônes SVG (pas des photos, pas des emoji) — même style que le reste de
+// l'app (nav basse, bouton Carte/Liste de l'onglet Parcourir : stroke
+// currentColor, strokeWidth 2, traits arrondis). Revenu ici après un
+// aller-retour sur des photos Pexels, rejetées par l'utilisateur ("non je
+// t'ai demandé des SVG et pas des photo c'est moche").
 const PWA_CATEGORIES = [
   {
     key: "restaurant",
     labelKey: "category.meals",
-    photo: "https://images.pexels.com/photos/17597408/pexels-photo-17597408.jpeg?auto=compress&cs=tinysrgb&w=200",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M7 2v6a2 2 0 0 0 2 2 2 2 0 0 0 2-2V2" />
+        <path d="M8 15v7" />
+        <path d="M8 2v13" />
+        <path d="M17 2c-1 2-2 4-2 7a2 2 0 0 0 2 2v11" />
+      </svg>
+    ),
   },
   {
     key: "boulangerie",
     labelKey: "category.bakery",
-    photo: "https://images.pexels.com/photos/30403209/pexels-photo-30403209.jpeg?auto=compress&cs=tinysrgb&w=200",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 12c0-4 3-7 8-7s8 3 8 7-3 5-8 5-8-1-8-5z" />
+        <path d="M9 10l1 3" />
+        <path d="M12 9l1 4" />
+        <path d="M15 10l1 3" />
+      </svg>
+    ),
   },
   {
     key: "epicerie",
     labelKey: "category.grocery",
-    photo: "https://images.pexels.com/photos/39835309/pexels-photo-39835309.jpeg?auto=compress&cs=tinysrgb&w=200",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 9l1.5-4h11L19 9" />
+        <path d="M4 9h16l-1.3 9.6a2 2 0 0 1-2 1.9H7.3a2 2 0 0 1-2-1.9L4 9z" />
+        <path d="M9 13v4" />
+        <path d="M15 13v4" />
+      </svg>
+    ),
   },
   {
     key: "now",
     labelKey: "category.now",
-    photo: "https://images.pexels.com/photos/8573370/pexels-photo-8573370.jpeg?auto=compress&cs=tinysrgb&w=200",
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 3" />
+      </svg>
+    ),
   },
 ];
 
@@ -428,8 +453,11 @@ export default function App() {
             <>
               <div className="category-row">
                 <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
-                  <span className="category-chip-icon" data-emoji-fallback>
-                    🛍️
+                  <span className="category-chip-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="7" width="18" height="13" rx="2" />
+                      <path d="M8 7V5a4 4 0 0 1 8 0v2" />
+                    </svg>
                   </span>
                   {t("category.all")}
                 </button>
@@ -440,7 +468,7 @@ export default function App() {
                     className={`category-chip ${activeCategory === c.key ? "active" : ""}`}
                     onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)}
                   >
-                    <span className="category-chip-icon" style={{ backgroundImage: `url('${c.photo}')` }} />
+                    <span className="category-chip-icon">{c.icon}</span>
                     {t(c.labelKey)}
                   </button>
                 ))}

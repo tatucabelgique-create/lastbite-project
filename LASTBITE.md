@@ -1049,6 +1049,20 @@ en reformulant directement plutôt que d'y répondre.
   menu déroulant `<select>` de Parcourir reste en texte (un `<option>`
   HTML natif ne peut pas afficher d'image).
 
+## Retour sur SVG pour les icônes catégories (2026-12-22)
+
+Correction immédiate après la section précédente : "non je t'ai demandé
+des SVG et pas des photo c'est moche" — les photos Pexels ont été
+retirées, remplacées par de vraies icônes SVG (fourchette/couteau pour
+Repas, pain aux lignes de grignage pour Boulangerie, panier pour
+Épicerie, horloge pour À récupérer maintenant, sac pour "Tout"), même
+style que le reste de l'app (`stroke="currentColor"`, `strokeWidth="2"`,
+traits arrondis — identique au bouton Carte/Liste et à la nav basse).
+`PWA_CATEGORIES` : `photo` (URL) redevenu `icon` (JSX). État actif :
+retour au fond honey plein sur le cercle (plus besoin de l'anneau
+`box-shadow`, qui ne servait qu'à contourner le problème des photos
+opaques).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
