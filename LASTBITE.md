@@ -45,6 +45,24 @@ même fondateur (JWT fragile, secret maison, bouton Test, règles de travail)
   (clé `sk_test_...` en secret Supabase `STRIPE_SECRET_KEY`).
 - **Contact** : `contact@lastbite.eu` (textes juridiques), à distinguer du
   compte Resend qui envoie techniquement les emails d'auth.
+- **Git push bloqué sur un fichier `.github/workflows/*`** (rencontré en
+  poussant le commit PWA, qui modifiait `deploy.yml`) : `git push` est
+  authentifié via `gh auth git-credential` (config globale
+  `~/.gitconfig`, `gh` installé dans `/Users/mac/.local/gh/bin/gh` — pas
+  dans le `PATH`, d'où l'erreur "command not found: gh" si on tape juste
+  `gh`), un token OAuth App dont le scope par défaut n'inclut pas
+  `workflow`. GitHub bloque alors tout push qui touche un fichier de
+  workflow avec l'erreur "refusing to allow an OAuth App...". Generer un
+  nouveau token (classique ou fine-grained) sur github.com ne change rien
+  tant que ce scope n'est pas ajouté **au token `gh` lui-même**, puisque
+  c'est lui qui est utilisé en silence pour toute requête vers
+  `github.com`/`gist.github.com` (confirmé en inspectant
+  `git config --list --show-origin`). Fixé une bonne fois pour toutes
+  avec `/Users/mac/.local/gh/bin/gh auth refresh -h github.com -s
+  workflow` (flow OAuth device code, autorisé dans le navigateur) — ça
+  ajoute le scope au token existant sans toucher aux autres repos, donc
+  ça corrige aussi par avance ce même blocage pour relief.lu si jamais un
+  futur commit y modifie un fichier de workflow.
 
 ## Supabase Edge Functions — correspondance des noms
 
