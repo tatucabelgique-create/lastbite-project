@@ -75,8 +75,8 @@ création de chaque fonction, pas après coup :
 | `create-checkout-session` | `smooth-function` | Crée la session Stripe Checkout |
 | `stripe-webhook` | `clever-api` | Marque payé / libère le stock si session expirée |
 | `create-connect-account` | `bright-service` | Onboarding Stripe Connect du commerçant |
-| `send-daily-reminders` | *(à compléter après déploiement)* | Cron quotidien, rappel push |
-| `notify-new-bag` | *(à compléter après déploiement)* | Appelée après publication d'un panier, notifie les favoris |
+| `send-daily-reminders` | `rapid-worker` | Cron quotidien, rappel push |
+| `notify-new-bag` | `smart-endpoint` | Appelée après publication d'un panier, notifie les favoris |
 
 `clever-api` a "Enforce JWT Verification" **décoché** (Stripe appelle avec sa
 propre signature, pas un JWT Supabase) — sécurisé par la vérification de

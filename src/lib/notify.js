@@ -1,10 +1,9 @@
 import { supabase } from "./supabase";
 
-// Nom réel de la fonction déployée dans le dashboard Supabase (peut différer
-// du nom du dossier source supabase/functions/notify-new-bag — même piège
-// que les 3 fonctions existantes, voir la table de correspondance dans
-// LASTBITE.md, à compléter une fois celle-ci déployée).
-const NOTIFY_FUNCTION_NAME = "notify-new-bag";
+// Nom réel de la fonction déployée dans le dashboard Supabase (différent du
+// nom du dossier source supabase/functions/notify-new-bag — même piège que
+// les autres fonctions, voir la table de correspondance dans LASTBITE.md).
+const NOTIFY_FUNCTION_NAME = "smart-endpoint";
 
 // Appelée juste après la publication d'un sachet (voir MerchantDashboard.jsx) :
 // prévient par push les clients ayant mis ce commerçant en favori.
