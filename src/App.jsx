@@ -511,7 +511,25 @@ export default function App() {
                     className="map-list-toggle"
                     onClick={() => setBrowseView(browseView === "map" ? "list" : "map")}
                   >
-                    {browseView === "map" ? "📋 Liste" : "🗺 Carte"}
+                    {browseView === "map" ? (
+                      <>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="4" y1="6" x2="20" y2="6" />
+                          <line x1="4" y1="12" x2="20" y2="12" />
+                          <line x1="4" y1="18" x2="20" y2="18" />
+                        </svg>
+                        Liste
+                      </>
+                    ) : (
+                      <>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                          <polygon points="3 6 9 4 15 6 21 4 21 18 15 20 9 18 3 20" />
+                          <line x1="9" y1="4" x2="9" y2="18" />
+                          <line x1="15" y1="6" x2="15" y2="20" />
+                        </svg>
+                        Carte
+                      </>
+                    )}
                   </button>
                 )}
               </div>

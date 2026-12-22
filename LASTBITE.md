@@ -869,6 +869,15 @@ haut dans ce document). D'où l'architecture choisie :
   Leaflet via CDN) après le retour "les toggle de type de paniers
   arrivent comment ?" — validée avant chaque poussée, conformément à la
   consigne explicite de l'utilisateur.
+- **Bouton flottant Carte/Liste corrigé 2 fois après retour utilisateur**
+  ("la carte c'est moche utilise un vrai emoji", puis "non c'est moche
+  utilise le meme modele que TGTG") : 1er correctif insuffisant (emoji
+  `🗺` → `🧭`, le premier n'ayant pas le sélecteur de variation emoji
+  U+FE0F et pouvant s'afficher en glyphe texte noir et blanc selon le
+  système). 2e correctif, le bon : abandon total des emoji, remplacés
+  par les mêmes icônes SVG que le toggle Liste/Carte déjà utilisé
+  ailleurs dans l'app (web + `BottomNav.jsx`) — cohérence visuelle avec
+  le reste du site plutôt qu'un rendu dépendant de la police système.
 
 ## À faire / points ouverts
 
