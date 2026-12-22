@@ -608,8 +608,59 @@ plutôt qu'après coup (voir plus bas).
   chargé et valide, service worker bien actif, aucune erreur console,
   rendu visuel inchangé.
 
+## SEO — fondamentaux techniques (2026-12-22)
+
+LastBite n'avait jusqu'ici aucune base SEO (pas de robots.txt/sitemap, pas
+d'Open Graph, pas de données structurées) — l'app est une SPA React pure
+qui sert aussi de landing (voir "L'app devient la page racine" plus haut),
+donc tout ce qui n'était pas dans le `<head>` statique était invisible à un
+crawler qui n'exécute pas le JS.
+
+- **`public/robots.txt`** et **`public/sitemap.xml`** (une seule URL pour
+  l'instant, `https://lastbite.eu/` — pas d'autre page à lister tant que
+  les pages de contenu par pays n'existent pas, voir "À faire" plus bas).
+- **`index.html`** : title et meta description réécrits (plus descriptifs,
+  mots-clés "paniers surprise"/"gaspillage alimentaire"/les 3 pays),
+  `<link rel="canonical">`, jeu complet Open Graph + Twitter Card (`og:*`,
+  `twitter:*`), données structurées `schema.org/Organization` en JSON-LD
+  (pas de `sameAs` — aucun profil réseau social confirmé, à ajouter plus
+  tard plutôt qu'inventer des liens). Les URLs `og:url`/`og:image` sont en
+  absolu (`https://lastbite.eu/...`) — un og:image relatif ne fonctionne
+  pas pour un partage externe (Facebook/LinkedIn/etc. ne connaissent pas
+  l'origine de la page).
+- **`public/og-image.png`** (1200×630, format standard) : généré en SVG
+  (dégradé navy de marque + "LastBite" Last en crème/Bite en honey + liste
+  des 3 pays) puis rasterisé via `qlmanage -t -s` (même technique que les
+  icônes PWA — pas de dépendance ajoutée). Premier essai clippé à droite
+  (texte trop large pour le canevas 1200px), corrigé en réduisant
+  taille/espacement des lettres avant de regénérer.
+- **Pas de balises hreflang** : LastBite bascule fr/de côté client sur une
+  seule URL (`lang`/`setLang`, voir `lib/i18n.jsx`) — hreflang n'a de sens
+  qu'entre des URLs distinctes par langue, en ajouter ici aurait pointé
+  plusieurs balises vers la même URL, ce qui est incorrect/inutile plutôt
+  qu'utile.
+
+**Décision prise avec l'utilisateur sur la suite** : la vraie source de
+trafic organique, d'après les chiffres réels de relief.lu (une seule page
+de contenu dédiée = 32% de tous les clics organiques du site sur 4
+semaines), ce sont des **pages de contenu longue traîne par pays** — pas
+les fondamentaux techniques ci-dessus, qui ne génèrent aucun trafic par
+eux-mêmes (ils lèvent juste des blocages et rendent les partages propres).
+**Différence volontaire avec relief.lu** : la page de relief.lu doit une
+bonne part de sa performance au fait de nommer littéralement "Too Good To
+Go" dans son titre — exactement ce qui est en train de créer un risque de
+marque déposée actuellement surveillé côté relief.lu (review juridique en
+cours). Pour LastBite, viser le même volume de recherche
+("anti-gaspillage alimentaire" + pays) **sans jamais nommer un
+concurrent**, dès la première page écrite.
+
 ## À faire / points ouverts
 
+- **Pages de contenu SEO longue traîne par pays** (prochaine étape SEO,
+  voir section ci-dessus) — une page statique par pays (Belgique/France/
+  Allemagne) façon relief.lu, ciblant "anti-gaspillage alimentaire" +
+  pays, sans jamais nommer un concurrent. Pas commencé — mettre à jour
+  `public/sitemap.xml` en même temps que ces pages sont ajoutées.
 - **Tester le process complet des notifications push de bout en bout**
   (activer le push dans `NotificationSettings.jsx`, cocher un jour de
   rappel, mettre un commerçant en favori puis publier un sachet dessus,

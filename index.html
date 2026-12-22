@@ -3,12 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LastBite</title>
-  <meta name="description" content="LastBite — paniers surprise à prix réduit, Belgique, France, Allemagne." />
+  <title>LastBite — Paniers surprise à prix réduit | Belgique, France, Allemagne</title>
+  <meta name="description" content="LastBite — paniers surprise à prix réduit près de chez toi, contre le gaspillage alimentaire. Belgique, France, Allemagne." />
   <meta name="theme-color" content="#16232C" />
+  <link rel="canonical" href="https://lastbite.eu/" />
   <link rel="manifest" href="%BASE_URL%manifest.json" />
   <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
   <link rel="icon" href="%BASE_URL%favicon.png" />
+
+  <!-- Open Graph / Twitter Card — og-image.png généré aux couleurs de la
+       marque (voir LASTBITE.md), 1200x630 (format standard recommandé par
+       Facebook/LinkedIn). URLs en absolu, pas de variable de templating
+       Vite ici : ces balises doivent porter l'origine complète pour un
+       partage externe, pas juste un chemin relatif. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LastBite" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:url" content="https://lastbite.eu/" />
+  <meta property="og:title" content="LastBite — Paniers surprise à prix réduit" />
+  <meta property="og:description" content="Paniers surprise à prix réduit près de chez toi, contre le gaspillage alimentaire. Belgique, France, Allemagne." />
+  <meta property="og:image" content="https://lastbite.eu/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LastBite — Paniers surprise à prix réduit" />
+  <meta name="twitter:description" content="Paniers surprise à prix réduit près de chez toi, contre le gaspillage alimentaire. Belgique, France, Allemagne." />
+  <meta name="twitter:image" content="https://lastbite.eu/og-image.png" />
+
+  <!-- Données structurées — Organization générique plutôt que LocalBusiness
+       (LastBite est une marketplace multi-pays, pas un commerce unique à
+       une adresse). Pas de "sameAs" : aucun profil réseau social confirmé
+       pour l'instant, à ajouter dès qu'ils existent plutôt que d'inventer
+       des liens. -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "LastBite",
+      "url": "https://lastbite.eu/",
+      "logo": "https://lastbite.eu/icon-512.png",
+      "description": "Plateforme de paniers surprise à prix réduit contre le gaspillage alimentaire, active en Belgique, en France et en Allemagne.",
+      "areaServed": ["BE", "FR", "DE"]
+    }
+  </script>
   <!-- Préchargées en <link>, pas en @import CSS — réduit la fenêtre de flash
        avant bascule sur la vraie police. Pas de Fraunces (serif) : le vrai
        TGTG n'en a aucune trace, tout est en sans-serif gras. -->
