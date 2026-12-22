@@ -29,11 +29,14 @@ import BagCarousel from "./components/BagCarousel.jsx";
 // uniquement) — mappées sur les catégories déjà en base (bags.category,
 // voir MerchantDashboard.jsx) plutôt qu'inventées ; "now" est un filtre
 // temporel (créneau de retrait en cours), pas une vraie catégorie.
+// labelKey résolu via t() au moment du rendu (pas de label en dur ici — ce
+// tableau vit en dehors du composant, donc pas de contexte de langue
+// disponible à cet endroit).
 const PWA_CATEGORIES = [
-  { key: "restaurant", label: "Repas", emoji: "🍽️" },
-  { key: "boulangerie", label: "Boulangerie", emoji: "🥐" },
-  { key: "epicerie", label: "Épicerie", emoji: "🥬" },
-  { key: "now", label: "À récupérer maintenant", emoji: "⏳" },
+  { key: "restaurant", labelKey: "category.meals", emoji: "🍽️" },
+  { key: "boulangerie", labelKey: "category.bakery", emoji: "🥐" },
+  { key: "epicerie", labelKey: "category.grocery", emoji: "🥬" },
+  { key: "now", labelKey: "category.now", emoji: "⏳" },
 ];
 
 // Détecte si l'app tourne installée sur l'écran d'accueil (PWA "standalone")
@@ -352,8 +355,8 @@ export default function App() {
           <button type="button" className="location-selector" onClick={() => setShowLocationPicker((v) => !v)}>
             <span className="location-selector-icon">📍</span>
             <span className="location-selector-text">
-              <small>Lieu sélectionné</small>
-              <b>{search || "Près de chez toi"}</b>
+              <small>{t("pwa.locationSelected")}</small>
+              <b>{search || t("common.nearMe")}</b>
             </span>
             <span className="location-selector-chevron">{showLocationPicker ? "▲" : "▼"}</span>
           </button>
@@ -365,11 +368,11 @@ export default function App() {
                   type="text"
                   value={search}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Bruxelles, Paris, Berlin…"
+                  placeholder={t("common.searchCities")}
                   autoFocus
                 />
                 {search && (
-                  <button type="button" onClick={() => handleSearchChange("")} title="Effacer">
+                  <button type="button" onClick={() => handleSearchChange("")} title={t("common.clear")}>
                     ✕
                   </button>
                 )}
@@ -392,7 +395,7 @@ export default function App() {
                 </ul>
               )}
               <button type="button" className="locate-btn" onClick={handleLocate} disabled={locating}>
-                <span className="dot" /> {locating ? "Localisation…" : "Utiliser l'emplacement actuel"}
+                <span className="dot" /> {locating ? t("common.locating") : t("common.useCurrentLocation")}
               </button>
             </div>
           )}
@@ -404,7 +407,7 @@ export default function App() {
               <div className="category-row">
                 <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
                   <span className="category-chip-icon">🛍️</span>
-                  Tout
+                  {t("category.all")}
                 </button>
                 {PWA_CATEGORIES.map((c) => (
                   <button
@@ -414,7 +417,7 @@ export default function App() {
                     onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)}
                   >
                     <span className="category-chip-icon">{c.emoji}</span>
-                    {c.label}
+                    {t(c.labelKey)}
                   </button>
                 ))}
               </div>
@@ -424,7 +427,7 @@ export default function App() {
               ) : (
                 <>
                   <BagCarousel
-                    title="Les tops à proximité"
+                    title={t("pwa.nearbyTop")}
                     bags={topsAProximite}
                     onReserve={openReserve}
                     ratings={ratings}
@@ -432,7 +435,7 @@ export default function App() {
                     onToggleFavorite={user ? toggleFavorite : undefined}
                   />
                   <BagCarousel
-                    title="À sauver avant qu'il ne soit trop tard"
+                    title={t("pwa.closingSoon")}
                     bags={aSauverBientot}
                     onReserve={openReserve}
                     ratings={ratings}
@@ -452,10 +455,10 @@ export default function App() {
                   type="text"
                   value={search}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Rechercher des lieux et des offres"
+                  placeholder={t("pwa.searchPlacesOffers")}
                 />
                 {search && (
-                  <button type="button" onClick={() => handleSearchChange("")} title="Effacer">
+                  <button type="button" onClick={() => handleSearchChange("")} title={t("common.clear")}>
                     ✕
                   </button>
                 )}
@@ -474,10 +477,10 @@ export default function App() {
 
               <div className="browse-filters">
                 <select className="filter-select" value={browseCategory} onChange={(e) => setBrowseCategory(e.target.value)}>
-                  <option value="">Catégorie</option>
+                  <option value="">{t("pwa.category")}</option>
                   {PWA_CATEGORIES.filter((c) => c.key !== "now").map((c) => (
                     <option key={c.key} value={c.key}>
-                      {c.label}
+                      {t(c.labelKey)}
                     </option>
                   ))}
                 </select>
@@ -486,11 +489,11 @@ export default function App() {
                   className={`filter-pill ${browseNowOnly ? "active" : ""}`}
                   onClick={() => setBrowseNowOnly((v) => !v)}
                 >
-                  À récupérer maintenant
+                  {t("category.now")}
                 </button>
                 <select className="filter-select" value={browseSort} onChange={(e) => setBrowseSort(e.target.value)}>
-                  <option value="distance">Trier : Distance</option>
-                  <option value="closing">Trier : Ferme bientôt</option>
+                  <option value="distance">{t("pwa.sortDistance")}</option>
+                  <option value="closing">{t("pwa.sortClosing")}</option>
                 </select>
               </div>
 
@@ -529,7 +532,7 @@ export default function App() {
                           <line x1="4" y1="12" x2="20" y2="12" />
                           <line x1="4" y1="18" x2="20" y2="18" />
                         </svg>
-                        Liste
+                        {t("common.list")}
                       </>
                     ) : (
                       <>
@@ -538,7 +541,7 @@ export default function App() {
                           <line x1="9" y1="4" x2="9" y2="18" />
                           <line x1="15" y1="6" x2="15" y2="20" />
                         </svg>
-                        Carte
+                        {t("common.map")}
                       </>
                     )}
                   </button>
@@ -549,7 +552,7 @@ export default function App() {
 
           {publicTab === "favoris" && (
             <>
-              <h2 className="content-heading">Mes favoris</h2>
+              <h2 className="content-heading">{t("pwa.myFavorites")}</h2>
 
               {/* "Épuisé ? Recevoir une notification" (demandé par
                   l'utilisateur sur capture TGTG) — n'avertit de rien de
@@ -565,16 +568,16 @@ export default function App() {
                   onClick={() => (user ? setShowNotificationSettings(true) : setShowCustomerAuth(true))}
                 >
                   <div className="restock-banner-text">
-                    <span className="restock-banner-badge">Nouveau</span>
-                    <h3>Épuisé&nbsp;? Recevoir une notification</h3>
-                    <p>Ne manque pas le retour des paniers de tes commerçants favoris.</p>
+                    <span className="restock-banner-badge">{t("pwa.restockNew")}</span>
+                    <h3>{t("pwa.restockTitle")}</h3>
+                    <p>{t("pwa.restockText")}</p>
                   </div>
                   <span className="restock-banner-arrow">→</span>
                 </button>
               )}
 
               {favoriteBags.length === 0 ? (
-                <p className="empty">Aucun favori pour l'instant — le cœur ♡ sur une carte ajoute son commerçant ici.</p>
+                <p className="empty">{t("pwa.noFavorites")}</p>
               ) : (
                 <div className="grid">
                   {favoriteBags.map((bag) => (
@@ -594,26 +597,26 @@ export default function App() {
 
           {publicTab === "profil" && (
             <div className="profile-tab">
-              <h2 className="content-heading">Profil</h2>
+              <h2 className="content-heading">{t("common.profile")}</h2>
               {user ? (
                 <div className="panel">
                   <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                    Connecté en tant que <b>{user.email}</b>
+                    {t("pwa.loggedInAs")} <b>{user.email}</b>
                   </p>
                   <button type="button" className="btn secondary block" style={{ marginBottom: 10 }} onClick={() => setShowNotificationSettings(true)}>
-                    🔔 Notifications
+                    {t("pwa.notifications")}
                   </button>
                   <button type="button" className="btn secondary block" onClick={logout}>
-                    Se déconnecter
+                    {t("common.logout")}
                   </button>
                 </div>
               ) : (
                 <div className="panel">
                   <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                    Connecte-toi pour sauvegarder tes favoris et laisser des avis.
+                    {t("pwa.loginPrompt")}
                   </p>
                   <button type="button" className="btn block" onClick={() => setShowCustomerAuth(true)}>
-                    Se connecter
+                    {t("common.login")}
                   </button>
                 </div>
               )}
@@ -621,13 +624,13 @@ export default function App() {
               {isAdmin && (
                 <div className="panel">
                   <button type="button" className="btn secondary block" onClick={() => setView("admin")}>
-                    Admin
+                    {t("common.admin")}
                   </button>
                 </div>
               )}
 
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>Espace commerçant</h2>
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.merchantSpace")}</h2>
                 <button
                   type="button"
                   className="btn secondary block"
@@ -637,7 +640,7 @@ export default function App() {
                     setView("merchant");
                   }}
                 >
-                  Inscrivez votre commerce
+                  {t("common.registerBusiness")}
                 </button>
                 <button
                   type="button"
@@ -647,12 +650,12 @@ export default function App() {
                     setView("merchant");
                   }}
                 >
-                  Espace partenaire
+                  {t("common.partnerLogin")}
                 </button>
               </div>
 
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>Langue</h2>
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.language")}</h2>
                 <div style={{ display: "flex", gap: 10 }}>
                   <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
                     FR
@@ -667,7 +670,7 @@ export default function App() {
 
           {publicTab === "aide" && (
             <div className="help-tab">
-              <h2 className="content-heading">Aide</h2>
+              <h2 className="content-heading">{t("common.help")}</h2>
               <div className="panel">
                 <h2 style={{ marginBottom: 10 }}>{t("mission.title")}</h2>
                 <p className="page-sub" style={{ marginBottom: 0, color: "var(--ink-dim)" }}>
@@ -675,77 +678,59 @@ export default function App() {
                 </p>
               </div>
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>Questions fréquentes</h2>
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.faqTitle")}</h2>
                 {/* Même pattern que relief.lu (HelpFaqModal.jsx) : <details>/
                     <summary> natifs, "+" visible / "–" une fois déplié (voir
                     .help-faq en CSS) — pas de JS de toggle à écrire, le
                     navigateur gère l'ouverture/fermeture tout seul. Contenu
-                    repris à l'identique de relief.lu (HelpFaqModal.jsx),
-                    juste "vous" → "tu" pour coller au reste du ton LastBite
-                    — demande explicite de l'utilisateur malgré la réponse 5
-                    qui décrit une annulation self-service non encore
-                    construite côté LastBite (signalé, l'utilisateur a
-                    confirmé vouloir garder le texte tel quel). */}
+                    repris à l'identique de relief.lu (HelpFaqModal.jsx, fr ET
+                    de), y compris la réponse 5 qui décrit une annulation
+                    self-service non encore construite côté LastBite (signalé,
+                    l'utilisateur a confirmé vouloir garder le texte tel
+                    quel). */}
                 <div className="help-faq">
                   <details>
-                    <summary>Comment fonctionne LastBite ?</summary>
-                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Parcours les paniers disponibles autour de toi, réserve et règle ta commande en quelques clics
-                      sur l'application, puis récupère ton panier en boutique sur le créneau indiqué.
-                    </p>
+                    <summary>{t("pwa.faq.q1")}</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a1")}</p>
                   </details>
                   <details>
-                    <summary>Quels sont les moyens de paiement acceptés ?</summary>
-                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Le règlement s'effectue directement en ligne de manière sécurisée au moment de ta réservation.
-                      Aucun paiement n'est à prévoir sur place lors du retrait.
-                    </p>
+                    <summary>{t("pwa.faq.q2")}</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a2")}</p>
                   </details>
                   <details>
-                    <summary>Comment récupérer ma commande en boutique ?</summary>
-                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Présente-toi en boutique durant le créneau indiqué muni de ton code de retrait. Le commerçant
-                      le valide instantanément sur son espace et te remet ton panier en toute simplicité.
-                    </p>
+                    <summary>{t("pwa.faq.q3")}</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a3")}</p>
                   </details>
                   <details>
-                    <summary>Je suis commerçant, comment devenir partenaire ?</summary>
-                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Clique simplement sur le bouton "Inscrivez votre commerce" : l'inscription ne prend que
-                      quelques minutes.
-                    </p>
+                    <summary>{t("pwa.faq.q4")}</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a4")}</p>
                   </details>
                   <details>
-                    <summary>Puis-je modifier ou annuler ma réservation ?</summary>
-                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Oui, jusqu'à 2 heures avant le début du créneau de retrait. Tu peux annuler directement depuis
-                      ton compte pour obtenir un remboursement intégral. Passé ce délai, le commerçant a déjà
-                      préparé ton panier : l'annulation n'est donc plus possible. En revanche, si le commerçant doit
-                      annuler de son côté, tu es remboursé(e) automatiquement.
-                    </p>
+                    <summary>{t("pwa.faq.q5")}</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a5")}</p>
                   </details>
                 </div>
               </div>
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>Nous contacter</h2>
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.contactUs")}</h2>
                 <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
                   <a href="mailto:contact@lastbite.eu">contact@lastbite.eu</a>
                 </p>
               </div>
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>Informations légales</h2>
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.legalInfo")}</h2>
                 <div className="footer-links" style={{ justifyContent: "flex-start" }}>
                   <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("mentions")}>
-                    Mentions légales
+                    {t("common.legalMentions")}
                   </button>
                   <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("confidentialite")}>
-                    Confidentialité
+                    {t("common.confidentiality")}
                   </button>
                   <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("cguClients")}>
-                    CGU Clients
+                    {t("common.cguClients")}
                   </button>
                   <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("cookies")}>
-                    Cookies
+                    {t("common.cookies")}
                   </button>
                 </div>
               </div>

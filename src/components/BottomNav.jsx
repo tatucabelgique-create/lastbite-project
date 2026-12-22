@@ -1,3 +1,5 @@
+import { useI18n } from "../lib/i18n.jsx";
+
 // Barre de navigation basse façon app TGTG (demandée par l'utilisateur sur
 // capture d'écran de la vraie app) — remplace l'ancienne nav du haut
 // (liens commerçant/langue/compte, désormais regroupés dans l'onglet
@@ -5,10 +7,12 @@
 // N'apparaît jamais sur les vues Commerçant/Admin (même logique d'accès
 // que l'ancienne nav : ces espaces restent accessibles depuis l'onglet
 // Profil, pas depuis cette barre).
-const TABS = [
+// Labels passés via t() (pas en dur) — appelé depuis le composant, pas au
+// niveau module, pour réagir au changement de langue.
+function buildTabs(t) { return [
   {
     key: "decouvrir",
-    label: "Découvrir",
+    label: t("common.discover"),
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
@@ -18,7 +22,7 @@ const TABS = [
   },
   {
     key: "parcourir",
-    label: "Parcourir",
+    label: t("common.browse"),
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <polygon points="3 6 9 4 15 6 21 4 21 18 15 20 9 18 3 20" />
@@ -29,7 +33,7 @@ const TABS = [
   },
   {
     key: "favoris",
-    label: "Favoris",
+    label: t("common.favorites"),
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -38,7 +42,7 @@ const TABS = [
   },
   {
     key: "profil",
-    label: "Profil",
+    label: t("common.profile"),
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="8" r="4" />
@@ -48,7 +52,7 @@ const TABS = [
   },
   {
     key: "aide",
-    label: "Aide",
+    label: t("common.help"),
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
@@ -57,9 +61,11 @@ const TABS = [
       </svg>
     ),
   },
-];
+]; }
 
 export default function BottomNav({ active, onChange }) {
+  const { t } = useI18n();
+  const TABS = buildTabs(t);
   return (
     <nav className="bottom-nav">
       {TABS.map((tab) => (

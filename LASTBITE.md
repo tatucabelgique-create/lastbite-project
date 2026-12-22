@@ -940,6 +940,49 @@ contacte le support, il faudra soit construire cette annulation
 self-service, soit corriger ce texte** — pas fait automatiquement ici,
 l'utilisateur a tranché en connaissance de cause.
 
+## Traductions DE manquantes dans toute l'interface PWA (2026-12-22)
+
+Retour utilisateur : "dans tout ce que tu as developpé tu as oublié
+toutes les traductions DE" — exact, toute l'interface PWA installée
+(nav basse, catégories, carrousels, Parcourir, bandeau Favoris, Profil,
+FAQ Aide) avait été codée en français en dur, sans passer par `t()`,
+alors que LastBite supporte déjà fr/de (`lib/i18n.jsx`, toggle déjà
+présent dans l'onglet Profil).
+
+- **~45 nouvelles clés** ajoutées à `lib/i18n.jsx` (fr + de), préfixées
+  `common.*` (partagées), `category.*` (les 4 catégories + "tout"),
+  `pwa.*` (spécifique à l'interface PWA) — y compris les 5 Q/R de la FAQ
+  en allemand, reprises des traductions déjà existantes de
+  `relief-project/src/lib/i18n.jsx` (`faqBot.q1-q5`/`a1-a5` en `de`) :
+  même rigueur que pour le texte français (reprendre l'existant déjà
+  éprouvé plutôt que retraduire à la main), adapté à LastBite (q1/a4
+  avec le nom de marque, "Tüten" gardé — déjà le mot utilisé dans le
+  dictionnaire allemand existant de LastBite pour "paniers").
+- **`BottomNav.jsx`** : les labels des 5 onglets passaient par une
+  constante `TABS` définie au niveau du module (hors composant), donc
+  sans accès à `useI18n()`. Transformée en fonction `buildTabs(t)`
+  appelée depuis le composant (`const TABS = buildTabs(t)`), seul moyen
+  de résoudre les labels dans la bonne langue à chaque rendu.
+- **`PWA_CATEGORIES`** (`App.jsx`, même souci — défini hors composant) :
+  `label` remplacé par `labelKey`, résolu via `t(c.labelKey)` aux 2
+  endroits où le tableau est utilisé (rangée de catégories Découvrir,
+  menu déroulant Catégorie de Parcourir).
+- Vérifié dans les 2 langues, sur les 5 onglets (bascule FR/DE depuis
+  Profil) : nav basse, sélecteur de lieu, catégories, carrousels, filtres
+  Parcourir, bouton Carte/Liste, bandeau Favoris, Profil, FAQ Aide —
+  tout bascule correctement.
+
+**Périmètre non couvert, à faire si demandé** : `BagCard.jsx` et les
+popups de `MapView.jsx` (ex. "Pas de paniers", "disponible(s)", "Part
+vite", "Récupérer :") restent en français en dur — un gap préexistant,
+partagé entre le web et la PWA, pas introduit par le chantier PWA
+d'aujourd'hui. Idem pour les modales `NotificationSettings.jsx`/
+`CustomerAuth.jsx`/`MerchantAuth.jsx`/`AdminView.jsx` et les textes de
+réservation/paiement (`Réserver "..."`, `Payer`, `Réservation
+confirmée`, etc.), identiques dans les 2 interfaces. Pas traité ici —
+périmètre du jour limité à ce qui a été construit pour la PWA
+(nav/catégories/carrousels/Parcourir/Favoris/Profil/Aide).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
