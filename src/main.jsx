@@ -57,10 +57,16 @@ function UpdatePrompt() {
     <div
       style={{
         position: "fixed",
-        bottom: 20,
+        // calc(...) plutôt qu'un simple "20px" : sur la PWA installée (nav
+        // basse opaque, z-index 1500, voir .bottom-nav dans styles.css),
+        // "20px" plaçait cette bannière SOUS la nav — toujours présente dans
+        // le DOM mais invisible, recouverte. D'où "plus de popup mise à
+        // jour depuis quelques déploiements" (exactement depuis l'ajout de
+        // la nav basse) alors que la logique de détection fonctionnait.
+        bottom: "calc(90px + env(safe-area-inset-bottom, 0px))",
         left: "50%",
         transform: "translateX(-50%)",
-        zIndex: 70,
+        zIndex: 1600,
         display: "flex",
         alignItems: "center",
         gap: 10,

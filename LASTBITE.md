@@ -1234,6 +1234,39 @@ comportement attendu, pas un bug.
    Revérifié avec le vrai panier existant ("Pain") : apparaît
    correctement dans la modale Catégorie de Parcourir.
 
+## Bannière "Mettre à jour" invisible depuis l'ajout de la nav basse (2026-12-22)
+
+Suite au bug "effacer filtre non fonctionnel" (qui ne reproduisait pas en
+local avec le code à jour), l'utilisateur a précisé : **"les popup mise a
+jour ne viennent plus depuis quelques deploiements"** — ce qui explique
+tout : il testait probablement une version du code antérieure (JS mis en
+cache par le service worker, jamais rafraîchi faute de voir la bannière).
+
+Cause racine trouvée dans `main.jsx` (`UpdatePrompt`) : la bannière
+"Une mise à jour est disponible" est en `position: fixed; bottom: 20px`
+avec `zIndex: 70` — codée **avant** l'existence de la nav basse PWA
+(`.bottom-nav`, z-index 1500, fond opaque). Depuis l'ajout de cette nav
+(chantier PWA de cette session), la bannière continue de s'afficher et de
+fonctionner (la logique de détection de mise à jour n'a jamais été
+cassée), mais elle est rendue **sous** la nav — invisible à l'écran,
+recouverte. D'où "depuis quelques déploiements" : exactement depuis que
+la nav basse existe.
+
+Corrigé : `bottom: calc(90px + env(safe-area-inset-bottom, 0px))` (passe
+au-dessus de la nav + zone sûre, comme `.map-list-toggle`) et
+`zIndex: 1600` (au-dessus des 1500 de la nav). Vérifié visuellement en
+forçant temporairement `waitingWorker` à vrai (retiré avant commit) : la
+bannière apparaît maintenant bien au-dessus de la nav, boutons
+"Mettre à jour"/"✕" accessibles.
+
+**Conséquence pratique pour l'utilisateur** : il est possible qu'il
+tourne encore sur une version ancienne du code sur son appareil (la
+bannière de mise à jour étant invisible depuis plusieurs déploiements,
+il n'a jamais pu cliquer dessus). Après ce correctif, fermer et rouvrir
+complètement l'app PWA une fois pour laisser le tout premier service
+worker mis à jour prendre le relais, puis la bannière redeviendra
+visible pour tous les déploiements suivants.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
