@@ -514,37 +514,50 @@ export default function App() {
             </div>
           </div>
         )}
+      </div>
 
-        <footer className="footer-links">
-          <button type="button" className="btn secondary small" onClick={() => setLegalModal("mentions")}>
+      {/* Footer façon TGTG (demandé par l'utilisateur sur capture d'écran) :
+          grand wordmark de marque sur le même dégradé que .header-block
+          (classe réutilisée telle quelle, pas redéfinie), liens discrets en
+          dessous — plus de boutons-pilules ici, juste du texte comme le
+          vrai TGTG. */}
+      <footer className="header-block site-footer">
+        {/* Vrai logo.svg (recoloré pour fond sombre en logo-light.svg — même
+            tracés/lettrage, seul le navy devient crème ; le honey reste
+            identique), pas une reconstitution en police système — demandé
+            par l'utilisateur ("lastbite ne reprend pas la charte logo"). */}
+        <img className="site-footer-logo" src={`${import.meta.env.BASE_URL}logo-light.svg`} alt="LastBite" />
+        <nav className="footer-links">
+          <button type="button" className="footer-link" onClick={() => setLegalModal("mentions")}>
             Mentions légales
           </button>
-          <button type="button" className="btn secondary small" onClick={() => setLegalModal("confidentialite")}>
+          <button type="button" className="footer-link" onClick={() => setLegalModal("confidentialite")}>
             Confidentialité
           </button>
-          <button type="button" className="btn secondary small" onClick={() => setLegalModal("cguClients")}>
+          <button type="button" className="footer-link" onClick={() => setLegalModal("cguClients")}>
             CGU Clients
           </button>
-          <button type="button" className="btn secondary small" onClick={() => setLegalModal("cguCommercants")}>
+          <button type="button" className="footer-link" onClick={() => setLegalModal("cguCommercants")}>
             CGU Commerçants
           </button>
-          <button type="button" className="btn secondary small" onClick={() => setLegalModal("cookies")}>
+          <button type="button" className="footer-link" onClick={() => setLegalModal("cookies")}>
             Cookies
           </button>
           {/* Liens internes réels (<a>, pas des boutons) vers les pages SEO
               statiques — aide un crawler à les découvrir sans dépendre
               uniquement du sitemap.xml. */}
-          <a className="btn secondary small" href="/gaspillage-alimentaire-belgique.html">
+          <a className="footer-link" href="/gaspillage-alimentaire-belgique.html">
             Gaspillage alimentaire en Belgique
           </a>
-          <a className="btn secondary small" href="/gaspillage-alimentaire-france.html">
+          <a className="footer-link" href="/gaspillage-alimentaire-france.html">
             Gaspillage alimentaire en France
           </a>
-          <a className="btn secondary small" href="/lebensmittelverschwendung-deutschland.html">
+          <a className="footer-link" href="/lebensmittelverschwendung-deutschland.html">
             Lebensmittelverschwendung in Deutschland
           </a>
-        </footer>
-      </div>
+        </nav>
+        <p className="footer-copy">© {new Date().getFullYear()} LastBite. By RELIEF.LU. Tous droits réservés.</p>
+      </footer>
 
       <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
       <CookieConsent />
