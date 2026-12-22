@@ -32,58 +32,18 @@ import BagCarousel from "./components/BagCarousel.jsx";
 // labelKey résolu via t() au moment du rendu (pas de label en dur ici — ce
 // tableau vit en dehors du composant, donc pas de contexte de langue
 // disponible à cet endroit).
-// Icônes SVG (pas des photos, pas des emoji) — même style que le reste de
-// l'app (nav basse, bouton Carte/Liste de l'onglet Parcourir : stroke
-// currentColor, strokeWidth 2, traits arrondis). Revenu ici après un
-// aller-retour sur des photos Pexels, rejetées par l'utilisateur ("non je
-// t'ai demandé des SVG et pas des photo c'est moche").
+// Vrais emoji natifs (rendu couleur de la plateforme, comme sur les
+// réseaux sociaux) — demande explicite de l'utilisateur après 2 allers-
+// retours (photos rejetées, puis SVG aussi rejetés : "c'est pire qu'avant
+// met de vrai emojti comme on les trouve sur les reseaux sociaux"). Chaque
+// emoji porte son sélecteur de variation U+FE0F quand nécessaire pour
+// garantir un rendu couleur partout (même leçon que le bug 🗺 du bouton
+// Carte/Liste plus haut dans ce document).
 const PWA_CATEGORIES = [
-  {
-    key: "restaurant",
-    labelKey: "category.meals",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 2v6a2 2 0 0 0 2 2 2 2 0 0 0 2-2V2" />
-        <path d="M8 15v7" />
-        <path d="M8 2v13" />
-        <path d="M17 2c-1 2-2 4-2 7a2 2 0 0 0 2 2v11" />
-      </svg>
-    ),
-  },
-  {
-    key: "boulangerie",
-    labelKey: "category.bakery",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 12c0-4 3-7 8-7s8 3 8 7-3 5-8 5-8-1-8-5z" />
-        <path d="M9 10l1 3" />
-        <path d="M12 9l1 4" />
-        <path d="M15 10l1 3" />
-      </svg>
-    ),
-  },
-  {
-    key: "epicerie",
-    labelKey: "category.grocery",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 9l1.5-4h11L19 9" />
-        <path d="M4 9h16l-1.3 9.6a2 2 0 0 1-2 1.9H7.3a2 2 0 0 1-2-1.9L4 9z" />
-        <path d="M9 13v4" />
-        <path d="M15 13v4" />
-      </svg>
-    ),
-  },
-  {
-    key: "now",
-    labelKey: "category.now",
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 3" />
-      </svg>
-    ),
-  },
+  { key: "restaurant", labelKey: "category.meals", emoji: "🍽️" },
+  { key: "boulangerie", labelKey: "category.bakery", emoji: "🥐" },
+  { key: "epicerie", labelKey: "category.grocery", emoji: "🥬" },
+  { key: "now", labelKey: "category.now", emoji: "⏳️" }, // ️ explicite : garantit le rendu couleur (même bug que 🗺 plus haut)
 ];
 
 // Détecte si l'app tourne installée sur l'écran d'accueil (PWA "standalone")
@@ -453,12 +413,7 @@ export default function App() {
             <>
               <div className="category-row">
                 <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
-                  <span className="category-chip-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="7" width="18" height="13" rx="2" />
-                      <path d="M8 7V5a4 4 0 0 1 8 0v2" />
-                    </svg>
-                  </span>
+                  <span className="category-chip-icon">🛍️</span>
                   {t("category.all")}
                 </button>
                 {PWA_CATEGORIES.map((c) => (
@@ -468,7 +423,7 @@ export default function App() {
                     className={`category-chip ${activeCategory === c.key ? "active" : ""}`}
                     onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)}
                   >
-                    <span className="category-chip-icon">{c.icon}</span>
+                    <span className="category-chip-icon">{c.emoji}</span>
                     {t(c.labelKey)}
                   </button>
                 ))}

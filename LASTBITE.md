@@ -1063,6 +1063,26 @@ retour au fond honey plein sur le cercle (plus besoin de l'anneau
 `box-shadow`, qui ne servait qu'à contourner le problème des photos
 opaques).
 
+## Retour final : vrais emoji pour les icônes catégories (2026-12-22)
+
+3e et dernier aller-retour sur ce même élément : "c'est pire qu'avant met
+de vrai emojti comme on les trouve sur les reseaux sociaux" — les icônes
+SVG (section précédente) sont retirées, retour aux emoji Unicode natifs
+(rendu couleur de la plateforme) : 🛍️ Tout, 🍽️ Repas, 🥐 Boulangerie, 🥬
+Épicerie, ⏳️ À récupérer maintenant (sélecteur de variation U+FE0F
+ajouté explicitement sur ce dernier par précaution, même bug que 🗺 plus
+haut dans ce document). `PWA_CATEGORIES` : `icon` (JSX) redevenu `emoji`
+(chaîne). CSS : centrage par `font-size` plutôt que `color`/stroke.
+
+**Résumé des 3 versions essayées pour ce seul élément** (photos → SVG →
+emoji), pour éviter de reboucler dessus à l'avenir : l'utilisateur veut
+de vrais emoji Unicode nativement rendus par la plateforme, pas des
+photos ni des icônes vectorielles dessinées à la main — contrairement au
+bouton Carte/Liste de l'onglet Parcourir, où c'est l'inverse (SVG
+explicitement préféré aux emoji, voir plus haut). Les deux préférences
+sont contextuelles à l'élément, pas une règle générale sur tout
+l'habillage de l'app.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
