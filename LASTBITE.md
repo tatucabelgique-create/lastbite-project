@@ -1106,6 +1106,18 @@ place les 2 carrousels de Découvrir) — l'utilisateur a répondu "non ne
 touche a rien d'autre change seulement l emotjt" : **non implémenté**,
 le clic sur une catégorie continue de filtrer sur place comme avant.
 
+## Précision : catégorie visible seulement si panier actif (2026-12-22)
+
+Correctif immédiat sur la section précédente : "mais n'apparait que la
+categorie bien existante avec paniers actifs" — `availablePwaCategories`
+vérifiait l'existence d'un sachet dans la catégorie parmi `sortedBags`,
+qui inclut aussi les sachets **épuisés** (`status IN ("active",
+"sold_out")`, voir `loadBags()`). Une catégorie n'ayant plus que des
+sachets épuisés apparaissait donc quand même. Ajouté `!b.soldOut` au
+filtre (champ déjà calculé dans `sortedBags`) — une catégorie ne
+s'affiche désormais que s'il existe au moins un sachet réellement
+disponible (pas juste publié un jour, même épuisé depuis).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

@@ -287,11 +287,15 @@ export default function App() {
   // qui mène toujours à "aucun résultat".
   const availablePwaCategories = useMemo(() => {
     const now = Date.now();
+    // !b.soldOut : un sachet épuisé ne doit pas suffire à faire apparaître
+    // sa catégorie — "n'apparait que la categorie bien existante avec
+    // paniers actifs" (retour utilisateur). soldOut est déjà calculé plus
+    // haut dans sortedBags (status === "sold_out" || quantity_left <= 0).
     const hasNow = sortedBags.some(
-      (b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime()
+      (b) => !b.soldOut && new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime()
     );
     return PWA_CATEGORIES.filter((c) =>
-      c.key === "now" ? hasNow : sortedBags.some((b) => b.category === c.key)
+      c.key === "now" ? hasNow : sortedBags.some((b) => !b.soldOut && b.category === c.key)
     );
   }, [sortedBags]);
 
