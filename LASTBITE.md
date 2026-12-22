@@ -1015,6 +1015,40 @@ la nav basse elle-même. Vérifié : bouton au-dessus de la carte (confirmé
 par `elementFromPoint`, pas juste visuellement), modale "Se connecter"
 toujours au-dessus de la nav basse en arrière-plan.
 
+## Photos pour les icônes catégories (2026-12-22)
+
+Demande utilisateur, 3 allers-retours avant d'arriver à la bonne
+interprétation : "reproduis les mêmes emoji" → j'ai cherché à tort de
+vraies photos tout de suite → "je ne veux pas de photos je veux du vrai
+icones/emotj" (j'ai compris : rester sur des emoji/icônes) → clarifié
+définitivement : "je veux les même que sur le screenshot", qui montre en
+réalité de vraies photos rondes (pas des emoji) pour Repas/Boulangerie/
+Épicerie/À récupérer maintenant. Les 2 messages intermédiaires
+semblent avoir visé la même chose depuis le départ ; posé une question de
+clarification à l'utilisateur avant de reconstruire, qu'il a contournée
+en reformulant directement plutôt que d'y répondre.
+
+- 4 photos Pexels trouvées via un Agent de recherche dédié (licence
+  gratuite/usage commercial/sans attribution — même source et licence
+  que la photo du hero déjà utilisée) : bol équilibré (Repas), croissants
+  (Boulangerie), légumes frais (Épicerie), sablier (À récupérer
+  maintenant). Hotlink direct `images.pexels.com` (`?auto=compress&cs=
+  tinysrgb&w=200`), pas d'hébergement local — même choix que la photo du
+  hero, pour rester cohérent.
+- `PWA_CATEGORIES` : `emoji` remplacé par `photo` (URL), rendu en
+  `background-image` + `background-size: cover` sur `.category-chip-icon`
+  plutôt qu'en texte. La catégorie "Tout" (pas dans la capture TGTG,
+  ajoutée pour pouvoir tout réafficher) garde son emoji 🛍️ — pas de photo
+  pertinente pour "toutes catégories confondues".
+- **État actif adapté** : l'ancien style (fond honey plein) aurait été
+  invisible derrière une photo opaque — remplacé par un anneau
+  (`box-shadow`) autour du cercle pour les catégories à photo, gardé en
+  fond plein uniquement pour le repli emoji de "Tout" (`[data-emoji-
+  fallback]`).
+- Seule la rangée de catégories de l'onglet Découvrir est concernée — le
+  menu déroulant `<select>` de Parcourir reste en texte (un `<option>`
+  HTML natif ne peut pas afficher d'image).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

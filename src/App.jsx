@@ -32,11 +32,33 @@ import BagCarousel from "./components/BagCarousel.jsx";
 // labelKey résolu via t() au moment du rendu (pas de label en dur ici — ce
 // tableau vit en dehors du composant, donc pas de contexte de langue
 // disponible à cet endroit).
+// Photos Pexels (licence gratuite, usage commercial autorisé, pas
+// d'attribution requise — même source/licence que la photo du hero, voir
+// plus bas) plutôt que des emoji : demande explicite de l'utilisateur,
+// capture d'écran TGTG à l'appui ("je veux les même que sur le screenshot").
+// Recadrées en cercle via CSS (object-fit: cover), pas besoin de les
+// héberger localement — même choix que la photo du hero, hotlink direct.
 const PWA_CATEGORIES = [
-  { key: "restaurant", labelKey: "category.meals", emoji: "🍽️" },
-  { key: "boulangerie", labelKey: "category.bakery", emoji: "🥐" },
-  { key: "epicerie", labelKey: "category.grocery", emoji: "🥬" },
-  { key: "now", labelKey: "category.now", emoji: "⏳" },
+  {
+    key: "restaurant",
+    labelKey: "category.meals",
+    photo: "https://images.pexels.com/photos/17597408/pexels-photo-17597408.jpeg?auto=compress&cs=tinysrgb&w=200",
+  },
+  {
+    key: "boulangerie",
+    labelKey: "category.bakery",
+    photo: "https://images.pexels.com/photos/30403209/pexels-photo-30403209.jpeg?auto=compress&cs=tinysrgb&w=200",
+  },
+  {
+    key: "epicerie",
+    labelKey: "category.grocery",
+    photo: "https://images.pexels.com/photos/39835309/pexels-photo-39835309.jpeg?auto=compress&cs=tinysrgb&w=200",
+  },
+  {
+    key: "now",
+    labelKey: "category.now",
+    photo: "https://images.pexels.com/photos/8573370/pexels-photo-8573370.jpeg?auto=compress&cs=tinysrgb&w=200",
+  },
 ];
 
 // Détecte si l'app tourne installée sur l'écran d'accueil (PWA "standalone")
@@ -406,7 +428,9 @@ export default function App() {
             <>
               <div className="category-row">
                 <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
-                  <span className="category-chip-icon">🛍️</span>
+                  <span className="category-chip-icon" data-emoji-fallback>
+                    🛍️
+                  </span>
                   {t("category.all")}
                 </button>
                 {PWA_CATEGORIES.map((c) => (
@@ -416,7 +440,7 @@ export default function App() {
                     className={`category-chip ${activeCategory === c.key ? "active" : ""}`}
                     onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)}
                   >
-                    <span className="category-chip-icon">{c.emoji}</span>
+                    <span className="category-chip-icon" style={{ backgroundImage: `url('${c.photo}')` }} />
                     {t(c.labelKey)}
                   </button>
                 ))}
