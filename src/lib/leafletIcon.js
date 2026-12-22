@@ -48,3 +48,16 @@ export function userLocationIcon() {
     iconAnchor: [8, 8],
   });
 }
+
+// Pastille de regroupement (onglet Parcourir, façon TGTG) quand plusieurs
+// commerçants proches fusionnent en un seul indicateur en dézoomant —
+// couleurs de marque plutôt que le dégradé vert/jaune par défaut de
+// leaflet.markercluster.
+export function clusterIcon(count) {
+  const size = count >= 100 ? 48 : count >= 10 ? 42 : 36;
+  return L.divIcon({
+    className: "merchant-cluster",
+    html: `<div class="merchant-cluster-badge" style="width:${size}px;height:${size}px;">${count}</div>`,
+    iconSize: [size, size],
+  });
+}

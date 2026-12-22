@@ -21,11 +21,56 @@ import CustomerAuth from "./components/CustomerAuth.jsx";
 import NotificationSettings from "./components/NotificationSettings.jsx";
 import ReviewForm from "./components/ReviewForm.jsx";
 import AdminView from "./components/AdminView.jsx";
+import BottomNav from "./components/BottomNav.jsx";
+import BagCarousel from "./components/BagCarousel.jsx";
+
+// Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
+// uniquement) — mappées sur les catégories déjà en base (bags.category,
+// voir MerchantDashboard.jsx) plutôt qu'inventées ; "now" est un filtre
+// temporel (créneau de retrait en cours), pas une vraie catégorie.
+const PWA_CATEGORIES = [
+  { key: "restaurant", label: "Repas", emoji: "🍽️" },
+  { key: "boulangerie", label: "Boulangerie", emoji: "🥐" },
+  { key: "epicerie", label: "Épicerie", emoji: "🥬" },
+  { key: "now", label: "À récupérer maintenant", emoji: "⏳" },
+];
+
+// Détecte si l'app tourne installée sur l'écran d'accueil (PWA "standalone")
+// plutôt que dans un onglet de navigateur classique — demandé explicitement
+// par l'utilisateur ("attention pas le meme que le web") : l'interface façon
+// app TGTG (nav basse, catégories, carrousels) ne doit remplacer QUE
+// l'expérience PWA installée, jamais le site web habituel. iOS Safari
+// n'expose pas `display-mode` dans matchMedia, d'où le repli sur l'ancien
+// `navigator.standalone` propriétaire.
+function useIsStandalone() {
+  const getIsStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const [standalone, setStandalone] = useState(getIsStandalone);
+  useEffect(() => {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const handler = () => setStandalone(getIsStandalone());
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return standalone;
+}
 
 // Design validé via design-mockup.html (maquette calquée sur une vraie
 // capture TGTG, adaptée aux couleurs LastBite) — nav + hero sombres, zone
 // catalogue claire. Voir LASTBITE.md pour l'historique des itérations.
 export default function App() {
+  const isStandalone = useIsStandalone();
+  // Onglet actif de la nav basse — PWA installée uniquement, voir plus bas.
+  const [publicTab, setPublicTab] = useState("decouvrir"); // "decouvrir" | "parcourir" | "favoris" | "profil" | "aide"
+  const [activeCategory, setActiveCategory] = useState(null); // clé de PWA_CATEGORIES, ou null = tout
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  // Onglet Parcourir (Carte + Liste combinées) — filtres indépendants de
+  // ceux de Découvrir : ici Catégorie et "À récupérer maintenant" sont 2
+  // contrôles séparés qui se combinent (ET), pas un choix exclusif comme
+  // activeCategory ci-dessus — fidèle à la capture TGTG fournie.
+  const [browseCategory, setBrowseCategory] = useState(""); // "" = toutes
+  const [browseNowOnly, setBrowseNowOnly] = useState(false);
+  const [browseSort, setBrowseSort] = useState("distance"); // "distance" | "closing"
+  const [browseView, setBrowseView] = useState("map"); // "map" | "list"
   const { t, lang, setLang } = useI18n();
   // Restaure la vue "merchant" après un retour de lien magique (voir
   // sendMagicLink/consumePendingView, lib/auth.js) — sans ça, cliquer le
@@ -211,6 +256,48 @@ export default function App() {
     });
   }, [bags, userPos, availableOnly, favoritesOnly, favoriteIds]);
 
+  // Dérivés pour l'onglet Découvrir de la PWA installée — calculés à part de
+  // sortedBags (qui reste piloté par les pills favoritesOnly/availableOnly de
+  // l'interface web) pour ne pas coupler les deux interfaces entre elles.
+  const pwaBags = useMemo(() => {
+    if (!activeCategory) return sortedBags;
+    if (activeCategory === "now") {
+      const now = Date.now();
+      return sortedBags.filter((b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime());
+    }
+    return sortedBags.filter((b) => b.category === activeCategory);
+  }, [sortedBags, activeCategory]);
+
+  const topsAProximite = useMemo(() => pwaBags.slice(0, 10), [pwaBags]);
+
+  const aSauverBientot = useMemo(
+    () =>
+      [...pwaBags]
+        .filter((b) => !b.soldOut)
+        .sort((a, b) => new Date(a.pickup_end) - new Date(b.pickup_end))
+        .slice(0, 10),
+    [pwaBags]
+  );
+
+  const favoriteBags = useMemo(() => sortedBags.filter((b) => favoriteIds.has(b.merchant_id)), [sortedBags, favoriteIds]);
+
+  // Onglet Parcourir — filtres Catégorie/À récupérer maintenant combinables
+  // (ET), puis tri Distance ou Ferme bientôt (même logique que
+  // topsAProximite/aSauverBientot de l'onglet Découvrir, juste appliquée en
+  // combinaison plutôt qu'en 2 sections séparées).
+  const browseBags = useMemo(() => {
+    let list = sortedBags;
+    if (browseCategory) list = list.filter((b) => b.category === browseCategory);
+    if (browseNowOnly) {
+      const now = Date.now();
+      list = list.filter((b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime());
+    }
+    if (browseSort === "closing") {
+      list = [...list].sort((a, b) => new Date(a.pickup_end) - new Date(b.pickup_end));
+    }
+    return list;
+  }, [sortedBags, browseCategory, browseNowOnly, browseSort]);
+
   if (view === "merchant" || view === "admin") {
     return (
       <div>
@@ -243,6 +330,398 @@ export default function App() {
   }
 
   if (bags === null) return <p style={{ textAlign: "center", marginTop: 60 }}>{t("app.loading")}</p>;
+
+  // ---------- Interface PWA installée (standalone) — façon app TGTG ----------
+  // Ne remplace QUE l'expérience installée sur l'écran d'accueil ; le site web
+  // classique (ci-dessous, inchangé) reste exactement le même qu'avant.
+  if (isStandalone) {
+    return (
+      <div className="pwa-shell">
+        <div className="pwa-topbar">
+          <button type="button" className="location-selector" onClick={() => setShowLocationPicker((v) => !v)}>
+            <span className="location-selector-icon">📍</span>
+            <span className="location-selector-text">
+              <small>Lieu sélectionné</small>
+              <b>{search || "Près de chez toi"}</b>
+            </span>
+            <span className="location-selector-chevron">{showLocationPicker ? "▲" : "▼"}</span>
+          </button>
+          {showLocationPicker && (
+            <div className="location-picker">
+              <div className="search-row-inner">
+                <span className="icon">🔍</span>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Bruxelles, Paris, Berlin…"
+                  autoFocus
+                />
+                {search && (
+                  <button type="button" onClick={() => handleSearchChange("")} title="Effacer">
+                    ✕
+                  </button>
+                )}
+              </div>
+              {suggestions.length > 0 && (
+                <ul className="suggestions" style={{ position: "static", boxShadow: "none" }}>
+                  {suggestions.map((place, i) => (
+                    <li key={i}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectSuggestion(place);
+                          setShowLocationPicker(false);
+                        }}
+                      >
+                        {place.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button type="button" className="locate-btn" onClick={handleLocate} disabled={locating}>
+                <span className="dot" /> {locating ? "Localisation…" : "Utiliser l'emplacement actuel"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="pwa-content">
+          {publicTab === "decouvrir" && (
+            <>
+              <div className="category-row">
+                <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
+                  <span className="category-chip-icon">🛍️</span>
+                  Tout
+                </button>
+                {PWA_CATEGORIES.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className={`category-chip ${activeCategory === c.key ? "active" : ""}`}
+                    onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)}
+                  >
+                    <span className="category-chip-icon">{c.emoji}</span>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+
+              {pwaBags.length === 0 ? (
+                <p className="empty">{t("app.empty")}</p>
+              ) : (
+                <>
+                  <BagCarousel
+                    title="Les tops à proximité"
+                    bags={topsAProximite}
+                    onReserve={openReserve}
+                    ratings={ratings}
+                    favoriteIds={favoriteIds}
+                    onToggleFavorite={user ? toggleFavorite : undefined}
+                  />
+                  <BagCarousel
+                    title="À sauver avant qu'il ne soit trop tard"
+                    bags={aSauverBientot}
+                    onReserve={openReserve}
+                    ratings={ratings}
+                    favoriteIds={favoriteIds}
+                    onToggleFavorite={user ? toggleFavorite : undefined}
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          {publicTab === "parcourir" && (
+            <div className="browse-tab">
+              <div className="search-row-inner browse-search">
+                <span className="icon">🔍</span>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Rechercher des lieux et des offres"
+                />
+                {search && (
+                  <button type="button" onClick={() => handleSearchChange("")} title="Effacer">
+                    ✕
+                  </button>
+                )}
+              </div>
+              {suggestions.length > 0 && (
+                <ul className="suggestions" style={{ position: "static", boxShadow: "none", margin: "6px 0 0" }}>
+                  {suggestions.map((place, i) => (
+                    <li key={i}>
+                      <button type="button" onClick={() => selectSuggestion(place)}>
+                        {place.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="browse-filters">
+                <select className="filter-select" value={browseCategory} onChange={(e) => setBrowseCategory(e.target.value)}>
+                  <option value="">Catégorie</option>
+                  {PWA_CATEGORIES.filter((c) => c.key !== "now").map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={`filter-pill ${browseNowOnly ? "active" : ""}`}
+                  onClick={() => setBrowseNowOnly((v) => !v)}
+                >
+                  À récupérer maintenant
+                </button>
+                <select className="filter-select" value={browseSort} onChange={(e) => setBrowseSort(e.target.value)}>
+                  <option value="distance">Trier : Distance</option>
+                  <option value="closing">Trier : Ferme bientôt</option>
+                </select>
+              </div>
+
+              <div className="browse-body">
+                {browseBags.length === 0 ? (
+                  <p className="empty">{t("app.empty")}</p>
+                ) : browseView === "map" ? (
+                  <Suspense fallback={null}>
+                    <MapView bags={browseBags} onReserve={openReserve} userPos={userPos} invalidateKey={browseView} />
+                  </Suspense>
+                ) : (
+                  <div className="grid">
+                    {browseBags.map((bag) => (
+                      <BagCard
+                        key={bag.id}
+                        bag={bag}
+                        onReserve={openReserve}
+                        rating={ratings[bag.merchant_id]}
+                        isFavorite={favoriteIds.has(bag.merchant_id)}
+                        onToggleFavorite={user ? toggleFavorite : undefined}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {browseBags.length > 0 && (
+                  <button
+                    type="button"
+                    className="map-list-toggle"
+                    onClick={() => setBrowseView(browseView === "map" ? "list" : "map")}
+                  >
+                    {browseView === "map" ? "📋 Liste" : "🗺 Carte"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {publicTab === "favoris" && (
+            <>
+              <h2 className="content-heading">Mes favoris</h2>
+              {favoriteBags.length === 0 ? (
+                <p className="empty">Aucun favori pour l'instant — le cœur ♡ sur une carte ajoute son commerçant ici.</p>
+              ) : (
+                <div className="grid">
+                  {favoriteBags.map((bag) => (
+                    <BagCard
+                      key={bag.id}
+                      bag={bag}
+                      onReserve={openReserve}
+                      rating={ratings[bag.merchant_id]}
+                      isFavorite
+                      onToggleFavorite={toggleFavorite}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {publicTab === "profil" && (
+            <div className="profile-tab">
+              <h2 className="content-heading">Profil</h2>
+              {user ? (
+                <div className="panel">
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                    Connecté en tant que <b>{user.email}</b>
+                  </p>
+                  <button type="button" className="btn secondary block" style={{ marginBottom: 10 }} onClick={() => setShowNotificationSettings(true)}>
+                    🔔 Notifications
+                  </button>
+                  <button type="button" className="btn secondary block" onClick={logout}>
+                    Se déconnecter
+                  </button>
+                </div>
+              ) : (
+                <div className="panel">
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                    Connecte-toi pour sauvegarder tes favoris et laisser des avis.
+                  </p>
+                  <button type="button" className="btn block" onClick={() => setShowCustomerAuth(true)}>
+                    Se connecter
+                  </button>
+                </div>
+              )}
+
+              {isAdmin && (
+                <div className="panel">
+                  <button type="button" className="btn secondary block" onClick={() => setView("admin")}>
+                    Admin
+                  </button>
+                </div>
+              )}
+
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>Espace commerçant</h2>
+                <button
+                  type="button"
+                  className="btn secondary block"
+                  style={{ marginBottom: 10 }}
+                  onClick={() => {
+                    setMerchantIntent("register");
+                    setView("merchant");
+                  }}
+                >
+                  Inscrivez votre commerce
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary block"
+                  onClick={() => {
+                    setMerchantIntent("login");
+                    setView("merchant");
+                  }}
+                >
+                  Espace partenaire
+                </button>
+              </div>
+
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>Langue</h2>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
+                    FR
+                  </button>
+                  <button type="button" className={`nav-lang ${lang === "de" ? "active" : ""}`} onClick={() => setLang("de")}>
+                    DE
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {publicTab === "aide" && (
+            <div className="help-tab">
+              <h2 className="content-heading">Aide</h2>
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>{t("mission.title")}</h2>
+                <p className="page-sub" style={{ marginBottom: 0, color: "var(--ink-dim)" }}>
+                  {t("mission.text")}
+                </p>
+              </div>
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>Nous contacter</h2>
+                <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                  <a href="mailto:contact@lastbite.eu">contact@lastbite.eu</a>
+                </p>
+              </div>
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>Informations légales</h2>
+                <div className="footer-links" style={{ justifyContent: "flex-start" }}>
+                  <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("mentions")}>
+                    Mentions légales
+                  </button>
+                  <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("confidentialite")}>
+                    Confidentialité
+                  </button>
+                  <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("cguClients")}>
+                    CGU Clients
+                  </button>
+                  <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("cookies")}>
+                    Cookies
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <BottomNav active={publicTab} onChange={setPublicTab} />
+
+        {reserving && (
+          <div className="overlay open" onClick={(e) => e.target === e.currentTarget && setReserving(null)}>
+            <div className="modal">
+              <button type="button" className="close" onClick={() => setReserving(null)}>
+                ✕
+              </button>
+              <form onSubmit={handleReserve}>
+                <h2>Réserver "{reserving.title}"</h2>
+                <div className="field">
+                  <label>Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={reserveEmail}
+                    onChange={(e) => setReserveEmail(e.target.value)}
+                    placeholder="ton@email.com"
+                  />
+                </div>
+                {reserveError && <p className="error-msg">{reserveError}</p>}
+                <button type="submit" className="btn block" disabled={reserveLoading} style={{ marginTop: 4 }}>
+                  {reserveLoading ? "…" : "Payer"}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {paymentResult && (
+          <div className="overlay open">
+            <div className="modal" style={{ textAlign: "center" }}>
+              <button type="button" className="close" onClick={() => setPaymentResult(null)}>
+                ✕
+              </button>
+              {paymentResult.status === "paid" && (
+                <>
+                  <h2>Réservation confirmée</h2>
+                  <p className="desc">Présente ce code au retrait :</p>
+                  <div className="code-box">
+                    <div className="code">{paymentResult.pickup_code}</div>
+                    <div className="code-label">Code de retrait</div>
+                  </div>
+                  {user && !reviewSubmitted && (
+                    <ReviewForm
+                      reservationId={paymentResult.reservationId}
+                      merchantId={paymentResult.merchantId}
+                      onDone={() => setReviewSubmitted(true)}
+                    />
+                  )}
+                  {reviewSubmitted && <p className="success-msg">Merci pour ton avis !</p>}
+                </>
+              )}
+              {paymentResult.status === "cancelled" && <p className="desc">Paiement annulé — ton panier a été libéré.</p>}
+              {paymentResult.status === "pending" && <p className="desc">Paiement en cours de confirmation, réessaie dans un instant.</p>}
+              {paymentResult.status === "error" && (
+                <p className="desc">Une erreur est survenue, contacte-nous si le paiement a bien été débité.</p>
+              )}
+              <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => setPaymentResult(null)}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        )}
+
+        <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
+        {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
+        {showNotificationSettings && user && (
+          <NotificationSettings user={user} onClose={() => setShowNotificationSettings(false)} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div>

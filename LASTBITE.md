@@ -796,6 +796,80 @@ coder) :
   bundle principal inchangée (MapView forme son propre chunk séparé,
   ~162 Ko, chargé à la demande).
 
+## Interface PWA installée façon app TGTG (2026-12-22)
+
+Demande explicite de l'utilisateur, captures d'écran de la vraie app TGTG
+à l'appui, avec une précision cruciale donnée en cours de route :
+**"attention pas le meme que le web"** — cette interface (nav basse,
+catégories, carrousels, écran Parcourir) ne doit remplacer QUE
+l'expérience PWA installée sur l'écran d'accueil, jamais le site web
+classique dans un onglet de navigateur (déjà très travaillé/validé plus
+haut dans ce document). D'où l'architecture choisie :
+
+- **`useIsStandalone()`** (dans `App.jsx`) : détecte
+  `window.matchMedia("(display-mode: standalone)")` (+ repli
+  `navigator.standalone` pour iOS Safari, qui n'expose pas
+  `display-mode`). Si `true`, un retour anticipé (`if (isStandalone)
+  return (...)`) rend entièrement une autre arborescence JSX — **le
+  rendu web existant plus bas dans le fichier n'est ni modifié ni
+  touché**, c'est la garantie structurelle que les deux expériences
+  restent isolées. Vérifié des deux côtés à chaque étape (capture web
+  avant/après identique).
+- **Test en local** : `display-mode: standalone` ne peut pas s'émuler
+  depuis l'extérieur de la page (pas de hook `matchMedia` exposé aux
+  outils de preview) — testé en forçant temporairement `isStandalone =
+  useIsStandalone() || true` dans le code, jamais commité tel quel
+  (retiré avant chaque commit, vérifié par `grep` avant de pousser).
+- **5 onglets** (`BottomNav.jsx`, nouveau) : Découvrir, Parcourir,
+  Favoris, Profil, Aide — tous choisis explicitement par l'utilisateur
+  (reco initiale : Découvrir/Carte/Favoris/Profil ; "Carte" renommé
+  "Parcourir" et "Aide" ajouté sur sa demande).
+- **Découvrir** : sélecteur de lieu compact (remplace le gros hero
+  marketing dégradé + recherche + bouton localisation — mêmes handlers
+  réutilisés, juste une présentation différente), rangée de catégories
+  (`PWA_CATEGORIES`, mappées sur `bags.category` déjà en base — Repas ↔
+  `restaurant`, Boulangerie ↔ `boulangerie`, Épicerie ↔ `epicerie` ; pas
+  de chip pour la catégorie "Autre" existante, reste visible sous "Tout"
+  seulement ; "À récupérer maintenant" est un filtre temporel sur
+  `pickup_start`/`pickup_end`, pas une vraie catégorie), 2 carrousels
+  horizontaux (`BagCarousel.jsx`, nouveau, réutilise `BagCard`) : "Les
+  tops à proximité" (triés par distance si position connue) et "À sauver
+  avant qu'il ne soit trop tard" (triés par `pickup_end` croissant — un
+  vrai signal, pas un badge "Populaire"/"Héros Local" fictif comme TGTG,
+  qu'on n'a aucune donnée pour justifier honnêtement).
+- **Parcourir** (anciennement "Carte", renommé sur demande explicite) :
+  barre de recherche pleine largeur + 3 filtres réels choisis avec
+  l'utilisateur parmi ceux de la capture TGTG (Catégorie, À récupérer
+  maintenant, Trier [Distance/Ferme bientôt] — **pas** de filtre
+  "Régime" : aucune colonne régime alimentaire en base, confirmé avec
+  l'utilisateur plutôt que fabriqué) + bascule Carte/Liste via un bouton
+  flottant (`.map-list-toggle`), même `MapView`/`BagCard` que partout
+  ailleurs. Filtres indépendants de ceux de Découvrir (états séparés,
+  `browseCategory`/`browseNowOnly`/`browseSort` vs `activeCategory`) —
+  combinables entre eux (ET), pas un choix exclusif.
+- **Regroupement des pins (clustering)** : `leaflet.markercluster` +
+  `react-leaflet-cluster` (épinglé en `3.1.1`, la dernière version
+  compatible React 18/react-leaflet 4 — les versions plus récentes
+  exigent React 19). Icônes de regroupement recolorées aux couleurs de
+  marque (`clusterIcon()`, `lib/leafletIcon.js`) plutôt que le dégradé
+  vert/jaune par défaut. Le paquet `leaflet.markercluster` installé ici
+  (v2.0.0) n'a qu'un seul fichier CSS (`MarkerCluster.Default.css`), pas
+  de `MarkerCluster.css` séparé comme dans la documentation habituelle —
+  piège rencontré au premier build.
+- **Favoris/Profil/Aide** : pages dédiées (plus un simple filtre pill ou
+  des boutons de nav) — Profil regroupe connexion/déconnexion,
+  notifications, accès commerçant/admin et langue (tout ce qui était
+  dans l'ancienne nav du haut) ; Aide reprend le texte mission déjà
+  existant (`t("mission.title"/"mission.text")`) + contact + liens
+  légaux, rien d'inventé.
+- **Aperçus Artifact Claude.ai** avant chaque push (comme pour le
+  footer) : d'abord une maquette statique simplifiée, puis republiée
+  avec le filtre catégorie réellement fonctionnel, puis republiée encore
+  avec l'écran Parcourir complet (recherche, filtres, vrai clustering
+  Leaflet via CDN) après le retour "les toggle de type de paniers
+  arrivent comment ?" — validée avant chaque poussée, conformément à la
+  consigne explicite de l'utilisateur.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

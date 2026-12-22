@@ -1,6 +1,13 @@
 import { useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { merchantMarkerIcon, userLocationIcon } from "../lib/leafletIcon";
+import MarkerClusterGroup from "react-leaflet-cluster";
+// CSS de leaflet.markercluster — comme leaflet.css (voir lib/leafletIcon.js),
+// nécessaire seulement ici (onglet Parcourir), jamais au chargement initial.
+// Un seul fichier CSS dans cette version du paquet (2.0.0) — pas de
+// "MarkerCluster.css" séparé comme dans les versions plus anciennes/la
+// documentation habituelle.
+import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+import { merchantMarkerIcon, userLocationIcon, clusterIcon } from "../lib/leafletIcon";
 
 // Bruxelles — pas de centre géographique naturel pour un projet BE/FR/DE
 // (contrairement au Luxembourg pour relief.lu), mais c'est le point le plus
@@ -60,24 +67,30 @@ export default function MapView({ bags, userPos, invalidateKey, onReserve }) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {userPos && <Marker position={[userPos.lat, userPos.lng]} icon={userLocationIcon()} />}
-        {merchantList.map((m) => (
-          <Marker key={m.merchantId} position={[m.lat, m.lng]} icon={merchantMarkerIcon(m.logo_url, m.business_name)}>
-            <Popup>
-              <b>{m.business_name}</b>
-              <br />
-              {m.bags.length} panier{m.bags.length > 1 ? "s" : ""} disponible{m.bags.length > 1 ? "s" : ""}
-              <br />
-              <button
-                type="button"
-                className="btn small"
-                style={{ marginTop: 6 }}
-                onClick={() => onReserve(m.bags[0])}
-              >
-                Réserver
-              </button>
-            </Popup>
-          </Marker>
-        ))}
+        {/* Regroupement en pastilles numérotées quand plusieurs commerçants
+            proches fusionnent en dézoomant (demandé par l'utilisateur sur
+            capture TGTG) — sans ça, les pins se chevauchent et deviennent
+            illisibles dès qu'il y a un peu de densité. */}
+        <MarkerClusterGroup iconCreateFunction={(cluster) => clusterIcon(cluster.getChildCount())} maxClusterRadius={55}>
+          {merchantList.map((m) => (
+            <Marker key={m.merchantId} position={[m.lat, m.lng]} icon={merchantMarkerIcon(m.logo_url, m.business_name)}>
+              <Popup>
+                <b>{m.business_name}</b>
+                <br />
+                {m.bags.length} panier{m.bags.length > 1 ? "s" : ""} disponible{m.bags.length > 1 ? "s" : ""}
+                <br />
+                <button
+                  type="button"
+                  className="btn small"
+                  style={{ marginTop: 6 }}
+                  onClick={() => onReserve(m.bags[0])}
+                >
+                  Réserver
+                </button>
+              </Popup>
+            </Marker>
+          ))}
+        </MarkerClusterGroup>
       </MapContainer>
     </div>
   );
