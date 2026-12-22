@@ -706,6 +706,48 @@ la page allemande, en cas de mot long en français aussi).
   les 3 pages, plus de débordement du titre allemand, aucune régression
   visuelle sur le reste du site.
 
+## Footer façon TGTG (2026-12-22)
+
+Demande de l'utilisateur, capture d'écran du vrai footer TGTG à l'appui
+(wordmark géant + liens discrets + copyright) : repris aux couleurs et au
+dégradé LastBite plutôt que la couleur plate de TGTG. Le footer est sorti
+de `.content` (zone blanche) pour devenir sa propre section, réutilisant
+telle quelle la classe `.header-block` (même dégradé crème→navy que le
+haut de page).
+
+- **`public/logo-light.svg`** : `logo.svg` recoloré pour fond sombre —
+  mêmes tracés exacts, seul le remplissage navy (`#16232C`, les lettres
+  "Last") devient crème (`#EFE6D3`) ; le honey (`#E8A33D`, "bite") ne
+  change pas. Nécessaire car `logo.svg` est invisible sur fond navy
+  (c'est fait exprès : il n'est utilisé qu'à l'intérieur de la bande
+  claire de `.header-block`, voir le nav de `App.jsx`) — ce footer est
+  tout en navy du haut en bas, donc une vraie variante claire est
+  indispensable, pas juste un repositionnement.
+- **1er essai rejeté deux fois par l'utilisateur** :
+  1. "lastbite ne reprend pas la charte logo" — un premier jet avait
+     reconstitué "LastBite" en texte Work Sans gras 2 tons (Last crème,
+     Bite honey) au lieu du vrai logo. Remplacé par `logo-light.svg`
+     ci-dessus : mêmes lettrages exacts que partout ailleurs sur le site.
+  2. "le lastbite la definition est un peu ecorchée en grand" — une fois
+     le vrai logo affiché très grand (`min(92%, 1100px)`, façon TGTG
+     plein cadre), le contour polygonal est devenu visible : `logo.svg`
+     est dessiné uniquement en segments droits (`L`), aucune courbe de
+     Bézier (`C`/`Q`/`A`) — invisible à la taille nav (22px) mais visible
+     passé ~650px de large sur les parties rondes des lettres (a, s, b,
+     e). Corrigé en réduisant la taille (`min(80%, 620px)`), pas en
+     modifiant le tracé du logo lui-même (risque de s'éloigner de la
+     vraie charte en tentant de "lisser" le contour).
+- **Copyright** : `© {année} LastBite. By RELIEF.LU. Tous droits
+  réservés.` (texte exact demandé par l'utilisateur), année calculée via
+  `new Date().getFullYear()`.
+- **Liens** : anciens boutons-pilules (`.btn.secondary.small`) remplacés
+  par de simples liens texte discrets (nouvelle classe `.footer-link`),
+  plus proche du vrai footer TGTG que des pilules de la pastille.
+- Vérifié en navigateur (mobile et desktop) à chaque étape avant de
+  pousser — l'utilisateur a explicitement demandé de ne rien pousser sans
+  validation visuelle au préalable (aperçu partagé via Artifact Claude.ai
+  à chaque itération, 3 cycles de feedback avant validation finale).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
