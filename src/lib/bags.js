@@ -22,7 +22,7 @@ export async function getMerchantBags(merchantId) {
 
 export async function createBag(
   merchantId,
-  { title, description, category, priceCents, originalPriceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }
+  { title, description, category, subcategory, priceCents, originalPriceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }
 ) {
   // .select().single() : le sachet inséré est renvoyé pour être transmis tel
   // quel à notifyNewBag() (voir MerchantDashboard.jsx) sans requête en plus.
@@ -33,6 +33,7 @@ export async function createBag(
       title,
       description,
       category,
+      subcategory: subcategory || null,
       price_cents: priceCents,
       // Optionnel — affiché barré sur la carte publique si renseigné
       // (voir BagCard.jsx), sinon seul le prix réduit s'affiche.

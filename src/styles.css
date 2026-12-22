@@ -375,6 +375,49 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .browse-filters .filter-pill { flex: 0 0 auto; white-space: nowrap; }
 .browse-body { position: relative; }
 .browse-body .map-container { height: calc(100vh - 330px); min-height: 320px; }
+
+/* ---------- Modale de filtre "Catégorie" (Parcourir) — sheet quasi plein
+   écran glissant depuis le bas, groupes + pastilles de sous-catégories,
+   barre d'actions fixe en bas (Effacer les filtres / Appliquer) : façon
+   TGTG, captures d'écran fournies par l'utilisateur. Émoji réels partout
+   (pas de photos), même choix que .category-chip plus haut. ---------- */
+.category-filter-btn {
+  flex: 0 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 100px;
+  padding: 9px 16px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap;
+}
+.category-filter-btn.active { background: var(--navy); color: var(--paper); border-color: var(--navy); }
+.category-modal-overlay {
+  position: fixed; inset: 0; background: rgba(10, 16, 20, 0.6);
+  /* Même raison que .overlay/.cookie-overlay : au-dessus de .bottom-nav (1500). */
+  display: flex; align-items: flex-end; justify-content: center; z-index: 2000;
+}
+.category-modal {
+  background: var(--surface); color: var(--ink); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px;
+  max-height: 88vh; display: flex; flex-direction: column; animation: modal-in 0.25s ease-out;
+}
+.category-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px; flex-shrink: 0; }
+.category-modal-header h2 { font-size: 22px; font-weight: 800; margin: 0; }
+.category-modal-close {
+  width: 36px; height: 36px; border-radius: 100%; background: rgba(22, 35, 44, 0.06); border: none;
+  color: var(--ink); font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.category-modal-body { overflow-y: auto; padding: 4px 20px 20px; }
+.category-group { margin-bottom: 24px; }
+.category-group:last-child { margin-bottom: 4px; }
+.category-group h3 { font-size: 15px; font-weight: 800; margin: 0 0 12px; }
+.category-pills-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.category-pill-option {
+  display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line);
+  border-radius: 100px; padding: 6px 16px 6px 6px; font-size: 14px; font-weight: 600; color: var(--ink); font-family: inherit;
+}
+.category-pill-option .emoji {
+  width: 32px; height: 32px; border-radius: 100%; background: rgba(22, 35, 44, 0.05);
+  display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
+}
+.category-pill-option.active { border-color: var(--navy); background: rgba(22, 35, 44, 0.06); }
+.category-pill-option.active .emoji { background: var(--honey); }
+.category-modal-footer { display: flex; gap: 10px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); flex-shrink: 0; }
+.category-modal-footer .btn { flex: 1; }
 /* ---------- FAQ accordéon (onglet Aide, PWA) — même pattern que
    relief.lu (HelpFaqModal.jsx/.help-faq), adapté au fond clair ici (la
    version relief.lu est sur fond navy). ---------- */

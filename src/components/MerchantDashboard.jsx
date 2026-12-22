@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "../lib/bags";
 import { notifyNewBag } from "../lib/notify";
+import { subcategoriesForCategory } from "../lib/subcategories";
 
 const CATEGORIES = ["boulangerie", "epicerie", "restaurant", "autre"];
 
@@ -30,6 +31,7 @@ export default function MerchantDashboard({ merchant }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
+  const [subcategory, setSubcategory] = useState("");
   const [originalPrice, setOriginalPrice] = useState("15.00");
   const [quantity, setQuantity] = useState(1);
   const [pickupStart, setPickupStart] = useState(defaultStart);
@@ -59,6 +61,7 @@ export default function MerchantDashboard({ merchant }) {
         title,
         description,
         category,
+        subcategory: subcategory || null,
         priceCents: computeDiscountedCents(originalPriceCents),
         originalPriceCents,
         quantityTotal: Number(quantity),
@@ -71,6 +74,7 @@ export default function MerchantDashboard({ merchant }) {
 
       setTitle("");
       setDescription("");
+      setSubcategory("");
       setOriginalPrice("15.00");
       setQuantity(1);
       setPhoto(null);
@@ -112,7 +116,13 @@ export default function MerchantDashboard({ merchant }) {
           </div>
           <div className="field">
             <label>Catégorie</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setSubcategory("");
+              }}
+            >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -120,6 +130,20 @@ export default function MerchantDashboard({ merchant }) {
               ))}
             </select>
           </div>
+          {subcategoriesForCategory(category).length > 0 && (
+            <div className="field">
+              <label>Sous-catégorie (optionnel)</label>
+              <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)}>
+                <option value="">— Aucune —</option>
+                {subcategoriesForCategory(category).map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.emoji} {s.labelFr}
+                  </option>
+                ))}
+              </select>
+              <span className="field-hint">Aide les clients à filtrer plus finement dans l'onglet Parcourir.</span>
+            </div>
+          )}
           <div className="row-2">
             <div className="field">
               <label>Prix d'origine (€)</label>

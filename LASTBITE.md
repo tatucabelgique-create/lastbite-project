@@ -1149,6 +1149,66 @@ filtre (champ déjà calculé dans `sortedBags`) — une catégorie ne
 s'affiche désormais que s'il existe au moins un sachet réellement
 disponible (pas juste publié un jour, même épuisé depuis).
 
+## Filtre "Catégorie" détaillé façon TGTG, Parcourir (2026-12-22)
+
+L'utilisateur a partagé 2 captures d'écran de la vraie modale "Catégorie"
+de TGTG (groupes + pastilles avec photo en cercle, "Effacer les filtres"
+/ "Appliquer" en bas). Question posée via AskUserQuestion sur le niveau
+de fidélité à reproduire (style seulement, avec nos 3-4 catégories
+existantes / style + vraie hiérarchie de sous-catégories détaillées,
+avec le risque explicitement signalé qu'aucune donnée réelle n'existe à
+ce niveau de détail) — réponse : **"La même chose + sous-catégories
+détaillées"**, en connaissance du compromis data.
+
+Implémenté avec de vraies données plutôt que des libellés fictifs :
+
+- **`db/schema-14-bag-subcategory.sql`** (à exécuter par l'utilisateur) :
+  `alter table bags add column if not exists subcategory text`. Pas de
+  contrainte CHECK — la liste de valeurs valides vit uniquement dans
+  `src/lib/subcategories.js` (`SUBCATEGORY_GROUPS`), pour pouvoir
+  l'étoffer sans migration.
+- **`src/lib/subcategories.js`** (nouveau) : 4 groupes (Plats préparés /
+  Boulangerie / Épicerie / Snacks & occasions), chacun rattaché à une des
+  catégories principales existantes (`restaurant`/`boulangerie`/
+  `epicerie`/`autre`), ~22 sous-catégories au total, émoji réels (pas de
+  photos — cohérent avec le retour déjà établi sur les icônes de
+  catégorie). Chaque item porte `labelFr` (tableau de bord commerçant,
+  pas encore i18n) et `labelKey` (PWA cliente, fr/de via `i18n.jsx`).
+- **`MerchantDashboard.jsx`** : nouveau `<select>` "Sous-catégorie
+  (optionnel)" sous le `<select>` Catégorie existant, n'apparaît que si
+  la catégorie choisie a des sous-catégories ; se réinitialise si la
+  catégorie change. Champ optionnel — un commerçant peut publier sans en
+  choisir une.
+- **`src/lib/bags.js`** : `createBag()` accepte et insère `subcategory`
+  (`null` si non renseigné).
+- **`src/App.jsx`** (onglet Parcourir) : le `<select>` "Catégorie" est
+  remplacé par un bouton ouvrant une modale plein écran (sheet depuis le
+  bas) listant les groupes/pastilles disponibles. **Même règle que pour
+  les catégories principales de Découvrir** : un groupe ou une pastille
+  n'apparaît que s'il existe réellement un sachet actif et non épuisé
+  dans cette sous-catégorie (`availableSubcategoryGroups`, filtré sur
+  `sortedBags`) — jamais la taxonomie complète si elle est vide. Sélection
+  simple (clic = sélectionne, re-clic = désélectionne), "Effacer les
+  filtres" grisé si rien à effacer, "Appliquer" ferme la modale ; le
+  filtre remplace l'ancien `browseCategory` (par catégorie large) par
+  `browseSubcategory` (par sous-catégorie précise) dans `browseBags`.
+- **i18n fr/de** : `common.clearFilters`/`common.apply` + les ~26 clés
+  `subcat.group.*`/`subcat.*` (groupes et items), toutes doublées fr/de.
+- **CSS** : `.category-filter-btn`, `.category-modal-overlay/-header/
+  -body/-footer`, `.category-pill-option` (+ `.active`) — pattern sheet
+  identique à `.cookie-overlay` (glisse depuis le bas), z-index 2000
+  comme les autres modales.
+
+Testé en forçant temporairement `isStandalone` et
+`availableSubcategoryGroups` (retirés avant commit, voir pattern habituel) :
+modale, scroll, sélection/désélection de pastille, Effacer/Appliquer,
+et traduction DE (bouton "DE" du Profil) tous vérifiés visuellement
+avant push. Avec les vraies données en base (aucun sachet n'a encore de
+`subcategory` tant que l'utilisateur n'a pas exécuté le SQL et republié
+via le tableau de bord), la modale affichera "Aucun sachet disponible
+pour l'instant." jusqu'à la première publication avec sous-catégorie —
+comportement attendu, pas un bug.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

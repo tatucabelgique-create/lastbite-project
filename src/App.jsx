@@ -24,6 +24,7 @@ import ReviewForm from "./components/ReviewForm.jsx";
 import AdminView from "./components/AdminView.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import BagCarousel from "./components/BagCarousel.jsx";
+import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
 // uniquement) — mappées sur les catégories déjà en base (bags.category,
@@ -78,7 +79,8 @@ export default function App() {
   // ceux de Découvrir : ici Catégorie et "À récupérer maintenant" sont 2
   // contrôles séparés qui se combinent (ET), pas un choix exclusif comme
   // activeCategory ci-dessus — fidèle à la capture TGTG fournie.
-  const [browseCategory, setBrowseCategory] = useState(""); // "" = toutes
+  const [browseSubcategory, setBrowseSubcategory] = useState(""); // "" = toutes
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [browseNowOnly, setBrowseNowOnly] = useState(false);
   const [browseSort, setBrowseSort] = useState("distance"); // "distance" | "closing"
   const [browseView, setBrowseView] = useState("map"); // "map" | "list"
@@ -321,13 +323,35 @@ export default function App() {
 
   const favoriteBags = useMemo(() => sortedBags.filter((b) => favoriteIds.has(b.merchant_id)), [sortedBags, favoriteIds]);
 
+  // Modale "Catégorie" du filtre Parcourir — groupes + pastilles façon TGTG
+  // (capture d'écran fournie par l'utilisateur). Même règle que pour les
+  // catégories principales de l'onglet Découvrir : un groupe ou une
+  // sous-catégorie ne doit apparaître que si un panier actif existe
+  // réellement dedans, jamais la taxonomie complète ("n'apparait que la
+  // categorie bien existante avec paniers actifs", retour utilisateur).
+  const availableSubcategoryGroups = useMemo(() => {
+    return SUBCATEGORY_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => sortedBags.some((b) => !b.soldOut && b.subcategory === item.key)),
+    })).filter((group) => group.items.length > 0);
+  }, [sortedBags]);
+
+  const selectedSubcategoryLabel = useMemo(() => {
+    if (!browseSubcategory) return null;
+    for (const group of SUBCATEGORY_GROUPS) {
+      const item = group.items.find((i) => i.key === browseSubcategory);
+      if (item) return item;
+    }
+    return null;
+  }, [browseSubcategory]);
+
   // Onglet Parcourir — filtres Catégorie/À récupérer maintenant combinables
   // (ET), puis tri Distance ou Ferme bientôt (même logique que
   // topsAProximite/aSauverBientot de l'onglet Découvrir, juste appliquée en
   // combinaison plutôt qu'en 2 sections séparées).
   const browseBags = useMemo(() => {
     let list = sortedBags;
-    if (browseCategory) list = list.filter((b) => b.category === browseCategory);
+    if (browseSubcategory) list = list.filter((b) => b.subcategory === browseSubcategory);
     if (browseNowOnly) {
       const now = Date.now();
       list = list.filter((b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime());
@@ -336,7 +360,7 @@ export default function App() {
       list = [...list].sort((a, b) => new Date(a.pickup_end) - new Date(b.pickup_end));
     }
     return list;
-  }, [sortedBags, browseCategory, browseNowOnly, browseSort]);
+  }, [sortedBags, browseSubcategory, browseNowOnly, browseSort]);
 
   if (view === "merchant" || view === "admin") {
     return (
@@ -502,14 +526,13 @@ export default function App() {
               )}
 
               <div className="browse-filters">
-                <select className="filter-select" value={browseCategory} onChange={(e) => setBrowseCategory(e.target.value)}>
-                  <option value="">{t("pwa.category")}</option>
-                  {availablePwaCategories.filter((c) => c.key !== "now").map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {t(c.labelKey)}
-                    </option>
-                  ))}
-                </select>
+                <button
+                  type="button"
+                  className={`category-filter-btn ${browseSubcategory ? "active" : ""}`}
+                  onClick={() => setShowCategoryModal(true)}
+                >
+                  {selectedSubcategoryLabel ? `${selectedSubcategoryLabel.emoji} ${t(selectedSubcategoryLabel.labelKey)}` : t("pwa.category")}
+                </button>
                 <button
                   type="button"
                   className={`filter-pill ${browseNowOnly ? "active" : ""}`}
@@ -825,6 +848,51 @@ export default function App() {
               <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => setPaymentResult(null)}>
                 Fermer
               </button>
+            </div>
+          </div>
+        )}
+
+        {showCategoryModal && (
+          <div className="category-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowCategoryModal(false)}>
+            <div className="category-modal">
+              <div className="category-modal-header">
+                <h2>{t("pwa.category")}</h2>
+                <button type="button" className="category-modal-close" onClick={() => setShowCategoryModal(false)} aria-label="Fermer">
+                  ✕
+                </button>
+              </div>
+              <div className="category-modal-body">
+                {availableSubcategoryGroups.length === 0 ? (
+                  <p className="empty">{t("app.empty")}</p>
+                ) : (
+                  availableSubcategoryGroups.map((group) => (
+                    <div key={group.key} className="category-group">
+                      <h3>{t(group.labelKey)}</h3>
+                      <div className="category-pills-grid">
+                        {group.items.map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            className={`category-pill-option ${browseSubcategory === item.key ? "active" : ""}`}
+                            onClick={() => setBrowseSubcategory(browseSubcategory === item.key ? "" : item.key)}
+                          >
+                            <span className="emoji">{item.emoji}</span>
+                            {t(item.labelKey)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="category-modal-footer">
+                <button type="button" className="btn secondary" disabled={!browseSubcategory} onClick={() => setBrowseSubcategory("")}>
+                  {t("common.clearFilters")}
+                </button>
+                <button type="button" className="btn" onClick={() => setShowCategoryModal(false)}>
+                  {t("common.apply")}
+                </button>
+              </div>
             </div>
           </div>
         )}
