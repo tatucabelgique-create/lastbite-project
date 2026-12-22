@@ -19,6 +19,7 @@ const MapView = lazy(() => import("./components/MapView.jsx"));
 import CookieConsent from "./components/CookieConsent.jsx";
 import CustomerAuth from "./components/CustomerAuth.jsx";
 import NotificationSettings from "./components/NotificationSettings.jsx";
+import { isPushSupported, getCurrentSubscription } from "./lib/push";
 import ReviewForm from "./components/ReviewForm.jsx";
 import AdminView from "./components/AdminView.jsx";
 import BottomNav from "./components/BottomNav.jsx";
@@ -102,6 +103,11 @@ export default function App() {
   // Compte client optionnel (Phase 11 — favoris/avis) : juste auth.uid(),
   // aucune ligne de profil propre contrairement aux commerçants.
   const [user, setUser] = useState(undefined); // undefined = pas encore vérifié, null = anonyme
+  // Bandeau "Épuisé ? Recevoir une notification" de l'onglet Favoris (voir
+  // plus bas) — n'a de sens que si le navigateur supporte le push ET que
+  // l'utilisateur n'y est pas déjà abonné (sinon on vante une fonctionnalité
+  // déjà active). undefined = pas encore vérifié.
+  const [pushSubscribed, setPushSubscribed] = useState(undefined);
   const [showCustomerAuth, setShowCustomerAuth] = useState(false);
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [ratings, setRatings] = useState({});
@@ -123,6 +129,11 @@ export default function App() {
   useEffect(() => {
     getMerchantRatings().then(setRatings);
   }, []);
+
+  useEffect(() => {
+    if (publicTab !== "favoris" || !user || !isPushSupported()) return;
+    getCurrentSubscription().then((sub) => setPushSubscribed(!!sub));
+  }, [publicTab, user]);
 
   // Pas de filtre quantity_left>0 ici — un sachet épuisé doit rester visible
   // (grisé, "Pas de paniers") pour que le filtre "disponibles uniquement"
@@ -539,6 +550,29 @@ export default function App() {
           {publicTab === "favoris" && (
             <>
               <h2 className="content-heading">Mes favoris</h2>
+
+              {/* "Épuisé ? Recevoir une notification" (demandé par
+                  l'utilisateur sur capture TGTG) — n'avertit de rien de
+                  nouveau niveau backend : ouvre le même réglage push déjà
+                  construit (NotificationSettings.jsx, abonnement par
+                  commerçant favori + notify-new-bag). Masqué une fois déjà
+                  abonné, puisque la fonctionnalité qu'il annonce est alors
+                  déjà active. */}
+              {isPushSupported() && pushSubscribed !== true && (
+                <button
+                  type="button"
+                  className="restock-banner"
+                  onClick={() => (user ? setShowNotificationSettings(true) : setShowCustomerAuth(true))}
+                >
+                  <div className="restock-banner-text">
+                    <span className="restock-banner-badge">Nouveau</span>
+                    <h3>Épuisé&nbsp;? Recevoir une notification</h3>
+                    <p>Ne manque pas le retour des paniers de tes commerçants favoris.</p>
+                  </div>
+                  <span className="restock-banner-arrow">→</span>
+                </button>
+              )}
+
               {favoriteBags.length === 0 ? (
                 <p className="empty">Aucun favori pour l'instant — le cœur ♡ sur une carte ajoute son commerçant ici.</p>
               ) : (

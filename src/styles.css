@@ -369,6 +369,20 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .browse-filters .filter-pill { flex: 0 0 auto; white-space: nowrap; }
 .browse-body { position: relative; }
 .browse-body .map-container { height: calc(100vh - 330px); min-height: 320px; }
+.restock-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; text-align: left; border: none; cursor: pointer; font-family: inherit;
+  background: linear-gradient(135deg, rgba(232, 163, 61, 0.18), rgba(232, 163, 61, 0.06));
+  border-radius: 16px; padding: 20px; margin-bottom: 20px;
+}
+.restock-banner-badge {
+  display: inline-block; background: var(--honey); color: var(--navy); font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 10px; border-radius: 100px; margin-bottom: 10px;
+}
+.restock-banner-text h3 { font-size: 17px; font-weight: 800; color: var(--ink); margin: 0 0 6px; text-transform: none; }
+.restock-banner-text p { font-size: 13px; color: var(--ink-dim); margin: 0; max-width: 40ch; }
+.restock-banner-arrow { font-size: 22px; color: var(--honey-dim); flex-shrink: 0; }
+
 .map-list-toggle {
   position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 15;
   background: var(--navy); color: var(--paper); border: none; font-weight: 700; font-size: 14px;

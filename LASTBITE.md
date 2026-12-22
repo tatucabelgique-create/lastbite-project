@@ -879,6 +879,39 @@ haut dans ce document). D'où l'architecture choisie :
   ailleurs dans l'app (web + `BottomNav.jsx`) — cohérence visuelle avec
   le reste du site plutôt qu'un rendu dépendant de la police système.
 
+## Bandeau "Épuisé ? Recevoir une notification" (onglet Favoris, 2026-12-22)
+
+Demandé sur capture d'écran du vrai onglet Favoris TGTG. **Pas de nouvelle
+logique backend** : ce bandeau ne fait qu'ouvrir le réglage push déjà
+construit (`NotificationSettings.jsx`, abonnement par commerçant favori +
+`notify-new-bag`) — favoriser un commerçant puis activer le push couvre
+déjà exactement la promesse "sois prévenu quand ça revient", puisque
+`notify-new-bag` notifie tous les favoriteurs dès qu'un commerçant
+republie un panier. Choix délibéré de ne pas construire un mécanisme
+séparé de "suivi par panier épuisé spécifique" : le modèle de données
+actuel n'a pas de notion de "réassort" d'un même panier (un commerçant
+republie un nouveau panier, il n'augmente pas le stock d'un ancien), donc
+un suivi plus granulaire serait fictif — même principe que le refus
+d'inventer des badges "Populaire"/"Héros Local" plus haut dans ce
+document.
+
+- Couleurs de marque (dégradé honey très clair, pas le vert/menthe de
+  TGTG) plutôt qu'une couleur plate reprise telle quelle.
+- Masqué si le navigateur ne supporte pas le push (`isPushSupported()`)
+  ou si l'utilisateur y est déjà abonné (`pushSubscribed`, vérifié via
+  `getCurrentSubscription()` à l'arrivée sur l'onglet Favoris) — pas de
+  bandeau vantant une fonctionnalité déjà active.
+- Au clic : ouvre `CustomerAuth` si pas connecté (l'abonnement push est
+  lié à `user.id`), sinon `NotificationSettings` directement.
+- **Bug trouvé et corrigé avant de pousser** : le nouvel état
+  `pushSubscribed` et son `useEffect` avaient été ajoutés tout en haut du
+  composant, avant la déclaration de `user` (`const [user, setUser] =
+  useState(...)`, plus bas dans le fichier) — `ReferenceError: Cannot
+  access 'user' before initialization` en prod (zone morte temporelle
+  JS), page blanche. Déplacés après la déclaration de `user`. Détecté
+  immédiatement en testant (page blanche + erreur console), avant toute
+  mise en ligne.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
