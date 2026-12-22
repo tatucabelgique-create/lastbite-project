@@ -47,9 +47,8 @@
     background: linear-gradient(to bottom, var(--paper) 0, var(--navy) 90px, var(--navy) 100%);
     padding:28px 0 56px;
   }
-  .brand{font-family:"Work Sans",sans-serif; font-weight:800; font-size:20px; margin-bottom:26px;}
-  .brand .last{color:var(--paper);}
-  .brand .bite{color:var(--honey);}
+  .brand{display:inline-block; margin-bottom:26px;}
+  .brand img{height:22px; display:block;}
   .eyebrow{color:var(--honey); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:14px;}
   h1{
     color:var(--paper); font-weight:800; text-transform:uppercase;
@@ -84,7 +83,7 @@
 <body>
   <div class="header-block">
     <div class="wrap">
-      <div class="brand"><span class="last">Last</span><span class="bite">Bite</span></div>
+      <a href="/" class="brand"><img src="logo.svg" alt="LastBite"></a>
       <p class="eyebrow">Rejoins le mouvement anti-gaspi</p>
       <h1>Le gaspillage alimentaire en Belgique, <span class="accent">en chiffres</span>.</h1>
       <p class="lede">Chaque année, une quantité importante de nourriture encore consommable finit à la poubelle en Belgique — bien au-dessus de la moyenne européenne. Voici ce que disent les données officielles.</p>

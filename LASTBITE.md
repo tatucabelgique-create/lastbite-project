@@ -669,21 +669,28 @@ trouvées via recherche web, jamais inventées :
 - Allemagne : BMLEH + Umweltbundesamt (2024, 56,7 kg/hab en ménages, 109
   kg/hab chaîne complète vs 129 kg moyenne UE).
 
-**Premier jet rejeté par l'utilisateur** ("non rendu pas coherent au
-regard de notre CSS logo et hero") : la 1ère version avait recopié tel
-quel le gabarit tout-sombre autonome de relief.lu (police système, petit
-logo carré + légende, un seul bloc navy du haut en bas) sans reprendre la
-vraie identité visuelle de LastBite. Corrigé en réutilisant les vraies
-valeurs de `src/styles.css` dans le `<style>` autonome de chaque page
-(polices/couleurs chargées en dur puisque ce sont des fichiers statiques
-hors build Vite, pas de JS) : police Work Sans (chargée via Google Fonts
-comme `index.html`), même dégradé `.header-block` (crème→navy à 90px) en
-haut de page, logo "LastBite" en 2 tons (Last en crème, Bite en honey —
-pas le `logo.svg`, qui est peint en navy et serait invisible sur fond
-navy), même `.eyebrow`, zone de contenu en blanc en dessous du dégradé
-(comme la vraie zone catalogue de l'app, pas tout en sombre comme
-relief.lu) avec cartes de statistiques et bouton pilule aux mêmes valeurs
-que `.btn`.
+**Premier jet rejeté par l'utilisateur, 2 fois** :
+1. "non rendu pas coherent au regard de notre CSS logo et hero" — la 1ère
+   version avait recopié tel quel le gabarit tout-sombre autonome de
+   relief.lu (police système, petit logo carré + légende, un seul bloc
+   navy du haut en bas) sans reprendre la vraie identité visuelle de
+   LastBite. Corrigé en réutilisant les vraies valeurs de `src/styles.css`
+   dans le `<style>` autonome de chaque page (polices/couleurs chargées en
+   dur puisque ce sont des fichiers statiques hors build Vite, pas de JS) :
+   police Work Sans (chargée via Google Fonts comme `index.html`), même
+   dégradé `.header-block` (crème→navy à 90px) en haut de page, même
+   `.eyebrow`, zone de contenu en blanc en dessous du dégradé (comme la
+   vraie zone catalogue de l'app, pas tout en sombre comme relief.lu) avec
+   cartes de statistiques et bouton pilule aux mêmes valeurs que `.btn`.
+2. "je veux que tu reutilise le meme logo" — pour ce 1er correctif, le mot
+   "LastBite" avait été reconstitué en texte 2 tons (Last en crème, Bite en
+   honey) au lieu du vrai `public/logo.svg`, en supposant à tort qu'il
+   serait invisible sur fond navy. En réalité, placé en tout début de
+   `.header-block` (comme le vrai `.nav-logo` de l'app), le logo reste dans
+   la bande crème du dégradé (les premiers ~90px, avant la bascule vers le
+   navy) — donc parfaitement visible, exactement comme sur le vrai site.
+   Remplacé par `<img src="logo.svg">` (22px de haut, même taille que
+   `.nav-logo img`) dans les 3 pages.
 
 **Bug trouvé et corrigé en testant** : le titre allemand
 ("Lebensmittelverschwendung") débordait du cadre sur petit écran — un
