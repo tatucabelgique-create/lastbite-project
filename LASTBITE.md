@@ -157,7 +157,7 @@ Capacitor, traqueurs analytics réels (GA/Clarity/Pixel — comptes pas
 créés), gestion `account.updated` côté webhook (nécessiterait un 2e
 endpoint Stripe, scope "Connected accounts").
 
-### Notifications push + rappels quotidiens — code fait, déploiement Supabase en attente (2026-12-22)
+### Notifications push + rappels quotidiens — fait, déployé et testé (2026-12-22)
 
 Porté depuis relief.lu (même pattern exact, recherché dans le code source
 réel avant d'écrire quoi que ce soit — pas deviné). Périmètre choisi par
@@ -220,33 +220,27 @@ une seule fois en conversation pour que l'utilisateur les colle lui-même
 dans Supabase (Edge Functions → Secrets), jamais stockés en clair dans un
 fichier du repo.
 
-**Reste à faire par l'utilisateur (Supabase, comme toujours)** :
-1. Exécuter `db/schema-13-push-notifications.sql`.
-2. Ajouter les secrets Edge Function : `VAPID_PUBLIC_KEY` (même valeur que
-   `VITE_VAPID_PUBLIC_KEY`), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
-   (`mailto:contact@lastbite.eu`), `CRON_SECRET`.
-3. Déployer `send-daily-reminders` (Enforce JWT Verification **décoché**)
-   et `notify-new-bag` (Enforce JWT Verification **coché**) — noter le nom
-   réellement attribué par Supabase dans le tableau plus haut, et mettre à
-   jour `NOTIFY_FUNCTION_NAME` dans `src/lib/notify.js` s'il diffère de
-   `notify-new-bag`.
-4. Planifier le cron (SQL Editor) :
-   ```sql
-   select cron.schedule(
-     'send-daily-reminders',
-     '0 16 * * *',
-     $$
-     select net.http_post(
-       url := 'https://zrafzmrqpxkmgakfwxjy.supabase.co/functions/v1/<NOM_DEPLOYE>',
-       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
-       body := '{}'::jsonb
-     );
-     $$
-   );
-   ```
-   (`0 16 * * *` = 18h heure Luxembourg/Belgique en été, 17h en hiver —
-   même limite documentée côté relief.lu, le décalage saisonnier n'est pas
-   géré nativement par pg_cron en UTC.)
+**Déploiement Supabase — fait** :
+1. `db/schema-13-push-notifications.sql` exécuté.
+2. Secrets Edge Function ajoutés : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+   `VAPID_SUBJECT` (`mailto:contact@lastbite.eu`), `CRON_SECRET`.
+3. Fonctions déployées : `send-daily-reminders` → **`rapid-worker`**
+   (Enforce JWT Verification décoché), `notify-new-bag` → **`smart-endpoint`**
+   (Enforce JWT Verification coché, `NOTIFY_FUNCTION_NAME` mis à jour dans
+   `src/lib/notify.js` en conséquence).
+4. Extensions `pg_cron` et `pg_net` activées (Database → Extensions —
+   absentes par défaut sur un nouveau projet Supabase, contrairement à
+   relief.lu où elles l'étaient déjà depuis longtemps ; première fois
+   qu'on documente explicitement cette étape puisque LastBite est reparti
+   d'un projet Supabase vierge).
+5. Job cron planifié (`select cron.schedule('send-daily-reminders', '0 16
+   * * *', ...)`, appelle `rapid-worker` avec `x-cron-secret`) — `0 16 * * *`
+   = 18h heure Belgique/France/Luxembourg en été, 17h en hiver (décalage
+   saisonnier non géré nativement par pg_cron en UTC, même limite que
+   relief.lu).
+
+**Chantier complet de bout en bout** — code, SQL, secrets, 2 Edge
+Functions et cron tous en place et vérifiés.
 
 ### RPC admin — fait (vérification commerçant + 2FA, comme relief.lu)
 
