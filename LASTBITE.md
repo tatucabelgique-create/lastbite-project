@@ -610,6 +610,15 @@ plutôt qu'après coup (voir plus bas).
 
 ## À faire / points ouverts
 
+- **Tester le process complet des notifications push de bout en bout**
+  (activer le push dans `NotificationSettings.jsx`, cocher un jour de
+  rappel, mettre un commerçant en favori puis publier un sachet dessus,
+  vérifier la réception de la notification navigateur, vérifier le rappel
+  via un déclenchement manuel du cron `rapid-worker` depuis le dashboard
+  Supabase) — code+SQL+secrets+fonctions+cron tous en place (voir Phase
+  11 ci-dessus) mais jamais encore vérifié avec un vrai abonnement
+  navigateur. Remis à plus tard explicitement par l'utilisateur
+  (2026-12-22) — pas commencé.
 - Remplacer la photo Pexels du hero par une vraie photo LastBite dès que
   disponible (voir "Refonte visuelle" ci-dessus).
 - `.env.local` contient la clé anon réelle (gitignored, jamais commité) —
