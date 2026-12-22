@@ -1083,6 +1083,29 @@ explicitement préféré aux emoji, voir plus haut). Les deux préférences
 sont contextuelles à l'élément, pas une règle générale sur tout
 l'habillage de l'app.
 
+## Ajustements catégories : emoji Repas + affichage conditionnel (2026-12-22)
+
+Deux retours distincts sur les catégories de l'onglet Découvrir :
+
+1. **"repas ne ressemble pas a celui de TGTG"** — 🍽️ (couverts) remplacé
+   par 🥗 (bol de salade), plus proche de la vraie photo TGTG (bol
+   équilibré) que l'icône générique "couverts".
+2. **"ils ne devraient apparaitre que si le commercant a selectionné la
+   categorie"** — les chips de catégorie (Découvrir et le menu déroulant
+   de Parcourir) ne s'affichent désormais que s'il existe réellement au
+   moins un sachet publié dans cette catégorie (nouveau
+   `availablePwaCategories`, calculé à partir de `sortedBags`) — pour
+   "now", s'il existe un sachet récupérable à l'instant précis. Plus de
+   chip menant systématiquement à "aucun résultat". "Tout" reste toujours
+   affiché (reset, toujours pertinent).
+
+**Piste explorée puis explicitement refusée** : question posée sur un
+3e sujet (faire en sorte qu'un clic sur une catégorie ouvre l'onglet
+Parcourir pré-filtré, façon "page dédiée", plutôt que de filtrer sur
+place les 2 carrousels de Découvrir) — l'utilisateur a répondu "non ne
+touche a rien d'autre change seulement l emotjt" : **non implémenté**,
+le clic sur une catégorie continue de filtrer sur place comme avant.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

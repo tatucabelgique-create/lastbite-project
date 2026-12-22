@@ -40,7 +40,7 @@ import BagCarousel from "./components/BagCarousel.jsx";
 // garantir un rendu couleur partout (même leçon que le bug 🗺 du bouton
 // Carte/Liste plus haut dans ce document).
 const PWA_CATEGORIES = [
-  { key: "restaurant", labelKey: "category.meals", emoji: "🍽️" },
+  { key: "restaurant", labelKey: "category.meals", emoji: "🥗" }, // bol équilibré, plus proche de la photo TGTG que 🍽️ (couverts)
   { key: "boulangerie", labelKey: "category.bakery", emoji: "🥐" },
   { key: "epicerie", labelKey: "category.grocery", emoji: "🥬" },
   { key: "now", labelKey: "category.now", emoji: "⏳️" }, // ️ explicite : garantit le rendu couleur (même bug que 🗺 plus haut)
@@ -280,6 +280,21 @@ export default function App() {
   // Dérivés pour l'onglet Découvrir de la PWA installée — calculés à part de
   // sortedBags (qui reste piloté par les pills favoritesOnly/availableOnly de
   // l'interface web) pour ne pas coupler les deux interfaces entre elles.
+  // Les chips de catégorie (Découvrir + filtre Parcourir) ne doivent
+  // s'afficher que si au moins un commerçant a effectivement publié dans
+  // cette catégorie (ou, pour "now", si un panier est récupérable à cet
+  // instant précis) — demande explicite de l'utilisateur, évite un filtre
+  // qui mène toujours à "aucun résultat".
+  const availablePwaCategories = useMemo(() => {
+    const now = Date.now();
+    const hasNow = sortedBags.some(
+      (b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime()
+    );
+    return PWA_CATEGORIES.filter((c) =>
+      c.key === "now" ? hasNow : sortedBags.some((b) => b.category === c.key)
+    );
+  }, [sortedBags]);
+
   const pwaBags = useMemo(() => {
     if (!activeCategory) return sortedBags;
     if (activeCategory === "now") {
@@ -416,7 +431,7 @@ export default function App() {
                   <span className="category-chip-icon">🛍️</span>
                   {t("category.all")}
                 </button>
-                {PWA_CATEGORIES.map((c) => (
+                {availablePwaCategories.map((c) => (
                   <button
                     key={c.key}
                     type="button"
@@ -485,7 +500,7 @@ export default function App() {
               <div className="browse-filters">
                 <select className="filter-select" value={browseCategory} onChange={(e) => setBrowseCategory(e.target.value)}>
                   <option value="">{t("pwa.category")}</option>
-                  {PWA_CATEGORIES.filter((c) => c.key !== "now").map((c) => (
+                  {availablePwaCategories.filter((c) => c.key !== "now").map((c) => (
                     <option key={c.key} value={c.key}>
                       {t(c.labelKey)}
                     </option>
