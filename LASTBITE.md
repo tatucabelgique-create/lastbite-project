@@ -523,33 +523,64 @@ déjà de landing), la vieille landing statique est retirée.
 
 ## Fichiers clés
 
-- `src/App.jsx` — vue publique (nav, hero, recherche, catalogue
-  Liste/Carte, réservation, paiement) + bascule vers `MerchantAuth.jsx`.
+**App principale**
+- `src/App.jsx` — gros fichier central : vue publique web (nav, hero,
+  recherche, catalogue Liste/Carte, réservation, paiement), **+ une
+  arborescence PWA entièrement séparée** (`if (isStandalone) return (...)`,
+  voir "Interface PWA installée" plus bas) qui ne touche jamais au rendu
+  web, + bascule vers `MerchantAuth.jsx`/`AdminView.jsx`.
 - `src/styles.css` — feuille de style unique de l'app (importée dans
-  `main.jsx`), voir "Refonte visuelle" ci-dessus pour la structure.
-- `src/components/BagCard.jsx` — carte sachet (public), `MapView.jsx` —
-  onglet carte simulé, `CookieConsent.jsx` — bandeau cookies,
-  `CustomerAuth.jsx` — connexion client optionnelle (favoris/avis).
-- `src/components/MerchantAuth.jsx` — connexion/inscription/Stripe Connect
-  commerçant, affiche `MerchantDashboard` une fois le compte créé.
-- `src/components/MerchantDashboard.jsx` — publier un sachet (prix
-  d'origine → prix réduit calculé auto), lister/annuler ses propres
-  sachets.
-- `src/components/LegalModal.jsx` — textes juridiques FR/DE.
-- `src/components/AdminView.jsx` — gate 2FA TOTP, affiche
-  `MerchantVerification.jsx` (approuver/suspendre un commerçant).
+  `main.jsx`) : classes web (voir "Refonte visuelle") + classes PWA
+  (`.pwa-*`, `.bottom-nav`, `.category-*`, `.bag-carousel-*`,
+  `.browse-*`, `.restock-banner`, `.help-faq`, `.map-list-toggle`).
+- `src/lib/i18n.jsx` — dictionnaire fr/de (`t()`/`useI18n()`) ; toute
+  l'interface PWA y passe (clés `common.*`/`category.*`/`pwa.*`), pas de
+  texte en dur dans ce périmètre (BagCard/MapView popups/modales restent
+  non traduits, gap préexistant hors périmètre PWA).
+
+**Composants PWA (nouveaux, Phase 11)**
+- `src/components/BottomNav.jsx` — nav basse à 5 onglets (Découvrir/
+  Parcourir/Favoris/Profil/Aide), labels via `t()`.
+- `src/components/BagCarousel.jsx` — rangée de `BagCard` en défilement
+  horizontal (carrousels de l'onglet Découvrir).
+- `src/components/NotificationSettings.jsx` — abonnement push + jours de
+  rappel ; `src/lib/push.js` (abonnement navigateur), `src/lib/
+  dailyReminders.js` (jours choisis), `src/lib/notify.js`
+  (`notifyNewBag`, appelle l'Edge Function après publication).
+
+**Composants partagés web + PWA**
+- `src/components/BagCard.jsx` — carte sachet. `src/components/
+  MapView.jsx` — **vraie carte Leaflet/OpenStreetMap avec clustering**
+  (plus une carte simulée), utilisée par le web (toggle Liste/Carte) et
+  par l'onglet Parcourir de la PWA. `src/lib/leafletIcon.js` — icônes
+  marker (logo commerçant ou initiale) + pastille de regroupement.
+  `CookieConsent.jsx`, `CustomerAuth.jsx` (connexion client favoris/avis).
+- `src/components/MerchantAuth.jsx` → `MerchantDashboard.jsx` (publier un
+  sachet, prix réduit auto), `LegalModal.jsx` (FR/DE), `AdminView.jsx`
+  (2FA TOTP) → `MerchantVerification.jsx`, `ReviewForm.jsx`.
 - `src/lib/{auth,merchants,bags,reservations,payments,geolocation,favorites,reviews,imageResize,admin}.js` —
-  logique métier, chacun avec son rôle précis (voir commentaires en tête de
-  fichier).
-- `src/components/ReviewForm.jsx` — avis proposé après une réservation payée.
-- `db/schema-01-baseline.sql` à `db/schema-12-original-price.sql` —
-  migrations SQL, une par évolution (voir leur en-tête respectif pour le
-  détail de chacune).
-- `design-mockup.html` — maquette autonome ayant servi à valider la refonte
-  visuelle avant intégration (données fictives, gardée comme référence).
+  logique métier, chacun avec son rôle précis (voir commentaires en tête
+  de fichier).
+
+**Base de données / Edge Functions**
+- `db/schema-01-baseline.sql` à `db/schema-13-push-notifications.sql` —
+  migrations SQL, une par évolution (voir leur en-tête respectif).
+- `supabase/functions/{create-checkout-session,stripe-webhook,
+  create-connect-account,send-daily-reminders,notify-new-bag}/index.ts`
+  — voir la table de correspondance des noms déployés plus haut.
+
+**PWA / SEO (fichiers statiques)**
 - `public/manifest.json`, `public/sw.js`, `public/icon-192.png`,
-  `public/icon-512.png`, `public/apple-touch-icon.png`, `public/favicon.png`
-  — PWA (voir section dédiée ci-dessous).
+  `public/icon-512.png`, `public/apple-touch-icon.png`,
+  `public/favicon.png`, `public/logo-light.svg` (logo recoloré pour fond
+  sombre, footer) — voir section PWA.
+- `public/robots.txt`, `public/sitemap.xml`, `public/og-image.png` +
+  3 pages SEO statiques par pays (`gaspillage-alimentaire-belgique.html`,
+  `-france.html`, `lebensmittelverschwendung-deutschland.html`) — voir
+  sections SEO dédiées.
+- `design-mockup.html` — maquette autonome ayant servi à valider la
+  refonte visuelle avant intégration (données fictives, gardée comme
+  référence).
 
 ## PWA (2026-12-20) — app installable, même pattern que relief.lu
 
@@ -1131,5 +1162,12 @@ disponible (pas juste publié un jour, même épuisé depuis).
   (2026-12-22) — pas commencé.
 - Remplacer la photo Pexels du hero par une vraie photo LastBite dès que
   disponible (voir "Refonte visuelle" ci-dessus).
+- **Traductions DE restantes** (gap signalé à l'utilisateur, pas encore
+  tranché) : `BagCard.jsx` et les popups de `MapView.jsx` ("Pas de
+  paniers", "disponible(s)", "Part vite", "Récupérer :"), les modales
+  `NotificationSettings.jsx`/`CustomerAuth.jsx`/`MerchantAuth.jsx`/
+  `AdminView.jsx`, et les textes de réservation/paiement ("Réserver...",
+  "Payer", "Réservation confirmée") restent en français en dur — gap
+  préexistant, partagé web + PWA, pas introduit par le chantier PWA.
 - `.env.local` contient la clé anon réelle (gitignored, jamais commité) —
   si ce projet est un jour cloné ailleurs, repartir de `.env.local.example`.
