@@ -1,68 +1,84 @@
-import { useMemo, useState } from "react";
+import { useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { merchantMarkerIcon, userLocationIcon } from "../lib/leafletIcon";
 
-// Carte simulée (pas de vraie carte interactive type Leaflet pour l'instant,
-// voir LASTBITE.md Phase 11) — mais des positions réelles, projetées à
-// partir de merchants.lat/lng sur un fond statique, pas des coordonnées
-// inventées comme dans la maquette design-mockup.html de référence.
-function projectPins(bags) {
-  const withCoords = bags.filter((b) => b.merchants?.lat != null && b.merchants?.lng != null);
-  if (!withCoords.length) return [];
+// Bruxelles — pas de centre géographique naturel pour un projet BE/FR/DE
+// (contrairement au Luxembourg pour relief.lu), mais c'est le point le plus
+// central des 3 marchés visés, un repli raisonnable tant qu'aucun
+// commerçant/position utilisateur n'est connu.
+const LASTBITE_CENTER = [50.85, 4.35];
 
-  const lats = withCoords.map((b) => b.merchants.lat);
-  const lngs = withCoords.map((b) => b.merchants.lng);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
-  const latSpan = maxLat - minLat || 1;
-  const lngSpan = maxLng - minLng || 1;
-
-  return withCoords.map((bag) => ({
-    bag,
-    // Une seule position si tous les commerçants sont au même endroit (peu
-    // de données test) — évite une division par une étendue nulle.
-    x: 10 + ((bag.merchants.lng - minLng) / lngSpan) * 80,
-    y: 10 + ((maxLat - bag.merchants.lat) / latSpan) * 80,
-  }));
+// Leaflet ne détecte pas tout seul qu'un conteneur masqué (display:none /
+// hauteur 0, ex. le toggle Liste/Carte) reprend une taille normale — sans ce
+// recalcul explicite, la carte réapparaît coupée/mal centrée tant qu'on
+// n'interagit pas avec elle (même pattern que relief.lu).
+function InvalidateOnShow({ trigger }) {
+  const map = useMap();
+  useEffect(() => {
+    const id = setTimeout(() => map.invalidateSize(), 50);
+    return () => clearTimeout(id);
+  }, [trigger]);
+  return null;
 }
 
-export default function MapView({ bags, onReserve }) {
-  const pins = useMemo(() => projectPins(bags), [bags]);
-  const [openId, setOpenId] = useState(null);
+// react-leaflet n'applique "center"/"zoom" qu'au montage initial de
+// MapContainer, pas de façon réactive — sans ce composant, cliquer sur
+// "Utiliser l'emplacement actuel" changerait bien userPos mais la carte déjà
+// montée resterait sur son centre d'origine.
+function RecenterOnChange({ lat, lng }) {
+  const map = useMap();
+  useEffect(() => {
+    if (lat != null && lng != null) map.setView([lat, lng], map.getZoom());
+  }, [lat, lng]);
+  return null;
+}
 
-  if (!pins.length) {
+export default function MapView({ bags, userPos, invalidateKey, onReserve }) {
+  const merchants = {};
+  for (const bag of bags) {
+    const m = bag.merchants;
+    if (!m || m.lat == null || m.lng == null) continue;
+    const id = bag.merchant_id;
+    if (!merchants[id]) merchants[id] = { ...m, merchantId: id, bags: [] };
+    merchants[id].bags.push(bag);
+  }
+  const merchantList = Object.values(merchants);
+
+  if (!merchantList.length) {
     return <p className="empty">Aucune position disponible pour afficher la carte.</p>;
   }
 
+  const center = userPos ? [userPos.lat, userPos.lng] : [merchantList[0].lat, merchantList[0].lng] || LASTBITE_CENTER;
+
   return (
-    <div className="map-view" onClick={() => setOpenId(null)}>
-      <div className="streets" />
-      {pins.map(({ bag, x, y }) => (
-        <div key={bag.id} style={{ position: "absolute", left: `${x}%`, top: `${y}%` }}>
-          <div
-            className={`pin ${bag.soldOut ? "sold-out" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpenId(openId === bag.id ? null : bag.id);
-            }}
-          >
-            <span>🥡</span>
-          </div>
-          <div className={`map-popup ${openId === bag.id ? "open" : ""}`}>
-            <b>{bag.merchants?.business_name}</b>
-            {bag.soldOut ? (
-              "Pas de paniers"
-            ) : (
-              <>
-                {(bag.price_cents / 100).toFixed(2)} € ·{" "}
-                <button type="button" className="btn small" style={{ marginTop: 6 }} onClick={() => onReserve(bag)}>
-                  Réserver
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      ))}
+    <div className="map-container">
+      <MapContainer center={center} zoom={12} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
+        {invalidateKey !== undefined && <InvalidateOnShow trigger={invalidateKey} />}
+        {userPos && <RecenterOnChange lat={userPos.lat} lng={userPos.lng} />}
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {userPos && <Marker position={[userPos.lat, userPos.lng]} icon={userLocationIcon()} />}
+        {merchantList.map((m) => (
+          <Marker key={m.merchantId} position={[m.lat, m.lng]} icon={merchantMarkerIcon(m.logo_url, m.business_name)}>
+            <Popup>
+              <b>{m.business_name}</b>
+              <br />
+              {m.bags.length} panier{m.bags.length > 1 ? "s" : ""} disponible{m.bags.length > 1 ? "s" : ""}
+              <br />
+              <button
+                type="button"
+                className="btn small"
+                style={{ marginTop: 6 }}
+                onClick={() => onReserve(m.bags[0])}
+              >
+                Réserver
+              </button>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
     </div>
   );
 }

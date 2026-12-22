@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geolocation";
@@ -11,7 +11,11 @@ import { checkIsAdmin } from "./lib/admin";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
 import BagCard from "./components/BagCard.jsx";
-import MapView from "./components/MapView.jsx";
+// Chargé à la demande (onglet Carte seulement) : importe Leaflet (CSS + JS +
+// icônes), un poids mort si bundlé dans le chunk principal chargé dès
+// l'écran d'accueil (qui n'affiche jamais de carte) — même leçon déjà
+// apprise côté relief.lu (audit Lighthouse).
+const MapView = lazy(() => import("./components/MapView.jsx"));
 import CookieConsent from "./components/CookieConsent.jsx";
 import CustomerAuth from "./components/CustomerAuth.jsx";
 import NotificationSettings from "./components/NotificationSettings.jsx";
@@ -448,7 +452,11 @@ export default function App() {
           </div>
         )}
 
-        {sortedBags.length > 0 && catalogView === "map" && <MapView bags={sortedBags} onReserve={openReserve} />}
+        {sortedBags.length > 0 && catalogView === "map" && (
+          <Suspense fallback={null}>
+            <MapView bags={sortedBags} onReserve={openReserve} userPos={userPos} invalidateKey={catalogView} />
+          </Suspense>
+        )}
 
         {sortedBags.length === 0 && <p className="empty">{t("app.empty")}</p>}
 

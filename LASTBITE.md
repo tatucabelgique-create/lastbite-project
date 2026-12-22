@@ -748,6 +748,54 @@ haut de page).
   validation visuelle au préalable (aperçu partagé via Artifact Claude.ai
   à chaque itération, 3 cycles de feedback avant validation finale).
 
+## Vraie carte Leaflet/OpenStreetMap (2026-12-22)
+
+Retour utilisateur : "la carte n'affiche pas les villes ?" — la carte de
+l'onglet "Carte" était une fausse carte (positions calculées par
+normalisation de `merchants.lat/lng` dans une boîte englobante, projetées
+sur un fond statique avec juste des lignes simulant des rues, voir le
+commentaire d'origine dans `MapView.jsx`) : aucune vraie géographie,
+aucun nom de ville. Remplacée par une vraie carte interactive, même
+pattern que relief.lu (recherché dans son code source réel avant de
+coder) :
+
+- **`src/lib/leafletIcon.js`** (porté de relief.lu) : config des icônes
+  marker par défaut de Leaflet (chemins d'image réimportés, Vite ne les
+  résout pas tout seul), `merchantMarkerIcon(logoUrl, businessName)`
+  (rond avec photo du commerçant), `userLocationIcon()` (point bleu
+  façon Google Maps pour la position de l'utilisateur).
+- **`src/components/MapView.jsx`** réécrit avec `react-leaflet`
+  (`MapContainer`/`TileLayer`/`Marker`/`Popup`, tuiles OpenStreetMap),
+  regroupe les sachets par commerçant (1 marqueur par commerçant, pas par
+  sachet), popup avec nom + nombre de paniers + bouton Réserver.
+  `InvalidateOnShow`/`RecenterOnChange` portés tels quels (nécessaires
+  car react-leaflet n'applique "center"/"zoom" qu'au montage initial, et
+  Leaflet ne détecte pas qu'un conteneur caché par le toggle Liste/Carte
+  reprend une taille normale).
+- **Centre par défaut** : Bruxelles (`[50.85, 4.35]`) plutôt que le
+  centre du Luxembourg de relief.lu — pas de centre géographique naturel
+  pour un projet BE/FR/DE, Bruxelles est le point le plus central des 3
+  marchés visés.
+- **Dépendances ajoutées** : `leaflet@1.9.4` + `react-leaflet@4.2.1`
+  (mêmes versions que relief.lu, déjà éprouvées en prod).
+- **Chargement différé (`lazy`/`Suspense`)** : même leçon déjà apprise
+  côté relief.lu (audit Lighthouse) — appliquée dès le départ ici plutôt
+  qu'après coup. `MapView` (qui importe Leaflet — CSS + JS + icônes, gros
+  poids) n'est chargé qu'à l'ouverture de l'onglet Carte, jamais au
+  chargement initial de la page.
+- **Pins identifient le commerçant même sans logo** (2e retour
+  utilisateur, capture d'écran de relief.lu à l'appui montrant ses vrais
+  logos commerçants sur la carte) : repli sur l'initiale du nom du
+  commerce (`merchant-marker-fallback`, fond navy-2/texte crème) au lieu
+  d'un emoji 🥡 générique partagé par tous les commerçants sans photo —
+  cas de tous les commerçants test actuellement. Nom échappé (`escapeHtml`)
+  avant insertion dans le HTML du marqueur (vient de `business_name`,
+  saisi par le commerçant).
+- Vérifié en navigateur : tuiles OpenStreetMap réelles (rues, quartiers,
+  noms de ville) chargées correctement, popup fonctionnel, taille du
+  bundle principal inchangée (MapView forme son propre chunk séparé,
+  ~162 Ko, chargé à la demande).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
