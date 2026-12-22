@@ -75,6 +75,8 @@ création de chaque fonction, pas après coup :
 | `create-checkout-session` | `smooth-function` | Crée la session Stripe Checkout |
 | `stripe-webhook` | `clever-api` | Marque payé / libère le stock si session expirée |
 | `create-connect-account` | `bright-service` | Onboarding Stripe Connect du commerçant |
+| `send-daily-reminders` | *(à compléter après déploiement)* | Cron quotidien, rappel push |
+| `notify-new-bag` | *(à compléter après déploiement)* | Appelée après publication d'un panier, notifie les favoris |
 
 `clever-api` a "Enforce JWT Verification" **décoché** (Stripe appelle avec sa
 propre signature, pas un JWT Supabase) — sécurisé par la vérification de
@@ -150,13 +152,101 @@ Configuration → Redirect URLs), donc le lien magique retombait sur le Site
 URL par défaut (`https://lastbite.eu`, la landing statique) au lieu de
 revenir sur l'app locale en cours de test. Ajouté : `http://localhost:5174/**`.
 
-**Encore reporté** : notifications push + rappels quotidiens (première
-vraie utilisation du pattern secret maison `x-cron-secret`/`CRON_SECRET`
-pour un job cron, à appliquer dès le départ plutôt qu'un JWT — voir
-RELIEF.md), paniers récurrents, paiement en espèces, app native Capacitor,
-traqueurs analytics réels (GA/Clarity/Pixel — comptes pas créés), gestion
-`account.updated` côté webhook (nécessiterait un 2e endpoint Stripe, scope
-"Connected accounts").
+**Encore reporté** : paniers récurrents, paiement en espèces, app native
+Capacitor, traqueurs analytics réels (GA/Clarity/Pixel — comptes pas
+créés), gestion `account.updated` côté webhook (nécessiterait un 2e
+endpoint Stripe, scope "Connected accounts").
+
+### Notifications push + rappels quotidiens — code fait, déploiement Supabase en attente (2026-12-22)
+
+Porté depuis relief.lu (même pattern exact, recherché dans le code source
+réel avant d'écrire quoi que ce soit — pas deviné). Périmètre choisi par
+l'utilisateur : rappel quotidien configurable **+** alerte "nouveau panier
+chez un favori" (contrairement à relief, **pas** d'abonnement par ville —
+LastBite n'a pas de liste fermée de villes, et pas de `feature_flags` de
+coupe-circuit global, pas nécessaire à ce stade du projet).
+
+- **`db/schema-13-push-notifications.sql`** : table `push_subscriptions`
+  (liée à `auth.users`, un `endpoint` unique par navigateur) + table
+  `daily_reminders` (`user_id` → tableau de jours ISO 1=lundi...7=dimanche).
+  RLS identique au pattern relief.lu (l'utilisateur ne gère que ses
+  propres lignes).
+- **`src/lib/push.js`** : `isPushSupported()`, `subscribeToPush(userId)`
+  (demande la permission navigateur, s'abonne via `pushManager.subscribe`
+  avec la clé VAPID publique, enregistre l'abonnement en base),
+  `unsubscribeFromPush()`.
+- **`src/lib/dailyReminders.js`** : lecture/écriture des jours choisis.
+  Jours ISO, même convention que l'Edge Function (`Date.getUTCDay()` n'a
+  pas la même base que les jours ISO, converti à chaque bout).
+- **`src/components/NotificationSettings.jsx`** : un seul écran (pas 2
+  comme relief.lu — LastBite n'a pas encore de page "mon compte" où les
+  répartir) : bouton activer/désactiver le push + sélecteur de jours,
+  ouvert via un nouveau bouton 🔔 dans la nav (visible seulement si
+  connecté).
+- **`src/lib/notify.js`** : `notifyNewBag(bag)`, appelée juste après
+  `createBag()` dans `MerchantDashboard.jsx` (devenu `createBag` renvoie
+  maintenant la ligne insérée via `.select().single()`, nécessaire pour
+  transmettre le sachet à notifier). Appel `fetch()` direct vers l'Edge
+  Function avec le JWT du commerçant connecté — **pas** `x-cron-secret`
+  ici, donc "Enforce JWT Verification" doit rester **coché** sur
+  `notify-new-bag`, contrairement à `send-daily-reminders`. Best-effort :
+  une notification ratée ne doit jamais faire échouer la publication.
+- **`public/sw.js`** : handlers `push` (affiche la notification, icône
+  `icon-192.png`) et `notificationclick` (focus un onglet existant ou en
+  ouvre un nouveau) ajoutés — absents du sw.js initial de la PWA (voir
+  section PWA plus haut, qui les avait volontairement omis tant que cette
+  fonctionnalité n'existait pas).
+- **`supabase/functions/send-daily-reminders/index.ts`** : cron quotidien,
+  authentifié par `x-cron-secret`/`CRON_SECRET` (jamais un JWT — même
+  leçon que le reste du projet, voir RELIEF.md), envoie le rappel à tous
+  les `user_id` dont `daily_reminders.days` contient le jour ISO du jour,
+  nettoie les abonnements morts (404/410) à la volée.
+- **`supabase/functions/notify-new-bag/index.ts`** : notifie les clients
+  ayant mis le commerçant en favori, appelée directement par le client
+  (pas un vrai Database Webhook Supabase, juste un `fetch()` qui imite sa
+  forme `{type:"INSERT", record:...}` — même choix que relief.lu).
+- Les deux fonctions utilisent `jsr:@negrel/webpush@0` (Deno), **pas** le
+  paquet npm `web-push` — relief.lu l'a abandonné après qu'il plantait
+  sous Deno à l'envoi (voir historique git de ce fichier côté relief si
+  besoin de contexte).
+
+**Clés VAPID** : générées spécifiquement pour LastBite via
+`npx web-push generate-vapid-keys` (jamais réutiliser celles de relief.lu
+— un abonnement est lié au couple clé/navigateur, les mélanger
+invaliderait tout). Clé publique déjà en place dans `.env.local` et
+`.github/workflows/deploy.yml` (`VITE_VAPID_PUBLIC_KEY`, safe à exposer).
+**La clé privée et le secret cron n'ont jamais été commités** — transmis
+une seule fois en conversation pour que l'utilisateur les colle lui-même
+dans Supabase (Edge Functions → Secrets), jamais stockés en clair dans un
+fichier du repo.
+
+**Reste à faire par l'utilisateur (Supabase, comme toujours)** :
+1. Exécuter `db/schema-13-push-notifications.sql`.
+2. Ajouter les secrets Edge Function : `VAPID_PUBLIC_KEY` (même valeur que
+   `VITE_VAPID_PUBLIC_KEY`), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+   (`mailto:contact@lastbite.eu`), `CRON_SECRET`.
+3. Déployer `send-daily-reminders` (Enforce JWT Verification **décoché**)
+   et `notify-new-bag` (Enforce JWT Verification **coché**) — noter le nom
+   réellement attribué par Supabase dans le tableau plus haut, et mettre à
+   jour `NOTIFY_FUNCTION_NAME` dans `src/lib/notify.js` s'il diffère de
+   `notify-new-bag`.
+4. Planifier le cron (SQL Editor) :
+   ```sql
+   select cron.schedule(
+     'send-daily-reminders',
+     '0 16 * * *',
+     $$
+     select net.http_post(
+       url := 'https://zrafzmrqpxkmgakfwxjy.supabase.co/functions/v1/<NOM_DEPLOYE>',
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
+       body := '{}'::jsonb
+     );
+     $$
+   );
+   ```
+   (`0 16 * * *` = 18h heure Luxembourg/Belgique en été, 17h en hiver —
+   même limite documentée côté relief.lu, le décalage saisonnier n'est pas
+   géré nativement par pg_cron en UTC.)
 
 ### RPC admin — fait (vérification commerçant + 2FA, comme relief.lu)
 

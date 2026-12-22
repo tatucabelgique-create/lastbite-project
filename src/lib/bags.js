@@ -24,22 +24,29 @@ export async function createBag(
   merchantId,
   { title, description, category, priceCents, originalPriceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }
 ) {
-  const { error } = await supabase.from("bags").insert({
-    merchant_id: merchantId,
-    title,
-    description,
-    category,
-    price_cents: priceCents,
-    // Optionnel — affiché barré sur la carte publique si renseigné
-    // (voir BagCard.jsx), sinon seul le prix réduit s'affiche.
-    original_price_cents: originalPriceCents || null,
-    quantity_total: quantityTotal,
-    quantity_left: quantityTotal,
-    pickup_start: pickupStart,
-    pickup_end: pickupEnd,
-    image_url: imageUrl || null,
-  });
+  // .select().single() : le sachet inséré est renvoyé pour être transmis tel
+  // quel à notifyNewBag() (voir MerchantDashboard.jsx) sans requête en plus.
+  const { data, error } = await supabase
+    .from("bags")
+    .insert({
+      merchant_id: merchantId,
+      title,
+      description,
+      category,
+      price_cents: priceCents,
+      // Optionnel — affiché barré sur la carte publique si renseigné
+      // (voir BagCard.jsx), sinon seul le prix réduit s'affiche.
+      original_price_cents: originalPriceCents || null,
+      quantity_total: quantityTotal,
+      quantity_left: quantityTotal,
+      pickup_start: pickupStart,
+      pickup_end: pickupEnd,
+      image_url: imageUrl || null,
+    })
+    .select()
+    .single();
   if (error) throw error;
+  return data;
 }
 
 export async function cancelBag(bagId) {

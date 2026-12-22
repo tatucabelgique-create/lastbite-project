@@ -14,6 +14,7 @@ import BagCard from "./components/BagCard.jsx";
 import MapView from "./components/MapView.jsx";
 import CookieConsent from "./components/CookieConsent.jsx";
 import CustomerAuth from "./components/CustomerAuth.jsx";
+import NotificationSettings from "./components/NotificationSettings.jsx";
 import ReviewForm from "./components/ReviewForm.jsx";
 import AdminView from "./components/AdminView.jsx";
 
@@ -53,6 +54,7 @@ export default function App() {
   // aucune ligne de profil propre contrairement aux commerçants.
   const [user, setUser] = useState(undefined); // undefined = pas encore vérifié, null = anonyme
   const [showCustomerAuth, setShowCustomerAuth] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [ratings, setRatings] = useState({});
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const { favoriteIds, toggleFavorite } = useFavorites(user);
@@ -301,6 +303,16 @@ export default function App() {
                 Admin
               </button>
             )}
+            {user && (
+              <button
+                type="button"
+                className="nav-link nav-auth"
+                title="Notifications"
+                onClick={() => setShowNotificationSettings(true)}
+              >
+                🔔
+              </button>
+            )}
             {user ? (
               <button type="button" className="nav-link nav-auth" onClick={logout}>
                 Se déconnecter
@@ -525,6 +537,9 @@ export default function App() {
       <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
       <CookieConsent />
       {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
+      {showNotificationSettings && user && (
+        <NotificationSettings user={user} onClose={() => setShowNotificationSettings(false)} />
+      )}
     </div>
   );
 }

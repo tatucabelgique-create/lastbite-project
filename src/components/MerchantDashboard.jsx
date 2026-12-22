@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "../lib/bags";
+import { notifyNewBag } from "../lib/notify";
 
 const CATEGORIES = ["boulangerie", "epicerie", "restaurant", "autre"];
 
@@ -54,7 +55,7 @@ export default function MerchantDashboard({ merchant }) {
 
       const originalPriceCents = Math.round(parseFloat(originalPrice.replace(",", ".")) * 100);
 
-      await createBag(merchant.id, {
+      const newBag = await createBag(merchant.id, {
         title,
         description,
         category,
@@ -65,6 +66,8 @@ export default function MerchantDashboard({ merchant }) {
         pickupEnd: new Date(pickupEnd).toISOString(),
         imageUrl,
       });
+
+      notifyNewBag(newBag);
 
       setTitle("");
       setDescription("");

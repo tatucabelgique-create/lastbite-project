@@ -72,3 +72,35 @@ self.addEventListener("fetch", (event) => {
   // cache en priorité, le nom de fichier change si le contenu change.
   event.respondWith(caches.match(req).then((cached) => cached || fetch(req)));
 });
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "LastBite", body: "Nouveau panier disponible !" };
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch {
+      payload.body = event.data.text();
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      data: { url: payload.url || "./" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || "./";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((clients) => {
+      for (const client of clients) {
+        if (client.url.includes(url) && "focus" in client) return client.focus();
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});
