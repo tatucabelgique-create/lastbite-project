@@ -157,7 +157,7 @@ export default function App() {
     supabase
       .from("bags")
       .select(
-        "id, merchant_id, title, description, category, price_cents, original_price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, address, postal_code, city, country, lat, lng, logo_url, banner_url)"
+        "id, merchant_id, title, description, category, subcategory, price_cents, original_price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, address, postal_code, city, country, lat, lng, logo_url, banner_url)"
       )
       .in("status", ["active", "sold_out"])
       .then(({ data }) => setBags(data || []));

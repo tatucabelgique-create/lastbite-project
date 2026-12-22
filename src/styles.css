@@ -56,7 +56,14 @@ p { margin: 0 0 8px; line-height: 1.5; }
 
 .nav {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 28px; gap: 20px; flex-wrap: wrap;
+  /* padding-top inclut env(safe-area-inset-top, 0px) : le viewport déclare
+     viewport-fit=cover (index.html/app.html), donc en PWA installée sur un
+     appareil à encoche/barre de statut, cette nav passe SOUS la barre de
+     statut sans ce padding — le bouton "← Retour" du tableau de bord
+     commerçant devenait alors intouchable ("impossible de revenir à
+     l'écran d'accueil", retour utilisateur). Valeur 0px en navigateur
+     classique (pas d'encoche concernée), donc sans effet sur le site web. */
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 28px 14px; gap: 20px; flex-wrap: wrap;
 }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 18px; flex: 1; }
 .nav-right { justify-content: flex-end; }
@@ -322,7 +329,10 @@ p { margin: 0 0 8px; line-height: 1.5; }
    .header-block/.hero/.nav existants. ---------- */
 .pwa-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
 
-.pwa-topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+/* padding-top avec env(safe-area-inset-top) — même raison que .nav
+   ci-dessus : sans ça, le sélecteur de lieu/la recherche passent sous la
+   barre de statut en PWA installée sur un appareil à encoche. */
+.pwa-topbar { background: #fff; border-bottom: 1px solid var(--line); padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px; position: sticky; top: 0; z-index: 20; }
 .location-selector { display: flex; align-items: center; gap: 10px; background: none; border: none; width: 100%; text-align: left; padding: 0; }
 .location-selector-icon { font-size: 18px; }
 .location-selector-text { display: flex; flex-direction: column; flex: 1; }

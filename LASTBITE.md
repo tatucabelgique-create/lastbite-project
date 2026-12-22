@@ -1209,6 +1209,31 @@ via le tableau de bord), la modale affichera "Aucun sachet disponible
 pour l'instant." jusqu'à la première publication avec sous-catégorie —
 comportement attendu, pas un bug.
 
+## 2 bugs signalés après la publication d'un vrai panier (2026-12-22)
+
+1. **"impossible de revenir à l'ecran d'accueil lorsque je publie sur la
+   PWA"** — le header "← Retour" de l'espace commerçant/admin (`.nav`,
+   rendu à `view === "merchant" || "admin"`, **avant** la branche
+   `isStandalone`, donc partagé web+PWA) n'avait aucun padding adapté à
+   la zone sûre du haut. `index.html`/`app.html` déclarent
+   `viewport-fit=cover`, donc en PWA installée sur un appareil à
+   encoche/barre de statut, le contenu passe dessous par défaut — sans
+   `env(safe-area-inset-top)`, le bouton "← Retour" se retrouvait sous la
+   barre de statut, intouchable. Corrigé sur `.nav` (padding-top calculé)
+   et, par cohérence (même défaut latent, pas encore signalé), sur
+   `.pwa-topbar` — valeur 0px en navigateur classique, donc aucun effet
+   sur le site web.
+2. **"la sous categorie n'a pas fonctionné pour le panier publié"** —
+   vérifié en base (requête anon key) : le panier publié avait bien
+   `subcategory: "pain"` enregistré, l'écriture fonctionnait. Le bug
+   était en lecture : `loadBags()` (`App.jsx`) sélectionne une liste de
+   colonnes explicite plutôt que `select("*")`, et cette liste
+   n'incluait pas `subcategory` — la valeur n'était donc jamais
+   rapatriée côté client, et `availableSubcategoryGroups` ne pouvait
+   jamais la trouver. Ajouté `subcategory` à la liste de colonnes.
+   Revérifié avec le vrai panier existant ("Pain") : apparaît
+   correctement dans la modale Catégorie de Parcourir.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
