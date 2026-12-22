@@ -983,6 +983,25 @@ confirmée`, etc.), identiques dans les 2 interfaces. Pas traité ici —
 périmètre du jour limité à ce qui a été construit pour la PWA
 (nav/catégories/carrousels/Parcourir/Favoris/Profil/Aide).
 
+## Bouton Carte/Liste difficilement accessible (2026-12-22)
+
+Retour utilisateur : "le bouton flottant carte/liste dans parcourir ne se
+comporte pas bien difficilement accessible". Cause réelle : `.map-list-
+toggle` était en `position: absolute` ancré à `.browse-body`/la carte
+elle-même, dont la hauteur (`calc(100vh - 330px)`) est peu fiable sur
+mobile (barre d'adresse du navigateur qui se rétracte/réapparaît au
+scroll, filtres qui passent sur 2 lignes selon la largeur d'écran) — le
+bouton pouvait donc se retrouver sous le pli de l'écran, et pour
+l'atteindre il aurait fallu faire défiler une zone où le geste tactile
+est capté par Leaflet (déplacement de la carte) plutôt que par la page.
+
+Corrigé en `position: fixed` (ancré à l'écran, pas à la carte) :
+`bottom: calc(78px + env(safe-area-inset-bottom))` pour rester
+constamment juste au-dessus de la nav basse, quel que soit le contenu
+au-dessus ou la hauteur réelle du viewport mobile. Vérifié : reste
+visible et cliquable en vue carte et en vue liste, y compris après avoir
+fait défiler la liste.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

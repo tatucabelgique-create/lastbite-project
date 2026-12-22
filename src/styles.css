@@ -397,8 +397,16 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .restock-banner-text p { font-size: 13px; color: var(--ink-dim); margin: 0; max-width: 40ch; }
 .restock-banner-arrow { font-size: 22px; color: var(--honey-dim); flex-shrink: 0; }
 
+/* position: fixed (pas absolute dans .browse-body) — ancré à l'écran plutôt
+   qu'à la carte, dont la hauteur ("calc(100vh - 330px)") est peu fiable sur
+   mobile (barre d'adresse qui se rétracte, filtres qui passent sur 2 lignes
+   selon l'appareil). En absolute, le bouton pouvait sortir de l'écran ou
+   nécessiter un défilement capté par le geste de la carte Leaflet plutôt que
+   par la page — retour utilisateur "difficilement accessible". En fixed,
+   toujours au même endroit, juste au-dessus de la nav basse, quel que soit
+   le contenu au-dessus. */
 .map-list-toggle {
-  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 15;
+  position: fixed; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 31;
   background: var(--navy); color: var(--paper); border: none; font-weight: 700; font-size: 14px;
   padding: 12px 22px; border-radius: 100px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
   display: flex; align-items: center; gap: 8px;
