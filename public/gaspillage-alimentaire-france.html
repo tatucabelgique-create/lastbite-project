@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LastBite — Combien de nourriture gaspille-t-on en France ?</title>
+<meta name="description" content="Les chiffres officiels de l'ADEME et du SDES sur le gaspillage alimentaire en France — et ce que LastBite permet de faire concrètement, dès aujourd'hui, pour y participer moins.">
+<meta name="theme-color" content="#16232C">
+<link rel="canonical" href="https://lastbite.eu/gaspillage-alimentaire-france.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LastBite">
+<meta property="og:title" content="LastBite — Combien de nourriture gaspille-t-on en France ?">
+<meta property="og:description" content="Les chiffres officiels sur le gaspillage alimentaire en France — et ce que LastBite permet de faire concrètement.">
+<meta property="og:url" content="https://lastbite.eu/gaspillage-alimentaire-france.html">
+<meta property="og:image" content="https://lastbite.eu/og-image.png">
+<meta property="og:locale" content="fr_FR">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Mêmes tokens et mêmes classes que src/styles.css (app réelle) — voir
+     gaspillage-alimentaire-belgique.html pour le contexte de ce choix. */
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --navy:#16232C; --navy-2:#1e313d;
+    --paper:#EFE6D3; --paper-dim:#B7AB8C;
+    --honey:#E8A33D; --honey-dim:#b87f2e;
+    --ink:#16232C; --ink-dim:#6b7680;
+    --line: rgba(22,35,44,0.12);
+  }
+  body{
+    background:#fff; color:var(--ink);
+    font-family:"Work Sans", sans-serif; -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+  }
+  a{color:inherit;}
+  .wrap{max-width:720px; margin:0 auto; padding:0 24px;}
+
+  .header-block{
+    background: linear-gradient(to bottom, var(--paper) 0, var(--navy) 90px, var(--navy) 100%);
+    padding:28px 0 56px;
+  }
+  .brand{font-family:"Work Sans",sans-serif; font-weight:800; font-size:20px; margin-bottom:26px;}
+  .brand .last{color:var(--paper);}
+  .brand .bite{color:var(--honey);}
+  .eyebrow{color:var(--honey); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:14px;}
+  h1{
+    color:var(--paper); font-weight:800; text-transform:uppercase;
+    font-size:clamp(26px,5vw,40px); line-height:1.15; letter-spacing:-0.01em;
+    margin:0 0 20px; overflow-wrap:break-word;
+  }
+  h1 .accent{color:var(--honey);}
+  .lede{color:var(--paper-dim); font-size:17px; max-width:600px;}
+
+  .content{padding:48px 0 100px;}
+  h2{font-size:21px; font-weight:700; color:var(--ink); margin:36px 0 14px;}
+  p{color:var(--ink-dim); font-size:16px; margin-bottom:18px; max-width:600px;}
+  ul{color:var(--ink-dim); font-size:16px; margin:0 0 18px 20px;}
+  li{margin-bottom:8px;}
+  .stat-grid{display:flex; flex-wrap:wrap; gap:14px; margin:24px 0 8px;}
+  .stat-card{background:rgba(22,35,44,0.04); border:1px solid var(--line); border-radius:14px; padding:18px; flex:1 1 220px;}
+  .stat-card b{display:block; font-family:"Work Sans",sans-serif; font-weight:800; font-size:30px; color:var(--honey-dim); margin-bottom:6px;}
+  .stat-card span{font-size:13px; color:var(--ink-dim);}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    background:var(--honey); color:var(--navy); border:none; font-weight:700;
+    font-size:15px; padding:13px 26px; border-radius:100px; text-decoration:none; margin-top:14px;
+  }
+  .sources{font-size:13px; color:var(--ink-dim); margin-top:50px; max-width:600px;}
+  .sources a{color:var(--ink-dim);}
+  .sources li{margin-bottom:6px;}
+  .back{display:block; margin-top:18px; color:var(--ink-dim); text-decoration:none; font-size:14px; font-weight:600;}
+  .back:hover{color:var(--honey-dim);}
+</style>
+</head>
+<body>
+  <div class="header-block">
+    <div class="wrap">
+      <div class="brand"><span class="last">Last</span><span class="bite">Bite</span></div>
+      <p class="eyebrow">Rejoins le mouvement anti-gaspi</p>
+      <h1>Le gaspillage alimentaire en France, <span class="accent">en chiffres</span>.</h1>
+      <p class="lede">Chaque année, des millions de tonnes de nourriture encore consommable finissent à la poubelle en France. Voici ce que disent les études officielles du ministère de la Transition écologique.</p>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="wrap">
+      <div class="stat-grid">
+        <div class="stat-card"><b>56 kg</b><span>de nourriture gaspillée par habitant et par an</span></div>
+        <div class="stat-card"><b>3,9 Mt</b><span>de gaspillage alimentaire au total en 2024</span></div>
+        <div class="stat-card"><b>19 kg</b><span>par habitant jetés à domicile, le premier poste</span></div>
+        <div class="stat-card"><b>34 %</b><span>du gaspillage vient de la consommation à domicile</span></div>
+      </div>
+
+      <h2>Ce que montrent les données du SDES (2024)</h2>
+      <p>Selon le service statistique du ministère chargé de l'Environnement (SDES), la France a produit 10 millions de tonnes de déchets alimentaires en 2024, dont 3,9 millions de tonnes correspondent à du gaspillage (des aliments encore comestibles au moment d'être jetés).</p>
+      <ul>
+        <li>15 kg par habitant gaspillés au stade de la production</li>
+        <li>10 kg lors de la transformation et de la fabrication</li>
+        <li>4 kg dans la distribution et les commerces</li>
+        <li>8 kg en restauration hors domicile</li>
+        <li><strong>19 kg à domicile — le plus gros poste, 34 % du total</strong></li>
+      </ul>
+
+      <h2>Ce que LastBite change concrètement</h2>
+      <p>LastBite connecte directement les commerces français (boulangeries, épiceries, restaurants) ayant des invendus du jour à des clients qui souhaitent les acheter à prix réduit, avant qu'ils ne soient jetés.</p>
+      <p><strong>Un geste simple, répété chaque jour, peut faire une vraie différence.</strong></p>
+
+      <a class="btn" href="/">Découvrir les paniers disponibles →</a>
+
+      <a class="back" href="/">← Retour à l'accueil LastBite</a>
+      <a class="back" href="gaspillage-alimentaire-belgique.html">Voir les chiffres du gaspillage alimentaire en Belgique →</a>
+      <a class="back" href="lebensmittelverschwendung-deutschland.html">Lebensmittelverschwendung in Deutschland — die Zahlen →</a>
+
+      <div class="sources">
+        <p style="margin-bottom:8px;">Sources :</p>
+        <ul>
+          <li><a href="https://www.statistiques.developpement-durable.gouv.fr/dechets-et-gaspillage-alimentaires-en-france-en-2024-le-gaspillage-domicile-toujours-preponderant" target="_blank" rel="noopener">Déchets et gaspillage alimentaires en France en 2024 — SDES, ministère de la Transition écologique</a></li>
+          <li><a href="https://academie.ademe.fr/parcours-thematiques/agriculture-alimentation-foret-bioeconomie/alimentation-durable/le-gaspillage-alimentaire/pr227" target="_blank" rel="noopener">Le gaspillage alimentaire — ADEME</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -654,13 +654,53 @@ cours). Pour LastBite, viser le même volume de recherche
 ("anti-gaspillage alimentaire" + pays) **sans jamais nommer un
 concurrent**, dès la première page écrite.
 
+## Pages de contenu SEO par pays — faites (2026-12-22)
+
+3 pages statiques, une par pays (`public/gaspillage-alimentaire-belgique.html`,
+`public/gaspillage-alimentaire-france.html`,
+`public/lebensmittelverschwendung-deutschland.html`), façon relief.lu mais
+**sans jamais nommer un concurrent** (décision prise dans la section SEO
+ci-dessus) — chacune cite de vraies statistiques officielles sourcées,
+trouvées via recherche web, jamais inventées :
+- Belgique : Eurostat (sept. 2025, 146 kg/hab/an vs 130 kg moyenne UE) +
+  OVAM (2023, 369 €/ménage/an).
+- France : SDES/ministère de la Transition écologique (2024, 56 kg/hab/an,
+  3,9 Mt au total, détail par étape de la chaîne).
+- Allemagne : BMLEH + Umweltbundesamt (2024, 56,7 kg/hab en ménages, 109
+  kg/hab chaîne complète vs 129 kg moyenne UE).
+
+**Premier jet rejeté par l'utilisateur** ("non rendu pas coherent au
+regard de notre CSS logo et hero") : la 1ère version avait recopié tel
+quel le gabarit tout-sombre autonome de relief.lu (police système, petit
+logo carré + légende, un seul bloc navy du haut en bas) sans reprendre la
+vraie identité visuelle de LastBite. Corrigé en réutilisant les vraies
+valeurs de `src/styles.css` dans le `<style>` autonome de chaque page
+(polices/couleurs chargées en dur puisque ce sont des fichiers statiques
+hors build Vite, pas de JS) : police Work Sans (chargée via Google Fonts
+comme `index.html`), même dégradé `.header-block` (crème→navy à 90px) en
+haut de page, logo "LastBite" en 2 tons (Last en crème, Bite en honey —
+pas le `logo.svg`, qui est peint en navy et serait invisible sur fond
+navy), même `.eyebrow`, zone de contenu en blanc en dessous du dégradé
+(comme la vraie zone catalogue de l'app, pas tout en sombre comme
+relief.lu) avec cartes de statistiques et bouton pilule aux mêmes valeurs
+que `.btn`.
+
+**Bug trouvé et corrigé en testant** : le titre allemand
+("Lebensmittelverschwendung") débordait du cadre sur petit écran — un
+mot composé allemand ne se coupe jamais tout seul sans `overflow-wrap:
+break-word`, ajouté sur la règle `h1` des 3 pages par précaution (pas que
+la page allemande, en cas de mot long en français aussi).
+
+- `public/sitemap.xml` mis à jour avec les 3 nouvelles URLs.
+- Liens internes réels (`<a>`, pas des boutons) ajoutés dans le footer de
+  `App.jsx` vers les 3 pages — aide un crawler à les découvrir sans
+  dépendre uniquement du sitemap.
+- Vérifié en navigateur (build + `npm run preview`) : rendu correct sur
+  les 3 pages, plus de débordement du titre allemand, aucune régression
+  visuelle sur le reste du site.
+
 ## À faire / points ouverts
 
-- **Pages de contenu SEO longue traîne par pays** (prochaine étape SEO,
-  voir section ci-dessus) — une page statique par pays (Belgique/France/
-  Allemagne) façon relief.lu, ciblant "anti-gaspillage alimentaire" +
-  pays, sans jamais nommer un concurrent. Pas commencé — mettre à jour
-  `public/sitemap.xml` en même temps que ces pages sont ajoutées.
 - **Tester le process complet des notifications push de bout en bout**
   (activer le push dans `NotificationSettings.jsx`, cocher un jour de
   rappel, mettre un commerçant en favori puis publier un sachet dessus,

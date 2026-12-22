@@ -531,6 +531,18 @@ export default function App() {
           <button type="button" className="btn secondary small" onClick={() => setLegalModal("cookies")}>
             Cookies
           </button>
+          {/* Liens internes réels (<a>, pas des boutons) vers les pages SEO
+              statiques — aide un crawler à les découvrir sans dépendre
+              uniquement du sitemap.xml. */}
+          <a className="btn secondary small" href="/gaspillage-alimentaire-belgique.html">
+            Gaspillage alimentaire en Belgique
+          </a>
+          <a className="btn secondary small" href="/gaspillage-alimentaire-france.html">
+            Gaspillage alimentaire en France
+          </a>
+          <a className="btn secondary small" href="/lebensmittelverschwendung-deutschland.html">
+            Lebensmittelverschwendung in Deutschland
+          </a>
         </footer>
       </div>
 
