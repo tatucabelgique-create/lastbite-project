@@ -1002,6 +1002,19 @@ au-dessus ou la hauteur réelle du viewport mobile. Vérifié : reste
 visible et cliquable en vue carte et en vue liste, y compris après avoir
 fait défiler la liste.
 
+**2e retour utilisateur sur le même bouton** : "en position liste ok mais
+en position carte il glisse sous la carte" — `position:fixed` ne suffisait
+pas, encore fallait-il un `z-index` assez haut. Leaflet pose ses propres
+contrôles internes (`.leaflet-top`/`.leaflet-bottom`, boutons de zoom,
+popups) jusqu'à `z-index: 1000` (voir `leaflet.css`), bien au-dessus du
+`31` posé initialement. Corrigé : `.map-list-toggle` et `.bottom-nav`
+passés à `z-index: 1500` (au-dessus de Leaflet), et par cohérence les
+superpositions de modales (`.overlay`, `.cookie-overlay`, qui étaient à
+50/100) remontées à `2000` pour qu'une modale reste toujours au-dessus de
+la nav basse elle-même. Vérifié : bouton au-dessus de la carte (confirmé
+par `elementFromPoint`, pas juste visuellement), modale "Se connecter"
+toujours au-dessus de la nav basse en arrière-plan.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

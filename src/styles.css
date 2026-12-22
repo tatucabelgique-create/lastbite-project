@@ -247,7 +247,10 @@ p { margin: 0 0 8px; line-height: 1.5; }
 @keyframes modal-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
 .overlay {
   position: fixed; inset: 0; background: rgba(10, 16, 20, 0.6);
-  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+  /* Au-dessus de .bottom-nav/.map-list-toggle (1500, eux-mêmes au-dessus
+     des z-index internes de Leaflet) — une modale doit toujours passer
+     devant tout le reste, y compris la nav basse de la PWA. */
+  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 2000;
 }
 .overlay.open { animation: overlay-in 0.22s ease; }
 .overlay.open .modal { animation: modal-in 0.25s ease-out; }
@@ -301,7 +304,8 @@ p { margin: 0 0 8px; line-height: 1.5; }
 /* Bandeau cookies — même structure que l'ancienne landing statique. */
 .cookie-overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
-  display: flex; align-items: flex-end; justify-content: center; padding: 16px; z-index: 100;
+  /* Même raison que .overlay ci-dessus : au-dessus de .bottom-nav (1500). */
+  display: flex; align-items: flex-end; justify-content: center; padding: 16px; z-index: 2000;
 }
 .cookie-modal { background: var(--navy); border: 1px solid rgba(239, 230, 211, 0.15); border-radius: 16px; padding: 24px; max-width: 420px; width: 100%; }
 .cookie-modal p { font-size: 13px; color: var(--paper-dim); line-height: 1.5; margin: 0 0 16px; }
@@ -348,7 +352,9 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .bag-carousel-item { flex: 0 0 230px; }
 
 .bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+  /* Même raison que .map-list-toggle : au-dessus des z-index internes de
+     Leaflet (jusqu'à 1000) pour ne jamais passer sous la carte non plus. */
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 1500;
   display: flex; background: #fff; border-top: 1px solid var(--line);
   padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0px));
 }
@@ -406,7 +412,12 @@ p { margin: 0 0 8px; line-height: 1.5; }
    toujours au même endroit, juste au-dessus de la nav basse, quel que soit
    le contenu au-dessus. */
 .map-list-toggle {
-  position: fixed; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 31;
+  /* z-index très au-dessus de 1000 : les contrôles internes de Leaflet
+     (.leaflet-top/.leaflet-bottom, boutons de zoom) montent jusqu'à 1000 —
+     un 31 (juste au-dessus de la nav basse) ne suffisait pas en vue Carte,
+     le bouton passait sous la carte ("glisse sous la carte", retour
+     utilisateur). */
+  position: fixed; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1500;
   background: var(--navy); color: var(--paper); border: none; font-weight: 700; font-size: 14px;
   padding: 12px 22px; border-radius: 100px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
   display: flex; align-items: center; gap: 8px;
