@@ -369,6 +369,20 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .browse-filters .filter-pill { flex: 0 0 auto; white-space: nowrap; }
 .browse-body { position: relative; }
 .browse-body .map-container { height: calc(100vh - 330px); min-height: 320px; }
+/* ---------- FAQ accordéon (onglet Aide, PWA) — même pattern que
+   relief.lu (HelpFaqModal.jsx/.help-faq), adapté au fond clair ici (la
+   version relief.lu est sur fond navy). ---------- */
+.help-faq details { border-top: 1px solid var(--line); padding: 13px 0; }
+.help-faq details:first-child { border-top: none; }
+.help-faq summary {
+  font-weight: 700; font-size: 15px; cursor: pointer; color: var(--ink);
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.help-faq summary::-webkit-details-marker { display: none; }
+.help-faq summary::after { content: "+"; color: var(--honey-dim); font-size: 20px; flex-shrink: 0; }
+.help-faq details[open] summary::after { content: "–"; }
+.help-faq p.page-sub { margin: 10px 0 0; }
+
 .restock-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   width: 100%; text-align: left; border: none; cursor: pointer; font-family: inherit;

@@ -912,6 +912,28 @@ document.
   immédiatement en testant (page blanche + erreur console), avant toute
   mise en ligne.
 
+## FAQ accordéon dans l'onglet Aide (2026-12-22)
+
+Demande explicite : "utilise le même principe que relief plusieurs points
+et + pour déployer le texte et – pour replier". Porté de
+`relief-project/src/components/HelpFaqModal.jsx` : `<details>`/`<summary>`
+natifs (le navigateur gère l'ouverture/fermeture tout seul, pas de JS de
+toggle à écrire), `summary::after` avec `content:"+"` recoloré en
+`content:"–"` via le sélecteur `details[open]`. CSS adapté au fond clair
+de l'onglet Aide (la version relief.lu est sur fond navy dans une
+modale) — même structure, couleurs de marque LastBite.
+
+**Contenu volontairement différent de relief.lu, pas copié tel quel** :
+sur les 5 questions de `HelpFaqModal.jsx`, celle sur l'annulation de
+réservation ("Puis-je modifier ou annuler ma réservation ?") a été
+laissée de côté — LastBite n'a aucune fonctionnalité d'annulation
+commandée par le client (`lib/reservations.js` n'a que `reserveBag`/
+`getReservation`/`releaseReservation`, ce dernier appelé uniquement en
+interne au retour d'un paiement annulé côté Stripe, jamais par un bouton
+utilisateur). Remplacée par une question sur les notifications
+(`Comment être prévenu(e) du retour d'un commerçant favori ?`), qui
+documente le vrai bandeau "Épuisé ?" ajouté juste avant.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

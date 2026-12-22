@@ -675,6 +675,53 @@ export default function App() {
                 </p>
               </div>
               <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>Questions fréquentes</h2>
+                {/* Même pattern que relief.lu (HelpFaqModal.jsx) : <details>/
+                    <summary> natifs, "+" visible / "–" une fois déplié (voir
+                    .help-faq en CSS) — pas de JS de toggle à écrire, le
+                    navigateur gère l'ouverture/fermeture tout seul. Contenu
+                    adapté à ce que LastBite sait vraiment faire : pas de
+                    question "annuler ma réservation" comme chez relief,
+                    cette fonctionnalité n'existe pas côté LastBite. */}
+                <div className="help-faq">
+                  <details>
+                    <summary>Comment fonctionne LastBite ?</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                      Parcours les paniers disponibles près de chez toi, réserve et règle ta commande en quelques
+                      clics, puis récupère ton panier en boutique sur le créneau indiqué.
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Quels sont les moyens de paiement acceptés ?</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                      Le règlement s'effectue directement en ligne de manière sécurisée au moment de la réservation.
+                      Aucun paiement à prévoir sur place lors du retrait.
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Comment récupérer ma commande en boutique ?</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                      Présente-toi en boutique durant le créneau indiqué avec ton code de retrait. Le commerçant le
+                      valide et te remet ton panier.
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Je suis commerçant, comment devenir partenaire ?</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                      Clique sur "Inscrivez votre commerce" dans l'onglet Profil : l'inscription ne prend que
+                      quelques minutes.
+                    </p>
+                  </details>
+                  <details>
+                    <summary>Comment être prévenu(e) du retour d'un commerçant favori ?</summary>
+                    <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                      Mets-le en favori (♥ sur une carte), puis active les notifications depuis l'onglet Favoris ou
+                      Profil — tu seras averti dès qu'il publie un nouveau panier.
+                    </p>
+                  </details>
+                </div>
+              </div>
+              <div className="panel">
                 <h2 style={{ marginBottom: 10 }}>Nous contacter</h2>
                 <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
                   <a href="mailto:contact@lastbite.eu">contact@lastbite.eu</a>
