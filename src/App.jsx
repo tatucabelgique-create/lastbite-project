@@ -680,43 +680,48 @@ export default function App() {
                     <summary> natifs, "+" visible / "–" une fois déplié (voir
                     .help-faq en CSS) — pas de JS de toggle à écrire, le
                     navigateur gère l'ouverture/fermeture tout seul. Contenu
-                    adapté à ce que LastBite sait vraiment faire : pas de
-                    question "annuler ma réservation" comme chez relief,
-                    cette fonctionnalité n'existe pas côté LastBite. */}
+                    repris à l'identique de relief.lu (HelpFaqModal.jsx),
+                    juste "vous" → "tu" pour coller au reste du ton LastBite
+                    — demande explicite de l'utilisateur malgré la réponse 5
+                    qui décrit une annulation self-service non encore
+                    construite côté LastBite (signalé, l'utilisateur a
+                    confirmé vouloir garder le texte tel quel). */}
                 <div className="help-faq">
                   <details>
                     <summary>Comment fonctionne LastBite ?</summary>
                     <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Parcours les paniers disponibles près de chez toi, réserve et règle ta commande en quelques
-                      clics, puis récupère ton panier en boutique sur le créneau indiqué.
+                      Parcours les paniers disponibles autour de toi, réserve et règle ta commande en quelques clics
+                      sur l'application, puis récupère ton panier en boutique sur le créneau indiqué.
                     </p>
                   </details>
                   <details>
                     <summary>Quels sont les moyens de paiement acceptés ?</summary>
                     <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Le règlement s'effectue directement en ligne de manière sécurisée au moment de la réservation.
-                      Aucun paiement à prévoir sur place lors du retrait.
+                      Le règlement s'effectue directement en ligne de manière sécurisée au moment de ta réservation.
+                      Aucun paiement n'est à prévoir sur place lors du retrait.
                     </p>
                   </details>
                   <details>
                     <summary>Comment récupérer ma commande en boutique ?</summary>
                     <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Présente-toi en boutique durant le créneau indiqué avec ton code de retrait. Le commerçant le
-                      valide et te remet ton panier.
+                      Présente-toi en boutique durant le créneau indiqué muni de ton code de retrait. Le commerçant
+                      le valide instantanément sur son espace et te remet ton panier en toute simplicité.
                     </p>
                   </details>
                   <details>
                     <summary>Je suis commerçant, comment devenir partenaire ?</summary>
                     <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Clique sur "Inscrivez votre commerce" dans l'onglet Profil : l'inscription ne prend que
+                      Clique simplement sur le bouton "Inscrivez votre commerce" : l'inscription ne prend que
                       quelques minutes.
                     </p>
                   </details>
                   <details>
-                    <summary>Comment être prévenu(e) du retour d'un commerçant favori ?</summary>
+                    <summary>Puis-je modifier ou annuler ma réservation ?</summary>
                     <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                      Mets-le en favori (♥ sur une carte), puis active les notifications depuis l'onglet Favoris ou
-                      Profil — tu seras averti dès qu'il publie un nouveau panier.
+                      Oui, jusqu'à 2 heures avant le début du créneau de retrait. Tu peux annuler directement depuis
+                      ton compte pour obtenir un remboursement intégral. Passé ce délai, le commerçant a déjà
+                      préparé ton panier : l'annulation n'est donc plus possible. En revanche, si le commerçant doit
+                      annuler de son côté, tu es remboursé(e) automatiquement.
                     </p>
                   </details>
                 </div>

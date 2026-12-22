@@ -923,16 +923,22 @@ toggle à écrire), `summary::after` avec `content:"+"` recoloré en
 de l'onglet Aide (la version relief.lu est sur fond navy dans une
 modale) — même structure, couleurs de marque LastBite.
 
-**Contenu volontairement différent de relief.lu, pas copié tel quel** :
-sur les 5 questions de `HelpFaqModal.jsx`, celle sur l'annulation de
-réservation ("Puis-je modifier ou annuler ma réservation ?") a été
-laissée de côté — LastBite n'a aucune fonctionnalité d'annulation
-commandée par le client (`lib/reservations.js` n'a que `reserveBag`/
-`getReservation`/`releaseReservation`, ce dernier appelé uniquement en
-interne au retour d'un paiement annulé côté Stripe, jamais par un bouton
-utilisateur). Remplacée par une question sur les notifications
-(`Comment être prévenu(e) du retour d'un commerçant favori ?`), qui
-documente le vrai bandeau "Épuisé ?" ajouté juste avant.
+**Contenu demandé à l'identique de relief.lu, pas adapté** : les 5
+questions/réponses de `HelpFaqModal.jsx` reprises mot pour mot (juste
+"vous" → "tu"), y compris "Puis-je modifier ou annuler ma réservation ?"
+dont la réponse affirme qu'on peut "annuler directement depuis son
+compte pour obtenir un remboursement intégral". **Signalé explicitement
+à l'utilisateur avant d'appliquer** : LastBite n'a aujourd'hui aucune
+fonctionnalité d'annulation commandée par le client
+(`lib/reservations.js` n'a que `reserveBag`/`getReservation`/
+`releaseReservation`, ce dernier appelé uniquement en interne au retour
+d'un paiement annulé côté Stripe, jamais par un bouton utilisateur) — ce
+texte promet donc une fonctionnalité qui n'existe pas encore. Choix
+explicite de l'utilisateur ("Garder le texte tel quel quand même") après
+ce signalement, pas un oubli. **Si un client tente de s'en prévaloir et
+contacte le support, il faudra soit construire cette annulation
+self-service, soit corriger ce texte** — pas fait automatiquement ici,
+l'utilisateur a tranché en connaissance de cause.
 
 ## À faire / points ouverts
 
