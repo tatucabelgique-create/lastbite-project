@@ -696,6 +696,35 @@ vérification par balise HTML (plutôt qu'un enregistrement DNS TXT) :
 déployé, l'utilisateur clique "Vérifier" côté Search Console, puis soumet
 le sitemap (`https://lastbite.eu/sitemap.xml`).
 
+## Audit stratégique SEO + 2 corrections (2026-12-23)
+
+L'utilisateur a demandé un audit honnête ("tout le SEO est bien installé
+de manière strategique et efficace ?"), pas juste une confirmation.
+Trouvé 4 trous réels malgré des fondamentaux solides :
+1. "anti-gaspi" absent du `<head>` de la page d'accueil (probablement le
+   terme à plus fort volume — rappel : une seule page relief.lu = 32% du
+   trafic organique sur ce type de requête).
+2. `index.html` est une SPA : le `<body>` brut est entièrement vide pour
+   un crawler qui n'exécute pas le JS (`<div id="root">` + `<script>`
+   seulement, aucun `<noscript>`) — les mots-clés qui comptent le plus
+   n'existaient que dans le JS côté client.
+3. `<head>` 100% français (title/description/`lang="fr"`) alors que le
+   marché allemand existe.
+4. Aucune page par ville/commerçant (relief.lu en génère via
+   `scripts/generate-merchant-pages.mjs`, rien d'équivalent ici).
+
+**Corrigés (1 et 2, accord explicite de l'utilisateur)** — 3 et 4 laissés
+ouverts (voir "À faire") :
+- `index.html` : title/meta description/og/twitter réécrits pour inclure
+  "anti-gaspi" et "invendus" naturellement (pas juste accolés — intégrés
+  dans des phrases réelles), JSON-LD `description` aligné pareil.
+- Nouveau bloc `<noscript>` dans le `<body>`, juste après `<div
+  id="root">` : vrai contenu statique crawlable (h1 + 2 paragraphes,
+  "anti-gaspi"/"invendus"/"paniers surprise"/"prix réduit"/"gaspillage
+  alimentaire" présents naturellement) + liens internes vers les 3 pages
+  de contenu pays. Sert aussi de vrai repli JS désactivé (pas qu'un hack
+  SEO) — invisible quand React s'exécute normalement, vérifié à l'écran.
+
 ## Pages de contenu SEO par pays — faites (2026-12-22)
 
 3 pages statiques, une par pays (`public/gaspillage-alimentaire-belgique.html`,
@@ -1467,6 +1496,14 @@ que le reste du flux est correct).
 
 ## À faire / points ouverts
 
+- **SEO — 2 points laissés ouverts volontairement** (audit du
+  2026-12-23, voir section dédiée) : (1) `<head>` de la page d'accueil
+  100% français alors que le marché allemand existe — pas de version
+  localisée du title/meta description/`lang` pour un visiteur DE ; (2)
+  aucune page statique par ville/commerçant (contrairement à relief.lu,
+  `scripts/generate-merchant-pages.mjs`) — vrai levier de longue traîne
+  locale, à envisager une fois assez de commerçants réels inscrits pour
+  que ça vaille le coup.
 - **Tester le process complet des notifications push de bout en bout**
   (activer le push dans `NotificationSettings.jsx`, cocher un jour de
   rappel, mettre un commerçant en favori puis publier un sachet dessus,
