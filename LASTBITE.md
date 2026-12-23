@@ -1304,6 +1304,35 @@ sélectionnant "Paris" comme lieu (0.0 km affiché correctement, fusionné
 dans la ligne méta). Testé sur la grille web ET le carrousel PWA
 Découvrir (même composant `BagCard`, même rendu cohérent dans les 2).
 
+## Échec de déploiement GitHub Actions après la refonte BagCard (2026-12-23)
+
+L'utilisateur a signalé "un bug" en partageant un screenshot montrant
+encore l'ANCIEN design de carte (badge catégorie vert, lignes séparées
+avec icônes 🕐/📍 + adresse complète) — alors que `6acddaf` (refonte
+BagCard) était déjà poussé. Vérifié via `gh run list` : le déploiement
+GitHub Actions de ce commit avait **échoué**, pas un bug de code — le
+job `deploy` (build + `npm run build` + upload de l'artefact) avait
+entièrement réussi, seule l'étape finale `actions/deploy-pages@v4` avait
+échoué avec "Fetching artifact metadata failed. Is githubstatus.com
+reporting issues..." — un incident transitoire côté infra GitHub Pages,
+confirmé par le message d'erreur lui-même.
+
+Un premier `gh run rerun --failed` a ré-échoué différemment ("Multiple
+artifacts named github-pages... Artifact count is 2") : le rerun relance
+le job ENTIER (build+deploy ne sont pas 2 jobs séparés dans
+`deploy.yml`, juste un seul `deploy`), donc le build a re-uploadé un 2e
+artefact du même nom dans le même run, que `deploy-pages` ne peut plus
+distinguer. Fix : `gh workflow run "Deploy to GitHub Pages" --ref main`
+(déclenchement `workflow_dispatch`, déjà présent dans le workflow) pour
+démarrer un run entièrement neuf plutôt qu'un rerun — artefact unique,
+déploiement réussi, contenu vérifié en ligne (`curl -I` sur lastbite.eu,
+`last-modified` daté de ce déploiement).
+
+**À retenir pour la prochaine fois qu'un déploiement échoue** : ne pas
+`gh run rerun --failed` sur ce workflow (job unique build+deploy, cause
+le conflit d'artefact ci-dessus) — toujours repartir d'un run neuf via
+`gh workflow run "Deploy to GitHub Pages" --ref main`.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
