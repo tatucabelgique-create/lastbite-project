@@ -42,7 +42,13 @@ function RecenterOnChange({ lat, lng }) {
 
 export default function MapView({ bags, userPos, invalidateKey, onReserve }) {
   const merchants = {};
-  for (const bag of bags) {
+  // !bag.soldOut : un panier épuisé ou dont le créneau de retrait est déjà
+  // passé (voir sortedBags, App.jsx) ne doit pas faire apparaître son
+  // commerçant comme "disponible" avec un bouton "Réserver" actif sur la
+  // carte — la vue Liste grise déjà ces paniers, la carte les ignorait
+  // totalement (retour utilisateur : des paniers non réservables
+  // affichaient quand même "Réserver" en vue Carte).
+  for (const bag of bags.filter((b) => !b.soldOut)) {
     const m = bag.merchants;
     if (!m || m.lat == null || m.lng == null) continue;
     const id = bag.merchant_id;

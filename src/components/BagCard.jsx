@@ -46,7 +46,13 @@ function useCountdown(startISO, endISO) {
 
 export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFavorite }) {
   const countdown = useCountdown(bag.pickup_start, bag.pickup_end);
-  const soldOut = bag.soldOut ?? (bag.status === "sold_out" || bag.quantity_left <= 0);
+  // bag.soldOut vient déjà pré-calculé de sortedBags (App.jsx) dans tous les
+  // cas réels d'utilisation — ce repli ne sert qu'à ne jamais regresser
+  // silencieusement si BagCard est un jour appelé avec un bag "brut" ; il
+  // doit donc appliquer exactement la même règle (épuisé OU créneau déjà
+  // passé), pas une version appauvrie qui omettrait le créneau.
+  const soldOut =
+    bag.soldOut ?? (bag.status === "sold_out" || bag.quantity_left <= 0 || new Date(bag.pickup_end).getTime() <= Date.now());
   // Même seuil que relief (taux de vente >= 66%, pas juste "il en reste 1" —
   // sinon un sachet publié à l'unité déclenche le badge sans avoir jamais
   // été réservé).

@@ -181,25 +181,35 @@ export default function MerchantDashboard({ merchant }) {
         <h2>Mes sachets</h2>
         {bags === null && <p className="page-sub">Chargement…</p>}
         {bags?.length === 0 && <p className="page-sub">Aucun sachet publié pour l'instant.</p>}
-        {bags?.map((bag) => (
-          <div key={bag.id} className="my-bag">
-            <div className="info">
-              <b>{bag.title}</b>
-              <span>
-                {bag.original_price_cents > bag.price_cents && <s>{(bag.original_price_cents / 100).toFixed(2)} €</s>} {(bag.price_cents / 100).toFixed(2)}{" "}
-                € · {bag.quantity_left}/{bag.quantity_total} restant(s)
-              </span>
-              <span className={`chip-pill chip-${bag.status}`} style={{ display: "inline-block", width: "fit-content", marginTop: 6 }}>
-                {STATUS_LABEL[bag.status] || bag.status}
-              </span>
+        {bags?.map((bag) => {
+          // Rien ne fait jamais passer bag.status à "expired" en base (pas
+          // de tâche planifiée côté LastBite, contrairement à relief.lu) —
+          // un sachet dont le créneau de retrait est passé mais jamais
+          // marqué épuisé/annulé restait donc affiché "En vente"
+          // indéfiniment ici, alors qu'il n'est déjà plus réservable côté
+          // client (voir reserve_bag()/sortedBags). Calculé à l'affichage
+          // seulement, sans toucher à la vraie valeur stockée.
+          const effectiveStatus = bag.status === "active" && new Date(bag.pickup_end).getTime() <= Date.now() ? "expired" : bag.status;
+          return (
+            <div key={bag.id} className="my-bag">
+              <div className="info">
+                <b>{bag.title}</b>
+                <span>
+                  {bag.original_price_cents > bag.price_cents && <s>{(bag.original_price_cents / 100).toFixed(2)} €</s>} {(bag.price_cents / 100).toFixed(2)}{" "}
+                  € · {bag.quantity_left}/{bag.quantity_total} restant(s)
+                </span>
+                <span className={`chip-pill chip-${effectiveStatus}`} style={{ display: "inline-block", width: "fit-content", marginTop: 6 }}>
+                  {STATUS_LABEL[effectiveStatus] || effectiveStatus}
+                </span>
+              </div>
+              {bag.status === "active" && (
+                <button type="button" className="btn secondary small" onClick={() => handleCancel(bag.id)}>
+                  Annuler
+                </button>
+              )}
             </div>
-            {bag.status === "active" && (
-              <button type="button" className="btn secondary small" onClick={() => handleCancel(bag.id)}>
-                Annuler
-              </button>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

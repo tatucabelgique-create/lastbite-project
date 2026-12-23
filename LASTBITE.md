@@ -1368,6 +1368,52 @@ Vérifié visuellement avec un vrai panier au créneau dépassé déjà en
 base : affiche maintenant "Épuisé" + photo grisée + bouton désactivé,
 plus de contradiction.
 
+## Audit complet "disponibilité/réservation" suite à 2 bugs liés (2026-12-23)
+
+Après le bug "Clôturé + disponible + Réserver" (voir section précédente),
+retour utilisateur **"il y a tjts un probleme ... il affiche 4 paniers
+qui peuvent etre réservé"** sur le toggle Carte de Parcourir, puis
+**"je t'ai dis de vérifier tous les logiques metiers"** — passage en revue
+de TOUS les endroits touchant à `soldOut`/`quantity_left`/`pickup_end`/
+`status` dans tout `src/` plutôt que de corriger au coup par coup :
+
+1. **`MapView.jsx` (vrai bug, le même que celui signalé)** : contrairement
+   à `BagCard.jsx`, ce composant ignorait complètement `bag.soldOut` —
+   il groupait TOUS les paniers reçus par commerçant et affichait un pin
+   + popup "X panier(s) disponible(s)" + bouton "Réserver" actif, y
+   compris pour des commerçants dont tous les paniers étaient épuisés ou
+   au créneau dépassé. Utilisé à la fois par la carte web classique
+   (`catalogView === "map"`) et par Parcourir en PWA (`browseView ===
+   "map"`) — un seul fix profite aux deux. Corrigé : les paniers passés à
+   `MapView` sont filtrés sur `!bag.soldOut` avant le regroupement par
+   commerçant. Vérifié : avec les données actuelles (tous les paniers en
+   base sont épuisés ou expirés), la carte affiche maintenant "Aucune
+   position disponible" au lieu des 4 pins réservables à tort.
+2. **`BagCard.jsx` (durcissement défensif, pas un bug actif)** : le repli
+   `bag.soldOut ?? (...)` n'incluait pas le créneau dépassé. Jamais
+   déclenché en pratique (tous les appels de `<BagCard>` passent par
+   `sortedBags`, qui pré-calcule déjà `soldOut` correctement), mais
+   corrigé pour que ce repli applique la même règle si jamais utilisé un
+   jour avec un bag "brut".
+3. **`MerchantDashboard.jsx` (gap de clarté commerçant, pas de risque
+   client)** : "Mes sachets" affichait "En vente" pour un panier
+   `status === "active"` même si son créneau était déjà passé depuis des
+   jours — le label `STATUS_LABEL.expired` existait déjà (et son style
+   CSS `.chip-expired` aussi) mais n'était jamais atteint, faute de tâche
+   planifiée changeant réellement `status` en base (contrairement à
+   relief.lu, qui a `expire_unsold_bags()` en cron). Corrigé par un
+   `effectiveStatus` calculé à l'affichage (jamais écrit en base) :
+   "active" + créneau passé → affiché "Expiré". Le bouton "Annuler" reste
+   basé sur le vrai `bag.status`, pas sur l'affichage.
+4. **Vérifié sans anomalie** : `AdminView.jsx`, `lib/notify.js`,
+   `send-daily-reminders`/`notify-new-bag` (aucune référence à
+   quantity_left/pickup_end/status), `BagCarousel.jsx` (simple wrapper
+   autour de `BagCard`, hérite du fix), `favoriteBags`/`pwaBags`/
+   `topsAProximite`/`aSauverBientot` (tous dérivés de `sortedBags`, donc
+   déjà corrects), `openReserve`/`handleReserve` (aucun chemin UI ne peut
+   plus atteindre un bag soldOut après les fixes 1-2 ; `reserve_bag()`
+   reste le vrai garde-fou final côté serveur, schema-15).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**
