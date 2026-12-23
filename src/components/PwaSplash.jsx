@@ -1,15 +1,19 @@
 // Splash de chargement PWA — icône LB en ballon 3D qui tourne ("comme la
-// terre", demande explicite de l'utilisateur), pas un simple aplatissement
-// 2D (un rotateY sur une image plate s'aplatit à 90°/270° et lit comme une
-// carte qui se retourne, pas une sphère).
+// terre"), avec en plus un axe légèrement incliné ("tourne ... egalement
+// sur elle meme" — demande explicite de l'utilisateur : la simple
+// rotation verticale paraissait trop plate/mécanique, façon plateau
+// tournant). L'inclinaison fixe (.pwa-splash-tilt) imite l'axe incliné de
+// la Terre : le globe tourne toujours autour de son propre axe
+// (rotateY, inchangé), mais cet axe n'est plus parfaitement vertical.
 //
-// Technique : un cylindre de fines tranches (SLICES) disposées via
-// rotateY + translateZ (CSS 3D réel, transform-style: preserve-3d), qui
-// tourne en continu. Seules les tranches de la face avant affichent le
-// logo (mappé 1:1, sans étirement — contrairement à une 1ère version qui
-// étirait l'image carrée sur toute la circonférence et déformait les
-// lettres, retour utilisateur "le lettrage est deformé") ; le reste du
-// globe reste uni, comme un vrai ballon avec un logo imprimé dessus.
+// Technique de base (inchangée) : un cylindre de fines tranches (SLICES)
+// disposées via rotateY + translateZ (CSS 3D réel, transform-style:
+// preserve-3d), qui tourne en continu. Seules les tranches de la face
+// avant affichent le logo (mappé 1:1, sans étirement — contrairement à
+// une 1ère version qui étirait l'image carrée sur toute la circonférence
+// et déformait les lettres, retour utilisateur "le lettrage est
+// deformé") ; le reste du globe reste uni, comme un vrai ballon avec un
+// logo imprimé dessus.
 const SLICES = 40;
 const DIAMETER = 96; // px — même taille que l'ancienne icône statique
 const RADIUS = DIAMETER / 2;
@@ -35,33 +39,35 @@ export default function PwaSplash() {
   return (
     <div className="pwa-splash">
       <div className="pwa-splash-stage">
-        <div className="pwa-splash-globe">
-          {Array.from({ length: SLICES }, (_, i) => {
-            // Distance angulaire (en nombre de tranches) par rapport à la
-            // tranche 0 — la plus proche de la caméra au repos — en tenant
-            // compte du rebouclage (tranche SLICES-1 adjacente à 0).
-            const offset = i <= SLICES / 2 ? i : i - SLICES;
-            const isFront = Math.abs(offset) <= FRONT_HALF;
-            return (
-              <div
-                key={i}
-                className="pwa-splash-slice"
-                style={{
-                  width: SLICE_WIDTH,
-                  height: DIAMETER,
-                  left: RADIUS - SLICE_WIDTH / 2,
-                  transform: `rotateY(${i * SLICE_ANGLE}deg) translateZ(${RADIUS}px)`,
-                  ...(isFront
-                    ? {
-                        backgroundImage: `url(${iconUrl})`,
-                        backgroundSize: `${LOGO_WIDTH}px ${DIAMETER}px`,
-                        backgroundPositionX: -((offset + FRONT_HALF) * SLICE_WIDTH),
-                      }
-                    : null),
-                }}
-              />
-            );
-          })}
+        <div className="pwa-splash-tilt">
+          <div className="pwa-splash-globe">
+            {Array.from({ length: SLICES }, (_, i) => {
+              // Distance angulaire (en nombre de tranches) par rapport à la
+              // tranche 0 — la plus proche de la caméra au repos — en
+              // tenant compte du rebouclage (tranche SLICES-1 adjacente à 0).
+              const offset = i <= SLICES / 2 ? i : i - SLICES;
+              const isFront = Math.abs(offset) <= FRONT_HALF;
+              return (
+                <div
+                  key={i}
+                  className="pwa-splash-slice"
+                  style={{
+                    width: SLICE_WIDTH,
+                    height: DIAMETER,
+                    left: RADIUS - SLICE_WIDTH / 2,
+                    transform: `rotateY(${i * SLICE_ANGLE}deg) translateZ(${RADIUS}px)`,
+                    ...(isFront
+                      ? {
+                          backgroundImage: `url(${iconUrl})`,
+                          backgroundSize: `${LOGO_WIDTH}px ${DIAMETER}px`,
+                          backgroundPositionX: -((offset + FRONT_HALF) * SLICE_WIDTH),
+                        }
+                      : null),
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
         <div className="pwa-splash-shading" />
       </div>
