@@ -1676,6 +1676,32 @@ pour l'instant, pas retentée sans nouvelle direction de l'utilisateur.
 
 ## À faire / points ouverts
 
+- **Ballon du splash PWA — dégradé + "L" navy non résolu** (2026-12-23,
+  voir section "Retour en arrière sur le dégradé du ballon") :
+  l'utilisateur veut toujours "le L navy et le B honey" + "le ballon
+  aussi en degradé comme tout le reste coherent", mais 2 tentatives
+  concrètes ont échoué (stries aux jointures, puis — une fois les stries
+  réglées via un habillage statique au lieu d'un dégradé par tranche —
+  un bug non résolu où le "L" (navy) n'apparaît quasiment jamais au cours
+  de la rotation alors que le "b" (honey) s'affiche normalement. Debug
+  fait en direct (slices figées/zoomées à la volée, inspection de
+  `backgroundPositionX` par tranche, rendu de `splash-lb-outline.svg` en
+  isolation) : le fichier SVG lui-même est correct (vérifié standalone,
+  "L" bien visible), le calcul `FRONT_SLICES`/`SLICE_WIDTH` est correct
+  (vérifié via les valeurs réellement appliquées dans le DOM), mais le
+  "L" ne s'affichait toujours pas aux angles de rotation qui auraient dû
+  le montrer — cause exacte non identifiée avant l'arrêt de la session
+  ("c'est la cata on revient à celui qui fonctionnait on perd son
+  temps"). **Revenu à la version stable** (aplat navy, "L"/"b" tous deux
+  en honey, masque circulaire conservé) — actuellement en ligne. À
+  reprendre avec un œil neuf : prochaine piste à tester en premier,
+  vérifier si le souci vient du fait que l'habillage statique
+  (`.pwa-splash-shading`, repeint par-dessus TOUTE la sphère) masque
+  spécifiquement les tranches où le logo est positionné à un endroit
+  différent de ce qui était supposé (peut-être un décalage entre le
+  repère angulaire utilisé pour le masque circulaire de `.pwa-splash-
+  stage` et celui des tranches elles-mêmes), plutôt que redeviner à
+  l'aveugle sans isoler le composant hors du contexte plein de l'app.
 - **SEO — 2 points laissés ouverts volontairement** (audit du
   2026-12-23, voir section dédiée) : (1) `<head>` de la page d'accueil
   100% français alors que le marché allemand existe — pas de version
