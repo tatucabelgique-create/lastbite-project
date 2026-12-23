@@ -1546,6 +1546,16 @@ réelle confirmée sur plusieurs captures successives (le logo tourne
 jusqu'à quasiment disparaître sur la tranche, comme attendu), transition
 propre vers le contenu une fois le délai écoulé.
 
+**Ajustement — durée -1/3 + lettrage translucide** : "reduis d'un tiers la
+durée et les lettre doivent etre honey mais en transparence dans le navy".
+Durée plancher 3,6s → 2,4s (×2/3), rotation ralentie en cohérence (même
+valeur). Lettrage : plutôt que redessiner le texte en CSS, `opacity: 0.5`
+appliqué directement aux tranches de face (image entière, fond navy +
+lettres honey) — le fond navy de l'icône se fond dans le navy de la page
+(aucune différence visible), seules les lettres honey en ressortent
+affaiblies vers le navy derrière, exactement l'effet demandé, sans
+dupliquer le dessin du logo en CSS pur.
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du

@@ -342,7 +342,7 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .pwa-splash-stage { position: relative; width: 96px; height: 96px; perspective: 420px; }
 .pwa-splash-globe {
   position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-  animation: pwa-splash-spin 3.6s linear infinite;
+  animation: pwa-splash-spin 2.4s linear infinite;
 }
 .pwa-splash-slice {
   position: absolute; top: 0; background-repeat: no-repeat; background-color: var(--navy);

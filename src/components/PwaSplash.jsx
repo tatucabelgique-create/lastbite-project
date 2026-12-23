@@ -50,6 +50,14 @@ export default function PwaSplash() {
                         backgroundImage: `url(${iconUrl})`,
                         backgroundSize: `${LOGO_WIDTH}px ${DIAMETER}px`,
                         backgroundPositionX: -((offset + FRONT_HALF) * SLICE_WIDTH),
+                        // Opacité réduite sur l'image entière (fond navy +
+                        // lettres honey) plutôt que recréer le texte en CSS :
+                        // le fond navy de l'icône se fond dans le navy de la
+                        // page (aucune différence visible), et seules les
+                        // lettres honey se retrouvent affaiblies vers le
+                        // navy derrière — effet "honey en transparence dans
+                        // le navy" demandé, sans dupliquer le dessin du logo.
+                        opacity: 0.5,
                       }
                     : null),
                 }}

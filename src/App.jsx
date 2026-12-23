@@ -103,7 +103,7 @@ export default function App() {
   // moins le temps d'un tour complet (voir pwa-splash-spin, styles.css).
   const [splashMinDone, setSplashMinDone] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setSplashMinDone(true), 3600);
+    const id = setTimeout(() => setSplashMinDone(true), 2400);
     return () => clearTimeout(id);
   }, []);
   const [search, setSearch] = useState("");
