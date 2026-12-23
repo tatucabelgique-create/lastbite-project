@@ -685,6 +685,17 @@ cours). Pour LastBite, viser le même volume de recherche
 ("anti-gaspillage alimentaire" + pays) **sans jamais nommer un
 concurrent**, dès la première page écrite.
 
+## Google Search Console — vérification (2026-12-23)
+
+Nouvelle propriété ajoutée dans le même compte Google Search Console que
+relief.lu (un compte peut gérer plusieurs propriétés indépendantes — pas
+besoin d'un compte séparé par domaine). Méthode "Préfixe d'URL" +
+vérification par balise HTML (plutôt qu'un enregistrement DNS TXT) :
+`<meta name="google-site-verification" content="...">` ajoutée dans
+`index.html`, fournie par l'utilisateur depuis Search Console. Une fois
+déployé, l'utilisateur clique "Vérifier" côté Search Console, puis soumet
+le sitemap (`https://lastbite.eu/sitemap.xml`).
+
 ## Pages de contenu SEO par pays — faites (2026-12-22)
 
 3 pages statiques, une par pays (`public/gaspillage-alimentaire-belgique.html`,

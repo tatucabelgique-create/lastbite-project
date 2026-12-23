@@ -6,6 +6,10 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "4174", "--strictPort"],
       "port": 4174
+    },
+    {
+      "name": "lastbite-prod",
+      "url": "https://lastbite.eu"
     }
   ]
 }
