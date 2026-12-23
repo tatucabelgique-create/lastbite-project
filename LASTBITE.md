@@ -1494,6 +1494,51 @@ commerçant vérifié) ne l'affiche pas, web et PWA. Soumission réelle testée
 (échoue avec 404 tant que le SQL n'est pas exécuté — attendu, confirme
 que le reste du flux est correct).
 
+## Splash de chargement PWA — ballon 3D qui tourne (2026-12-23)
+
+Demande utilisateur, affinée au fil de plusieurs allers-retours : "icone LB
+qui tourne a 360" → "en 3D" → "comme une sphère" → "non ce n'est pas
+exactement cela" → "elle doit former un ballon, qui tourne comme la terre
+en 3D". Remplace l'écran "Chargement…" (texte simple) affiché pendant que
+`loadBags()` répond, **uniquement en PWA installée** (même règle que tout
+le chantier : le web classique garde le texte simple).
+
+**Nouveau `src/components/PwaSplash.jsx`** — vrai cylindre 3D CSS (pas un
+simple `rotateY` à plat, qui aurait aplati l'icône à 90°/270° façon carte
+qui se retourne plutôt qu'une sphère) : l'icône `icon-192.png` est
+représentée par N fines tranches verticales (`SLICES = 40`) disposées en
+cercle via `rotateY(i × angle) translateZ(rayon)`, `transform-style:
+preserve-3d` sur le conteneur qui tourne en boucle (`rotateY` continu).
+
+**2 itérations ratées avant la version actuelle**, retours utilisateur
+pris en compte à chaque fois :
+1. 1ère version : reflet (conic-gradient) qui balaie une bille immobile,
+   PAS de vraie rotation de texture — "non ce n'est pas exactement cela"
+   (l'utilisateur voulait que le "LB" bouge vraiment, pas juste un
+   reflet).
+2. 2e version : texture entière étirée sur toute la circonférence du
+   cylindre (toutes les tranches affichaient un fragment du logo) — "le
+   lettrage est deforme" (une image carrée étirée sur ~300px de large
+   pour ~96px de haut déforme forcément les lettres).
+3. **Version actuelle** : le logo n'est mappé QUE sur les tranches de la
+   face avant (`FRONT_SLICES`, calculé pour que leur largeur cumulée
+   colle à peu près au diamètre réel de l'icône — mapping quasi 1:1, zéro
+   étirement notable), le reste du globe reste uni (couleur de fond de
+   l'icône) — comme un vrai ballon avec un logo imprimé sur un seul
+   panneau, pas un motif déroulé tout autour.
+
+Ombrage statique (`::before`-like `.pwa-splash-shading`, radial-gradient
+clair en haut à gauche/sombre en bas à droite + ombre portée) superposé,
+ne tourne pas avec le cylindre — donne le volume de balle en permanence.
+
+**Point resté imparfait, pas encore validé par l'utilisateur** : à
+certaines phases de la rotation, le logo semble légèrement décentré par
+rapport au disque d'ombrage statique (probablement un effet de la
+perspective CSS qui grossit/déplace légèrement les tranches avant par
+rapport à l'overlay 2D fixe) — testé en local uniquement via un délai
+artificiel sur `loadBags()` (retiré avant commit, jamais commité), pas
+encore revu par l'utilisateur sur un vrai appareil.
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du

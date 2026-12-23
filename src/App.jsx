@@ -26,6 +26,7 @@ import ReviewForm from "./components/ReviewForm.jsx";
 import AdminView from "./components/AdminView.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import BagCarousel from "./components/BagCarousel.jsx";
+import PwaSplash from "./components/PwaSplash.jsx";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -424,7 +425,16 @@ export default function App() {
     );
   }
 
-  if (bags === null) return <p style={{ textAlign: "center", marginTop: 60 }}>{t("app.loading")}</p>;
+  if (bags === null) {
+    // Écran de chargement spécifique PWA — façon splash screen natif, avec
+    // l'icône LB qui tourne sur elle-même. Jamais sur le web classique
+    // (même règle que tout le reste du chantier PWA, "pas le meme que le
+    // web") : là, texte simple comme avant.
+    if (isStandalone) {
+      return <PwaSplash />;
+    }
+    return <p style={{ textAlign: "center", marginTop: 60 }}>{t("app.loading")}</p>;
+  }
 
   // ---------- Interface PWA installée (standalone) — façon app TGTG ----------
   // Ne remplace QUE l'expérience installée sur l'écran d'accueil ; le site web
