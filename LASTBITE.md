@@ -1570,6 +1570,28 @@ favicon, seul le splash utilise ce nouveau tracé). Opacité retirée
 **2e réduction de durée** : "encore trop long reduire encore un tiers" —
 2,4s → 1,6s (×2/3), rotation ralentie en cohérence (même valeur).
 
+**Double rotation — "tourne ... egalement sur elle meme"** : la simple
+rotation verticale (`rotateY`) paraissait trop plate/mécanique, façon
+plateau tournant. Ajout d'un conteneur `.pwa-splash-tilt` qui incline
+l'axe du globe (~23°, façon axe terrestre) ET fait précesser lentement
+cette inclinaison (`rotateZ`, animation séparée `pwa-splash-precess`,
+4s) — le globe tourne toujours sur lui-même (`rotateY`, inchangé) mais
+autour d'un axe qui n'est plus parfaitement vertical, 2 rotations
+simultanées et distinctes plutôt qu'un simple plateau penché.
+
+**Bug "pas mal mais il tourne a l'envers"** : la précession complète
+(0→360° en boucle `linear`) faisait passer la sphère par une orientation
+où elle semblait inversée à mi-parcours — l'ombrage (`.pwa-splash-
+shading`) reste fixe en haut à gauche pendant que la sphère bascule
+dessous, ce qui lit comme "à l'envers" plutôt que "penché". Recherche
+rapide sur le splash réel de TGTG (juste un logo qui apparaît sur fond
+uni, pas de rotation 3D — aucune référence à copier ici). Corrigé en
+bornant la précession à un balancement ±12° (`0%,100%: rotateZ(-12deg)`,
+`50%: rotateZ(12deg)`, `ease-in-out`) au lieu d'un tour complet — la 2e
+rotation reste visible sans jamais retourner le ballon.
+
+**+0,3s** : "rajoute 0,3 secondes" — durée plancher 1,6s → 1,9s.
+
 ## Favicon/icônes officielles — vrai "b" mordu du logo (2026-12-23)
 
 Retour utilisateur : "le soucis c'est que le B ne comporte pas la morsure
