@@ -1531,13 +1531,20 @@ Ombrage statique (`::before`-like `.pwa-splash-shading`, radial-gradient
 clair en haut à gauche/sombre en bas à droite + ombre portée) superposé,
 ne tourne pas avec le cylindre — donne le volume de balle en permanence.
 
-**Point resté imparfait, pas encore validé par l'utilisateur** : à
-certaines phases de la rotation, le logo semble légèrement décentré par
-rapport au disque d'ombrage statique (probablement un effet de la
-perspective CSS qui grossit/déplace légèrement les tranches avant par
-rapport à l'overlay 2D fixe) — testé en local uniquement via un délai
-artificiel sur `loadBags()` (retiré avant commit, jamais commité), pas
-encore revu par l'utilisateur sur un vrai appareil.
+**Suite — "trop court le timing" / "presque invisible ou alors plus
+lent"** : sur une connexion rapide, `loadBags()` répond parfois en
+quelques centaines de ms, le ballon disparaissait avant d'avoir pu se
+voir tourner. Corrigé par une durée plancher (`splashMinDone`, nouvel
+état + `useEffect`/`setTimeout`) : le splash reste affiché au moins
+3,6 secondes après le montage, même si les données arrivent plus tôt
+(`if (bags === null || (isStandalone && !splashMinDone))`) — la vue PWA
+normale ne s'affiche qu'une fois les deux conditions levées. Rotation
+ralentie en cohérence (3,2s → 3,6s par tour, `pwa-splash-spin`). Testé en
+local avec un délai artificiel de 15s sur le déclenchement du plancher
+(retiré avant commit) : ballon net, "LB" bien centré et lisible, rotation
+réelle confirmée sur plusieurs captures successives (le logo tourne
+jusqu'à quasiment disparaître sur la tranche, comme attendu), transition
+propre vers le contenu une fois le délai écoulé.
 
 ## À faire / points ouverts
 

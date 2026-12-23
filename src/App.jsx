@@ -96,6 +96,16 @@ export default function App() {
   // voir son commentaire : même mécanisme des deux côtés (lien magique).
   const [merchantIntent, setMerchantIntent] = useState("login");
   const [bags, setBags] = useState(null); // null = en cours de chargement
+  // Durée plancher du splash PWA (PwaSplash) — sans ça, sur une connexion
+  // rapide, loadBags() répond parfois en quelques centaines de ms et le
+  // ballon 3D disparaît avant d'avoir pu se voir tourner (retour
+  // utilisateur : "trop court le timing", "presque invisible"). Affiché au
+  // moins le temps d'un tour complet (voir pwa-splash-spin, styles.css).
+  const [splashMinDone, setSplashMinDone] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSplashMinDone(true), 3600);
+    return () => clearTimeout(id);
+  }, []);
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -425,11 +435,12 @@ export default function App() {
     );
   }
 
-  if (bags === null) {
+  if (bags === null || (isStandalone && !splashMinDone)) {
     // Écran de chargement spécifique PWA — façon splash screen natif, avec
     // l'icône LB qui tourne sur elle-même. Jamais sur le web classique
     // (même règle que tout le reste du chantier PWA, "pas le meme que le
-    // web") : là, texte simple comme avant.
+    // web") : là, texte simple comme avant, affiché sans durée plancher
+    // (pas d'animation à laisser le temps de se voir).
     if (isStandalone) {
       return <PwaSplash />;
     }
