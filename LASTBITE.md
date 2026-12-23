@@ -1570,6 +1570,55 @@ favicon, seul le splash utilise ce nouveau tracé). Opacité retirée
 **2e réduction de durée** : "encore trop long reduire encore un tiers" —
 2,4s → 1,6s (×2/3), rotation ralentie en cohérence (même valeur).
 
+## Favicon/icônes officielles — vrai "b" mordu du logo (2026-12-23)
+
+Retour utilisateur : "le soucis c'est que le B ne comporte pas la morsure
+de la bouchée dans le favicon" — l'ancien favicon/icônes PWA utilisaient
+un "LB" générique (police système, majuscules), sans rapport avec le
+vrai logo officiel (`public/logo.svg`) dont le "b" minuscule de "bite"
+porte une encoche mordue caractéristique.
+
+Plutôt que redessiner une approximation, extraction directe des données
+de tracé (`path d="..."`) de `logo.svg` par script Python : repérage des
+sous-tracés par boîte englobante (le path navy "Last" et le path honey
+"bite" contiennent chacun plusieurs sous-chemins, un par lettre/trou),
+isolement du sous-tracé "L" (navy) et des 2 sous-tracés du "b" (honey,
+contour + trou intérieur, combinés via `fill-rule="evenodd"` pour garder
+le trou), puis rapprochement horizontal du "b" vers le "L" (dans le mot
+complet ils sont séparés par "ast") pour former un monogramme compact —
+**formes et couleurs strictement identiques à l'original**, seul
+l'espacement entre les 2 lettres a été resserré.
+
+**Itérations avant validation** (l'utilisateur suivait chaque rendu) :
+1. 1er essai : lettres recréées en Arial bold — rejeté ("non rien a voir
+   avec le logo SVG").
+2. Vrais tracés extraits, fond navy plein, L en paper (comme
+   `logo-light.svg`, pensé pour fond sombre) — rejeté ("le L n'est pas
+   blanc normalement" : dans la vraie charte, le L est navy, pas clair).
+3. Fond paper plein, L navy, b honey (couleurs d'origine) — rejeté ("le
+   fond n'est pas le meme que sur le site web" : le header du site utilise
+   un dégradé, pas un aplat).
+4. Dégradé reproduit mais avec un palier plat avant la transition — rejeté
+   ("pas du tout le meme css" : le vrai dégradé CSS
+   (`linear-gradient(to bottom, paper 0, navy 90px, navy 100%)`) transitionne
+   en un seul passage continu dès le haut, pas par paliers).
+5. Dégradé continu correct, mais lettres décalées vers le haut (pour
+   rester dans la zone claire) — rejeté ("lettres pas centrées").
+6. Lettres centrées → le L (navy) devenait presque invisible sur la
+   portion déjà sombre du dégradé à cette hauteur — point de transition
+   reculé à 95% (au lieu de 60%) pour que tout le monogramme centré reste
+   dans la zone encore claire. **Version finale validée.**
+
+**Fichiers** : nouvelle source `public/icon-source.svg` (dégradé paper→
+navy façon header du site, L navy + b honey avec la vraie morsure,
+centrés) ; régénère `favicon.png` (32×32), `apple-touch-icon.png`
+(180×180), `icon-192.png` (192×192), `icon-512.png` (512×512) — mêmes
+noms de fichiers qu'avant, aucune référence à changer dans `index.html`/
+`manifest.json`. Le splash PWA qui tourne (`PwaSplash.jsx`,
+`splash-lb-outline.svg`) garde volontairement son propre style distinct
+(tracé seul, sans remplissage) — pas concerné par ce changement, pas
+demandé.
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du
