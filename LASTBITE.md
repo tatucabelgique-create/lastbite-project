@@ -1267,6 +1267,43 @@ complètement l'app PWA une fois pour laisser le tout premier service
 worker mis à jour prendre le relais, puis la bannière redeviendra
 visible pour tous les déploiements suivants.
 
+## Refonte BagCard (web + PWA) façon TGTG (2026-12-23)
+
+L'utilisateur a partagé la vraie grille catalogue web de TGTG (3 colonnes,
+cartes "Pas de paniers"/"Épuisé" en couleur ou grisées) et a explicitement
+demandé le **même design app et web** — `BagCard.jsx` est partagé entre
+les deux (grille catalogue web + carrousels/Parcourir/Favoris PWA), donc
+un seul changement profite aux deux contextes :
+
+- **Ligne méta fusionnée** : les 2 lignes séparées (🕐 horaire, 📍 adresse
+  complète + distance) deviennent une seule ligne texte
+  `{"À récupérer aujourd'hui"|"À récupérer demain"|"Retrait"} HH:MM–HH:MM
+  · X km`, sans icônes, sans adresse complète (juste la distance) — exact
+  copier du pattern déjà validé par l'utilisateur sur **relief.lu**
+  (`BagCard.jsx`/`.meta`, vérifié en lecture seule, aucune modification
+  faite sur ce repo comme demandé explicitement — "ne touche pas a
+  relief").
+- **Grisage "Épuisé" corrigé** : `.card.is-sold-out { opacity: 0.6 }`
+  (toute la carte, texte compris) supprimé. Sur le screenshot TGTG fourni,
+  seule la PHOTO est en niveaux de gris — le texte (nom, prix) reste
+  parfaitement lisible. Ne reste que `.card.is-sold-out .thumb {
+  filter: grayscale(0.85) }`, déjà en place.
+- **Texte du badge** : "Pas de paniers" → **"Épuisé"**, cohérent avec le
+  mot utilisé sur le vrai screenshot TGTG pour un panier individuellement
+  épuisé (par opposition à "Pas de paniers" chez TGTG, qui désigne en
+  réalité un commerçant sans AUCUN panier publié — concept qu'on n'a pas
+  dans notre modèle, donc pas reproduit).
+- Supprimé le code mort : `CATEGORY_LABEL` (plus utilisé, la ligne
+  catégorie au-dessus du titre a disparu avec la fusion de la ligne méta),
+  `.category-label`/`.meta-row`/`.today-badge` (CSS plus référencées).
+
+Fonctionnalité vérifiée inchangée après coup (process de réservation
+réel, pas juste visuel) : clic "Réserver" ouvre bien la vraie modale de
+paiement, cœur favoris toujours fonctionnel, distance réelle testée en
+sélectionnant "Paris" comme lieu (0.0 km affiché correctement, fusionné
+dans la ligne méta). Testé sur la grille web ET le carrousel PWA
+Découvrir (même composant `BagCard`, même rendu cohérent dans les 2).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

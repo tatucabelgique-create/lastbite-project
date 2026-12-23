@@ -183,19 +183,14 @@ p { margin: 0 0 8px; line-height: 1.5; }
   transition: box-shadow 0.15s ease, transform 0.1s ease; animation: card-in 0.28s ease-out;
 }
 .card:hover { box-shadow: 0 10px 28px rgba(22, 35, 44, 0.12); transform: translateY(-2px); }
-.card.is-sold-out { opacity: 0.6; }
 .card .thumb {
   height: 150px; background: #ece4d6 center/cover no-repeat;
   display: flex; align-items: center; justify-content: center; font-size: 34px; position: relative;
 }
 .card .body { padding: 16px; }
 .card .merchant { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
-.category-label { font-size: 12px; font-weight: 700; color: var(--sage); text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 2px; }
 .card h3 { font-weight: 700; font-size: 16px; margin: 0 0 6px; color: var(--ink); }
 .card .meta { font-size: 13px; color: var(--ink-dim); margin-bottom: 10px; }
-.meta-row { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-dim); margin-bottom: 6px; }
-.meta-row .icon { flex-shrink: 0; }
-.today-badge { background: rgba(47, 122, 82, 0.12); color: var(--sage); padding: 2px 9px; font-size: 10px; }
 .card .row { display: flex; align-items: center; justify-content: space-between; }
 .price-original { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--ink-dim); text-decoration: line-through; margin-right: 6px; }
 .price { font-family: "IBM Plex Mono", monospace; font-weight: 700; color: var(--honey-dim); font-size: 18px; }

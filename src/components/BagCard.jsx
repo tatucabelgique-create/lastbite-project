@@ -6,8 +6,6 @@ import { useEffect, useState } from "react";
 // (pas de notation/avis/favoris/régime/prix barré pour l'instant, Phase 11).
 const CO2_KG_PER_BAG = 2.5;
 
-const CATEGORY_LABEL = { boulangerie: "Boulangerie", epicerie: "Épicerie", restaurant: "Restaurant", autre: "Autre" };
-
 function formatPickupWindow(startISO, endISO) {
   const s = new Date(startISO);
   const e = new Date(endISO);
@@ -64,7 +62,7 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
       <div className="thumb" style={thumbUrl ? { backgroundImage: `url('${thumbUrl}')` } : undefined}>
         {!thumbUrl && "🥡"}
         <div className={`pill-base badge-availability ${soldOut ? "badge-sold-out" : ""} ${sellingFast ? "badge-selling-fast" : ""}`}>
-          {soldOut ? "Pas de paniers" : sellingFast ? "Part vite" : `${bag.quantity_left} disponible${bag.quantity_left > 1 ? "s" : ""}`}
+          {soldOut ? "Épuisé" : sellingFast ? "Part vite" : `${bag.quantity_left} disponible${bag.quantity_left > 1 ? "s" : ""}`}
         </div>
         {rating && (
           <div className="pill-base badge-rating">
@@ -94,26 +92,12 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
             </button>
           )}
         </div>
-        {bag.category && <div className="category-label">{CATEGORY_LABEL[bag.category] || bag.category}</div>}
         <h3>{bag.title}</h3>
-        <div className="meta-row">
-          <span className="icon">🕐</span>
-          <span>Récupérer : {formatPickupWindow(bag.pickup_start, bag.pickup_end)}</span>
-          {(isToday(bag.pickup_start) || isTomorrow(bag.pickup_start)) && (
-            <span className="pill-base today-badge">{isToday(bag.pickup_start) ? "Aujourd'hui" : "Demain"}</span>
-          )}
+        <div className="meta">
+          {isToday(bag.pickup_start) ? "À récupérer aujourd'hui" : isTomorrow(bag.pickup_start) ? "À récupérer demain" : "Retrait"}{" "}
+          {formatPickupWindow(bag.pickup_start, bag.pickup_end)}
+          {bag.distanceKm != null && <> · {bag.distanceKm.toFixed(1)} km</>}
         </div>
-        {(bag.merchants?.address || bag.merchants?.city) && (
-          <div className="meta-row">
-            <span className="icon">📍</span>
-            <span>
-              {[bag.merchants?.address, [bag.merchants?.postal_code, bag.merchants?.city].filter(Boolean).join(" "), bag.merchants?.country]
-                .filter(Boolean)
-                .join(", ")}
-              {bag.distanceKm != null && ` · ${bag.distanceKm.toFixed(1)} km`}
-            </span>
-          </div>
-        )}
         {!soldOut && <div className="countdown">{countdown}</div>}
         <div className="row" style={{ marginTop: 10 }}>
           <span>
