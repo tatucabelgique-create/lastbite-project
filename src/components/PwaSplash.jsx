@@ -58,14 +58,9 @@ export default function PwaSplash() {
                     transform: `rotateY(${i * SLICE_ANGLE}deg) translateZ(${RADIUS}px)`,
                     ...(isFront
                       ? {
-                          // 2 couches : le tracé du logo par-dessus le même
-                          // dégradé paper->navy que le reste du ballon (posé
-                          // par défaut via .pwa-splash-slice) — sans la 2e
-                          // valeur ici, cette règle CSS par défaut serait
-                          // écrasée plutôt que complétée.
-                          backgroundImage: `url(${iconUrl}), linear-gradient(to bottom, var(--paper), var(--navy) 90%)`,
-                          backgroundSize: `${LOGO_WIDTH}px ${DIAMETER}px, 100% 100%`,
-                          backgroundPosition: `${-((offset + FRONT_HALF) * SLICE_WIDTH)}px 0, 0 0`,
+                          backgroundImage: `url(${iconUrl})`,
+                          backgroundSize: `${LOGO_WIDTH}px ${DIAMETER}px`,
+                          backgroundPositionX: -((offset + FRONT_HALF) * SLICE_WIDTH),
                         }
                       : null),
                   }}

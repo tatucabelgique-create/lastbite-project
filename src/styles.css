@@ -363,15 +363,14 @@ p { margin: 0 0 8px; line-height: 1.5; }
   position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
   animation: pwa-splash-spin 1.6s linear infinite;
 }
-/* Dégradé paper -> navy sur toute la surface du ballon (pas un simple
-   aplat navy) — même structure que .header-block du site, demandé
-   explicitement ("le ballon doit aussi etre degradé"). Posé en fond par
-   défaut sur chaque tranche ; les tranches de face superposent en plus le
-   tracé du logo par-dessus (voir PwaSplash.jsx, 2 couches de background). */
+/* Aplat navy — un dégradé (posé par tranche, puis via l'habillage statique
+   avec une base paper) a été essayé pour "le ballon doit aussi etre
+   degradé" mais a produit coup sur coup des stries aux jointures et un
+   rendu jugé "horrible" une fois la base éclaircie — revenu à la version
+   simple et déjà validée : aplat navy, lettres L/b toutes deux en honey
+   (voir splash-lb-outline.svg). */
 .pwa-splash-slice {
-  position: absolute; top: 0; background-repeat: no-repeat;
-  background-image: linear-gradient(to bottom, var(--paper), var(--navy) 90%);
-  background-size: 100% 100%;
+  position: absolute; top: 0; background-repeat: no-repeat; background-color: var(--navy);
   backface-visibility: hidden;
 }
 /* Ombrage fixe (ne tourne pas avec le globe) façon bille éclairée d'en

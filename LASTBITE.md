@@ -1654,6 +1654,26 @@ visibles sur la surface (jointures entre tranches, plus visibles
 maintenant avec le dégradé qu'avec l'ancien aplat) — l'utilisateur a été
 prévenu, pas encore tranché s'il faut les atténuer.
 
+## Retour en arrière sur le dégradé du ballon (2026-12-23)
+
+Après "le ballon doit aussi etre degradé et le L en navy", 2 tentatives
+successives ont échoué :
+1. Dégradé posé directement sur chaque tranche → stries verticales
+   ("les stries c'est cata").
+2. Base éclaircie (paper) + assombrissement via l'habillage statique
+   pour garder le "L" (navy) lisible → "le L a disparu" puis, une fois
+   corrigé (base paper + assombrissement réservé au bas), "c'est
+   horrible".
+
+Plutôt que continuer à itérer à l'aveugle sur un rendu déjà rejeté 2 fois
+de suite, retour à la dernière version stable et déjà validée : aplat
+navy sur chaque tranche, "L" et "b" tous les deux en honey (seule la
+géométrie des tracés reste la vraie extraction du logo — voir section
+précédente). Le masque circulaire (`border-radius: 100%` sur
+`.pwa-splash-stage`, qui corrige l'effet cylindre) est conservé — jamais
+remis en cause par l'utilisateur. L'idée "ballon dégradé" est abandonnée
+pour l'instant, pas retentée sans nouvelle direction de l'utilisateur.
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du
