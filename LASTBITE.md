@@ -1333,6 +1333,41 @@ déploiement réussi, contenu vérifié en ligne (`curl -I` sur lastbite.eu,
 le conflit d'artefact ci-dessus) — toujours repartir d'un run neuf via
 `gh workflow run "Deploy to GitHub Pages" --ref main`.
 
+## Bug métier : panier "Clôturé" affiché comme disponible/réservable (2026-12-23)
+
+Retour utilisateur : **"je vois clôturé mais un disponible et réserver la
+logique metier n'y est pas !"** — un sachet dont le créneau de retrait
+(`pickup_end`) était déjà passé restait affiché "1 disponible" avec un
+bouton "Réserver" actif, alors que le compte à rebours (`useCountdown`,
+calculé indépendamment côté client) affichait déjà "Clôturé" juste
+à côté. Pire : **rien n'empêchait réellement la réservation** (et le
+paiement Stripe) d'un panier qu'il est pourtant déjà impossible d'aller
+récupérer — `reserve_bag()` (base) ne vérifiait que le stock
+(`quantity_left`), jamais `pickup_end`.
+
+Corrigé aux deux niveaux (consultation en lecture seule de relief.lu —
+"ne touche pas a relief" respecté — qui gère ça différemment via un
+filtre de requête `pickup_end > now()`, inadapté tel quel ici car
+LastBite charge active+sold_out en une seule requête pour les
+carrousels "Ils ont eu du succès"/Favoris) :
+
+- **`db/schema-15-reserve-bag-pickup-window.sql`** (à exécuter par
+  l'utilisateur) : `reserve_bag()` rejette désormais toute réservation
+  dont `pickup_end < now()`, avant même de vérifier le stock — le vrai
+  garde-fou, qui protège aussi contre un appel RPC direct (pas juste
+  l'UI).
+- **`App.jsx`** (`sortedBags`) : `soldOut` inclut désormais
+  `new Date(b.pickup_end).getTime() <= now`, en plus de
+  `status === "sold_out"`/`quantity_left <= 0` — un panier au créneau
+  dépassé est maintenant traité partout (badge, grisage photo, bouton
+  désactivé) exactement comme un panier épuisé, sans afficher
+  "Clôturé" en même temps qu'un badge "disponible" contradictoire
+  (`BagCard.jsx` n'affiche le compte à rebours que si `!soldOut`).
+
+Vérifié visuellement avec un vrai panier au créneau dépassé déjà en
+base : affiche maintenant "Épuisé" + photo grisée + bouton désactivé,
+plus de contradiction.
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

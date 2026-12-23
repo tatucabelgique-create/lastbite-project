@@ -261,9 +261,18 @@ export default function App() {
 
   const sortedBags = useMemo(() => {
     if (!bags) return [];
+    const now = Date.now();
     const withDistance = bags.map((b) => ({
       ...b,
-      soldOut: b.status === "sold_out" || b.quantity_left <= 0,
+      // Un panier dont le créneau de retrait est déjà passé doit être traité
+      // comme indisponible au même titre qu'un panier épuisé, même s'il
+      // reste du stock et que son status est encore "active" — sinon il
+      // s'affichait "1 disponible" avec un bouton "Réserver" actif alors que
+      // le compte à rebours affichait déjà "Clôturé" juste à côté (retour
+      // utilisateur : "la logique metier n'y est pas"). Même règle
+      // appliquée côté base dans reserve_bag() (schema-15), qui est le
+      // vrai garde-fou — ce calcul client n'est là que pour l'affichage.
+      soldOut: b.status === "sold_out" || b.quantity_left <= 0 || new Date(b.pickup_end).getTime() <= now,
       distanceKm:
         userPos && b.merchants?.lat != null
           ? haversineKm(userPos.lat, userPos.lng, b.merchants.lat, b.merchants.lng)
