@@ -1567,6 +1567,9 @@ apparaître aussi bien derrière qu'à l'intérieur des lettres (contrairement
 favicon, seul le splash utilise ce nouveau tracé). Opacité retirée
 (plus nécessaire, le contour seul donne déjà l'effet voulu).
 
+**2e réduction de durée** : "encore trop long reduire encore un tiers" —
+2,4s → 1,6s (×2/3), rotation ralentie en cohérence (même valeur).
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du
