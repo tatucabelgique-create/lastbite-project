@@ -6,6 +6,16 @@ export async function getOwnMerchant(userId) {
   return data;
 }
 
+// Public (policy "anyone can read basic merchant info", schema-01) — sert
+// uniquement à calculer si un lieu donné est "couvert" (un commerçant
+// vérifié à proximité), pour la waitlist "pas encore dans ma ville".
+// Volontairement minimal (juste lat/lng) : pas besoin du reste du profil.
+export async function loadVerifiedMerchantLocations() {
+  const { data, error } = await supabase.from("merchants").select("lat, lng").eq("verified", true).not("lat", "is", null);
+  if (error) throw error;
+  return data;
+}
+
 // Admin uniquement (voir db/schema-10-admin-verification.sql : policy
 // "admin can update any merchant", vérifiée côté serveur — pas besoin de
 // re-vérifier ici, un appel par un non-admin échouerait simplement).

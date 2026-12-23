@@ -1414,6 +1414,46 @@ de TOUS les endroits touchant à `soldOut`/`quantity_left`/`pickup_end`/
    plus atteindre un bag soldOut après les fixes 1-2 ; `reserve_bag()`
    reste le vrai garde-fou final côté serveur, schema-15).
 
+## Waitlist "pas encore dans ma ville" (2026-12-23)
+
+Nouvelle fonctionnalité demandée ("on va attaquer la waitlist"), scope
+confirmé via AskUserQuestion : déclencheur = aucun commerçant **vérifié**
+à moins de 25 km du lieu sélectionné (pas juste "aucun panier affiché",
+qui aurait confondu absence de couverture et simple creux d'offre
+temporaire) ; affichée web **et** PWA Découvrir d'emblée.
+
+- **`db/schema-16-waitlist.sql`** (à exécuter par l'utilisateur) : table
+  `waitlist_signups` (email, city_query, lat, lng), policy insert seule
+  pour `anon, authenticated` — pas de lecture côté client, consultation
+  manuelle via le dashboard Supabase pour l'instant (pas d'envoi d'email
+  automatique en place).
+- **`src/lib/waitlist.js`** (nouveau) : `joinWaitlist()`.
+- **`src/lib/merchants.js`** : `loadVerifiedMerchantLocations()` — lit
+  `lat/lng` des commerçants `verified = true` (policy "anyone can read
+  basic merchant info" déjà publique depuis schema-01, aucune nouvelle
+  policy nécessaire côté `merchants`).
+- **`src/components/WaitlistBanner.jsx`** (nouveau) : formulaire email +
+  état succès/erreur, partagé web + PWA.
+- **`App.jsx`** : nouvel état `merchantLocations` (chargé une fois au
+  montage, en parallèle de `loadBags()`), `isCovered` (= pas de lieu
+  sélectionné, OU positions pas encore chargées, OU un commerçant vérifié
+  à ≤25 km) — volontairement "couvert" par défaut tant que la vraie
+  réponse n'est pas connue, pour ne jamais afficher la waitlist à tort le
+  temps d'un aller-retour réseau. Bannière insérée dans le catalogue web
+  (remplace le panneau "Pourquoi LastBite ?" quand non couvert, sinon
+  comportement inchangé) et en tête de l'onglet Découvrir PWA (au-dessus
+  des catégories/carrousels, qui restent affichés en dessous — paniers
+  du réseau entier toujours visibles, honnête sur ce qui existe ailleurs).
+- i18n fr/de complètes (`waitlist.*`).
+
+Testé avec les vraies données de prod (anon key) : un seul commerçant est
+aujourd'hui `verified = true` (Carrefour Express, Agde) — tous les autres
+sont des comptes test non vérifiés. Confirmé en direct : "Lyon" (aucun
+commerçant vérifié à proximité) affiche la waitlist, "Agde" (1.2 km du
+commerçant vérifié) ne l'affiche pas, web et PWA. Soumission réelle testée
+(échoue avec 404 tant que le SQL n'est pas exécuté — attendu, confirme
+que le reste du flux est correct).
+
 ## À faire / points ouverts
 
 - **Tester le process complet des notifications push de bout en bout**

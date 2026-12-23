@@ -153,6 +153,16 @@ p { margin: 0 0 8px; line-height: 1.5; }
 }
 .field textarea { min-height: 70px; resize: vertical; }
 .field-hint { display: block; font-size: 11px; color: var(--ink-dim); margin-top: 4px; }
+
+/* ---------- Waitlist "pas encore dans ma ville" (web + PWA, voir
+   WaitlistBanner.jsx) — affichée quand aucun commerçant vérifié n'est à
+   proximité du lieu sélectionné (isCovered, App.jsx). ---------- */
+.waitlist-form { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.waitlist-form input[type="email"] {
+  flex: 1; min-width: 200px; background: #fff; border: 1px solid var(--line);
+  border-radius: 100px; padding: 11px 18px; color: var(--ink); font-size: 14px; font-family: inherit;
+}
+.waitlist-form .btn { flex: 0 0 auto; }
 .error-msg { color: var(--red); font-size: 13px; margin-top: 6px; }
 .success-msg { color: var(--sage); font-size: 13px; margin-top: 6px; }
 

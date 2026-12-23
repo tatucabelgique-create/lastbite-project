@@ -8,6 +8,8 @@ import { createCheckoutSession } from "./lib/payments";
 import { useFavorites } from "./lib/favorites";
 import { getMerchantRatings } from "./lib/reviews";
 import { checkIsAdmin } from "./lib/admin";
+import { loadVerifiedMerchantLocations } from "./lib/merchants";
+import WaitlistBanner from "./components/WaitlistBanner.jsx";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
 import BagCard from "./components/BagCard.jsx";
@@ -97,6 +99,9 @@ export default function App() {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [userPos, setUserPos] = useState(null);
+  // null tant que non chargé — évite d'afficher la waitlist par erreur le
+  // temps d'un aller-retour réseau (voir isCovered plus bas).
+  const [merchantLocations, setMerchantLocations] = useState(null);
   const [locating, setLocating] = useState(false);
   const debounceRef = useRef(null);
   const [catalogView, setCatalogView] = useState("list"); // "list" | "map"
@@ -165,6 +170,9 @@ export default function App() {
 
   useEffect(() => {
     loadBags();
+    loadVerifiedMerchantLocations()
+      .then(setMerchantLocations)
+      .catch(() => setMerchantLocations([]));
 
     // Retour de Stripe Checkout — voir create-checkout-session (success_url/
     // cancel_url). "paid=1" ne veut pas dire payé avec certitude (le client
@@ -287,6 +295,20 @@ export default function App() {
       return a.distanceKm - b.distanceKm;
     });
   }, [bags, userPos, availableOnly, favoritesOnly, favoriteIds]);
+
+  // "Couverture" d'un lieu = au moins un commerçant vérifié à moins
+  // d'~25 km (pas "au moins un panier en ce moment", qui exclurait à tort
+  // une ville pourtant bien couverte mais temporairement sans sachet
+  // publié) — sert à distinguer "pas encore dans ma ville" (waitlist,
+  // voir WaitlistBanner) d'un simple creux d'offre. Tant que les
+  // positions ne sont pas encore chargées (merchantLocations === null) ou
+  // qu'aucun lieu n'est sélectionné, on considère "couvert" par défaut :
+  // jamais de waitlist affichée à tort avant d'avoir la vraie réponse.
+  const WAITLIST_RADIUS_KM = 25;
+  const isCovered =
+    !userPos ||
+    merchantLocations === null ||
+    merchantLocations.some((m) => haversineKm(userPos.lat, userPos.lng, m.lat, m.lng) <= WAITLIST_RADIUS_KM);
 
   // Dérivés pour l'onglet Découvrir de la PWA installée — calculés à part de
   // sortedBags (qui reste piloté par les pills favoritesOnly/availableOnly de
@@ -463,6 +485,12 @@ export default function App() {
         <div className="pwa-content">
           {publicTab === "decouvrir" && (
             <>
+              {!isCovered && (
+                <div style={{ marginBottom: 20 }}>
+                  <WaitlistBanner cityQuery={search} lat={userPos?.lat} lng={userPos?.lng} />
+                </div>
+              )}
+
               <div className="category-row">
                 <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
                   <span className="category-chip-icon">🛍️</span>
@@ -1099,13 +1127,19 @@ export default function App() {
         <div className="location-row">📍 {search || "Près de chez toi"}</div>
         <h2 className="content-heading">Sachets Surprise dans votre région</h2>
 
-        {sortedBags.length === 0 && (
-          <div className="panel" style={{ marginBottom: 24 }}>
-            <h2 style={{ marginBottom: 10 }}>{t("mission.title")}</h2>
-            <p className="page-sub" style={{ marginBottom: 0, color: "var(--ink-dim)" }}>
-              {t("mission.text")}
-            </p>
+        {!isCovered ? (
+          <div style={{ marginBottom: 24 }}>
+            <WaitlistBanner cityQuery={search} lat={userPos?.lat} lng={userPos?.lng} />
           </div>
+        ) : (
+          sortedBags.length === 0 && (
+            <div className="panel" style={{ marginBottom: 24 }}>
+              <h2 style={{ marginBottom: 10 }}>{t("mission.title")}</h2>
+              <p className="page-sub" style={{ marginBottom: 0, color: "var(--ink-dim)" }}>
+                {t("mission.text")}
+              </p>
+            </div>
+          )
         )}
 
         {sortedBags.length > 0 && catalogView === "list" && (

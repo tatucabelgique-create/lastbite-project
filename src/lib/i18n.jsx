@@ -12,6 +12,14 @@ const DICT = {
     "mission.title": "Pourquoi LastBite ?",
     "mission.text":
       "LastBite réunit les commerces qui ont des invendus et celles et ceux qui veulent bien manger sans gaspiller, en Belgique, en France et en Allemagne.",
+    "waitlist.title": "LastBite n'est pas encore disponible par ici",
+    "waitlist.text":
+      "On arrive bientôt ! Laisse ton email, on te préviendra dès qu'un commerçant partenaire sera actif près de chez toi.",
+    "waitlist.emailPlaceholder": "ton@email.com",
+    "waitlist.cta": "Me prévenir",
+    "waitlist.successTitle": "C'est noté !",
+    "waitlist.successText": "On te préviendra par email dès que LastBite arrive près de chez toi.",
+    "waitlist.error": "Une erreur est survenue, réessaie.",
     "bag.pickup": "Retrait",
     "cookies.text": "Nous utilisons uniquement des cookies techniques nécessaires au fonctionnement du site pour l'instant.",
     "cookies.decline": "Refuser",
@@ -118,6 +126,14 @@ const DICT = {
     "mission.title": "Warum LastBite?",
     "mission.text":
       "LastBite bringt Geschäfte mit überschüssigen Lebensmitteln und Menschen zusammen, die gut essen wollen, ohne zu verschwenden — in Belgien, Frankreich und Deutschland.",
+    "waitlist.title": "LastBite ist hier noch nicht verfügbar",
+    "waitlist.text":
+      "Wir kommen bald! Hinterlasse deine E-Mail-Adresse, wir benachrichtigen dich, sobald ein Partnergeschäft in deiner Nähe aktiv ist.",
+    "waitlist.emailPlaceholder": "deine@email.com",
+    "waitlist.cta": "Benachrichtige mich",
+    "waitlist.successTitle": "Notiert!",
+    "waitlist.successText": "Wir benachrichtigen dich per E-Mail, sobald LastBite in deiner Nähe verfügbar ist.",
+    "waitlist.error": "Ein Fehler ist aufgetreten, versuche es erneut.",
     "bag.pickup": "Abholung",
     "cookies.text": "Wir verwenden derzeit nur technisch notwendige Cookies für den Betrieb der Website.",
     "cookies.decline": "Ablehnen",
