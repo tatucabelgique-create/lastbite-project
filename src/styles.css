@@ -352,7 +352,7 @@ p { margin: 0 0 8px; line-height: 1.5; }
      penché (retour utilisateur : "elle tourne inclinée mais pas sur elle
      meme" — un seul axe fixe ne suffisait pas à lire comme une vraie
      rotation sur elle-même). */
-  animation: pwa-splash-precess 4s linear infinite;
+  animation: pwa-splash-precess 4s ease-in-out infinite;
 }
 .pwa-splash-globe {
   position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
@@ -372,7 +372,16 @@ p { margin: 0 0 8px; line-height: 1.5; }
     radial-gradient(circle at 68% 78%, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0) 55%);
 }
 @keyframes pwa-splash-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
-@keyframes pwa-splash-precess { from { transform: rotateX(23deg) rotateZ(0deg); } to { transform: rotateX(23deg) rotateZ(360deg); } }
+/* Balancement (va-et-vient), pas un tour complet à 360° — une précession
+   complète faisait passer la sphère par une orientation inversée à
+   mi-parcours (l'ombrage reste fixe en haut à gauche pendant que la
+   sphère s'inverse dessous), ce qui lisait comme "à l'envers" (retour
+   utilisateur). Bornes modestes (±12°) : la 2e rotation reste visible
+   sans jamais retourner complètement le ballon. */
+@keyframes pwa-splash-precess {
+  0%, 100% { transform: rotateX(23deg) rotateZ(-12deg); }
+  50% { transform: rotateX(23deg) rotateZ(12deg); }
+}
 
 /* padding-top avec env(safe-area-inset-top) — même raison que .nav
    ci-dessus : sans ça, le sélecteur de lieu/la recherche passent sous la
