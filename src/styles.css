@@ -339,7 +339,12 @@ p { margin: 0 0 8px; line-height: 1.5; }
    en cylindre via rotateY/translateZ, pas un simple rotateY à plat qui
    se serait aplati à 90°/270° façon carte qui se retourne). ---------- */
 .pwa-splash { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--navy); }
-.pwa-splash-stage { position: relative; width: 96px; height: 96px; perspective: 420px; }
+/* border-radius + overflow:hidden : la technique (tranches verticales en
+   cylindre, voir PwaSplash.jsx) produit géométriquement un cylindre, pas
+   une sphère — les bords haut/bas restent plats. Masqué par ce cercle
+   (retour utilisateur : "c'est un cylindre et plus un ballon ?"), on ne
+   voit plus que la silhouette ronde, qui lit comme un vrai ballon. */
+.pwa-splash-stage { position: relative; width: 96px; height: 96px; perspective: 420px; border-radius: 100%; overflow: hidden; }
 /* Inclinaison fixe de l'axe (façon axe terrestre, ~23°) — sans ça, la
    rotation se fait exactement à plat autour d'un axe vertical et lit comme
    un plateau tournant plutôt qu'une planète qui tourne sur elle-même
@@ -358,8 +363,15 @@ p { margin: 0 0 8px; line-height: 1.5; }
   position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
   animation: pwa-splash-spin 1.6s linear infinite;
 }
+/* Dégradé paper -> navy sur toute la surface du ballon (pas un simple
+   aplat navy) — même structure que .header-block du site, demandé
+   explicitement ("le ballon doit aussi etre degradé"). Posé en fond par
+   défaut sur chaque tranche ; les tranches de face superposent en plus le
+   tracé du logo par-dessus (voir PwaSplash.jsx, 2 couches de background). */
 .pwa-splash-slice {
-  position: absolute; top: 0; background-repeat: no-repeat; background-color: var(--navy);
+  position: absolute; top: 0; background-repeat: no-repeat;
+  background-image: linear-gradient(to bottom, var(--paper), var(--navy) 90%);
+  background-size: 100% 100%;
   backface-visibility: hidden;
 }
 /* Ombrage fixe (ne tourne pas avec le globe) façon bille éclairée d'en

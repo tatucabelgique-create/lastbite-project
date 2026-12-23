@@ -1619,6 +1619,41 @@ noms de fichiers qu'avant, aucune référence à changer dans `index.html`/
 (tracé seul, sans remplissage) — pas concerné par ce changement, pas
 demandé.
 
+## Splash PWA aligné sur le nouveau favicon (2026-12-23)
+
+Suite au favicon/icônes officiels (voir section précédente), demande
+logique de l'utilisateur : "du coup il faut modifier le splash lors du
+lancement de l'app" — le ballon qui tourne utilisait encore un "LB"
+générique (texte SVG, majuscules, sans morsure), incohérent avec le
+nouveau favicon.
+
+`public/splash-lb-outline.svg` régénéré à partir des mêmes tracés réels
+extraits de `logo.svg` (L + b, espacement resserré, voir section
+précédente) — mais en **contour seul** (`fill="none"`, `stroke`, pas de
+remplissage) pour garder le style déjà validé du splash ("les lettre
+doivent etre ... uniquement le tracé des lettres"). Les 2 sous-tracés du
+"b" (bordure extérieure mordue + trou intérieur) sont tous deux tracés en
+contour plutôt que combinés en `fill-rule="evenodd"` (qui n'aurait aucun
+sens sans remplissage) — donne un cercle intérieur + une bordure mordue,
+bien lisible. Aucun changement dans `PwaSplash.jsx` : le viewBox du
+nouveau SVG a été dimensionné pour rester compatible avec le même
+mapping carré (face avant) déjà en place.
+
+Vérifié en local (délai artificiel + isStandalone forcé, retirés avant
+commit) : le ballon tourne avec "Lb" en contour honey, morsure bien
+visible sur le "b", rendu cohérent avec le favicon.
+
+## Ballon du splash : dégradé + L navy + correction cylindre (2026-12-23)
+
+Suite au nouveau favicon, 2 demandes :
+1. "le ballon doit aussi etre degradé et le L en navy" — `splash-lb-outline.svg` : stroke du "L" changé de honey à navy (`#16232C`), le "b" reste honey. `.pwa-splash-slice` (styles.css) : remplace l'aplat `background-color: var(--navy)` par le même dégradé `linear-gradient(to bottom, var(--paper), var(--navy) 90%)` que `.header-block`, posé sur **chaque** tranche. Les tranches de face (logo) superposent le tracé par-dessus ce même dégradé via 2 couches de `background-image` (sans la 2e valeur, la règle par défaut aurait été écrasée plutôt que complétée) — `PwaSplash.jsx` passe de `backgroundPositionX` à `backgroundPosition` à 2 valeurs pour viser indépendamment chaque couche.
+2. "c'est un cylindre et plus un ballon ?" — remarque exacte de l'utilisateur en voyant le dégradé : la technique des tranches verticales (`rotateY`+`translateZ`) produit géométriquement un **cylindre** (bords haut/bas plats), pas une vraie sphère — ça passait inaperçu avec un aplat de couleur, mais devenait visible avec un dégradé vertical qui révèle les bords plats. Corrigé en ajoutant `border-radius: 100%; overflow: hidden;` sur `.pwa-splash-stage` : masque la silhouette en cercle, ne laisse voir que la partie ronde — lit à nouveau comme un ballon.
+
+**Point signalé, pas encore traité** : de fines stries verticales restent
+visibles sur la surface (jointures entre tranches, plus visibles
+maintenant avec le dégradé qu'avec l'ancien aplat) — l'utilisateur a été
+prévenu, pas encore tranché s'il faut les atténuer.
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du
