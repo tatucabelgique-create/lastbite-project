@@ -1556,6 +1556,17 @@ lettres honey) — le fond navy de l'icône se fond dans le navy de la page
 affaiblies vers le navy derrière, exactement l'effet demandé, sans
 dupliquer le dessin du logo en CSS pur.
 
+**Correction finale — tracé seul, pas un remplissage** : "non les lettres
+sont pleines il faudrait uniquement le tracé des lettres" — l'opacité
+réduite (0.5) sur l'icône pleine ne suffisait pas, les lettres restaient
+visuellement "remplies". Remplacé par un nouvel asset dédié
+`public/splash-lb-outline.svg` ("LB" en `<text>` SVG, `fill="none"`,
+`stroke="#e8a33d"`) — fond transparent, laisse le navy de la tranche
+apparaître aussi bien derrière qu'à l'intérieur des lettres (contrairement
+à l'icône pleine `icon-192.png`, qui reste inchangée pour l'icône d'app/
+favicon, seul le splash utilise ce nouveau tracé). Opacité retirée
+(plus nécessaire, le contour seul donne déjà l'effet voulu).
+
 ## À faire / points ouverts
 
 - **SEO — 2 points laissés ouverts volontairement** (audit du

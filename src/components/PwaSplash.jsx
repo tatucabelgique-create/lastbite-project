@@ -24,7 +24,13 @@ const LOGO_WIDTH = FRONT_SLICES * SLICE_WIDTH;
 const FRONT_HALF = Math.floor(FRONT_SLICES / 2);
 
 export default function PwaSplash() {
-  const iconUrl = `${import.meta.env.BASE_URL}icon-192.png`;
+  // Tracé seul (fill="none", juste le contour honey) plutôt que l'icône
+  // pleine (icon-192.png, lettres remplies) — retour utilisateur : "les
+  // lettre doivent etre ... uniquement le tracé des lettres", pas un
+  // remplissage honey même en transparence (déjà essayé, rejeté : "les
+  // lettres sont pleines"). Fichier dédié au splash, icon-192.png reste
+  // inchangée pour l'icône d'app/favicon.
+  const iconUrl = `${import.meta.env.BASE_URL}splash-lb-outline.svg`;
 
   return (
     <div className="pwa-splash">
@@ -50,14 +56,6 @@ export default function PwaSplash() {
                         backgroundImage: `url(${iconUrl})`,
                         backgroundSize: `${LOGO_WIDTH}px ${DIAMETER}px`,
                         backgroundPositionX: -((offset + FRONT_HALF) * SLICE_WIDTH),
-                        // Opacité réduite sur l'image entière (fond navy +
-                        // lettres honey) plutôt que recréer le texte en CSS :
-                        // le fond navy de l'icône se fond dans le navy de la
-                        // page (aucune différence visible), et seules les
-                        // lettres honey se retrouvent affaiblies vers le
-                        // navy derrière — effet "honey en transparence dans
-                        // le navy" demandé, sans dupliquer le dessin du logo.
-                        opacity: 0.5,
                       }
                     : null),
                 }}
