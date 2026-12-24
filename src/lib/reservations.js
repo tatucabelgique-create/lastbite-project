@@ -34,18 +34,28 @@ export async function releaseReservation(reservationId) {
   if (error) throw error;
 }
 
-// Onglet Profil (PWA) — même angle mort que côté commerçant : un client
-// connecté n'avait aucun moyen de revoir ses réservations passées (code de
-// retrait compris) une fois sorti de l'écran de confirmation post-paiement.
-// Policy RLS "customers can read their own reservations" (schema-06) ne
-// renvoie déjà que les réservations du user_id connecté, pas besoin de
-// filtrer ici.
-export async function getCustomerReservations() {
+// Onglet Profil (PWA, exclusivement client) — même angle mort que côté
+// commerçant : un client connecté n'avait aucun moyen de revoir ses
+// réservations passées (code de retrait compris) une fois sorti de l'écran
+// de confirmation post-paiement.
+//
+// Bug critique trouvé en conditions réelles : se fier uniquement à la policy
+// RLS "customers can read their own reservations" ne suffit pas — il existe
+// AUSSI "merchants can read reservations on their own bags" sur la même
+// table, et Postgres combine plusieurs policies permissives avec un OU. Un
+// compte qui est à la fois client ET commerçant (cas réel : un commerçant
+// test qui ouvre aussi le PWA avec son propre email) voyait donc ici, dans
+// SON "Mes réservations" côté client, également TOUTES les réservations
+// faites par d'AUTRES clients sur ses propres sachets commerçant — alors que
+// le PWA est exclusivement un espace client, jamais commerçant. Le filtre
+// explicite ci-dessous ferme cette fuite indépendamment des policies RLS.
+export async function getCustomerReservations(userId) {
   const { data, error } = await supabase
     .from("reservations")
     .select(
       "id, quantity, pickup_code, payment_status, status, created_at, bags(merchant_id, title, original_price_cents, price_cents, merchants(business_name, logo_url)), reviews(rating)"
     )
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
@@ -54,14 +64,21 @@ export async function getCustomerReservations() {
 // Tableau de bord commerçant — jusqu'ici MerchantDashboard.jsx n'affichait
 // que "Mes sachets" (stock restant), jamais qui avait réservé ni son code de
 // retrait, alors que la FAQ promet déjà "le commerçant le valide
-// instantanément sur son espace". Pas besoin de filtrer par merchant_id
-// explicitement ici : la policy RLS "merchants can read reservations on
-// their own bags" (schema-01-baseline.sql) ne renvoie déjà que les
-// réservations des sachets du commerçant connecté.
-export async function getMerchantReservations() {
+// instantanément sur son espace".
+//
+// Même filtre explicite que getCustomerReservations ci-dessus, et pour la
+// même raison symétrique : la policy RLS "customers can read their own
+// reservations" pourrait sinon faire remonter ici les réservations
+// personnelles (côté client) d'un commerçant qui a aussi déjà réservé des
+// sachets ailleurs avec son propre email, mélangées à celles de ses vrais
+// clients. "bags!inner" force une jointure interne pour que le filtre sur
+// bags.merchant_id s'applique réellement (PostgREST n'applique pas un
+// .eq() sur une ressource imbriquée en simple left join).
+export async function getMerchantReservations(merchantId) {
   const { data, error } = await supabase
     .from("reservations")
-    .select("id, email, quantity, pickup_code, payment_status, status, created_at, bags(title)")
+    .select("id, email, quantity, pickup_code, payment_status, status, created_at, bags!inner(title, merchant_id)")
+    .eq("bags.merchant_id", merchantId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;

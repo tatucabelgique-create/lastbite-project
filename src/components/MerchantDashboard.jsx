@@ -62,7 +62,7 @@ export default function MerchantDashboard({ merchant }) {
 
   async function refresh() {
     setBags(await getMerchantBags(merchant.id));
-    setReservations(await getMerchantReservations());
+    setReservations(await getMerchantReservations(merchant.id));
   }
 
   useEffect(() => {

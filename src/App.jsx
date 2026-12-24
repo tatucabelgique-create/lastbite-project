@@ -234,7 +234,7 @@ export default function App() {
     setCustomerProfile(null);
     if (publicTab !== "profil" || !user) return;
     const requestedUserId = user.id;
-    getCustomerReservations()
+    getCustomerReservations(requestedUserId)
       .then((data) => {
         if (requestedUserId === userIdRef.current) setMyReservations(data);
       })
@@ -923,7 +923,7 @@ export default function App() {
                               <ReviewForm
                                 reservationId={r.id}
                                 merchantId={r.bags.merchant_id}
-                                onDone={() => getCustomerReservations().then(setMyReservations)}
+                                onDone={() => getCustomerReservations(user.id).then(setMyReservations)}
                               />
                             ))}
                         </div>
@@ -1233,7 +1233,7 @@ export default function App() {
         {showReservationsModal && myReservations && (
           <ReservationsModal
             reservations={myReservations}
-            onReviewDone={() => getCustomerReservations().then(setMyReservations).catch(() => {})}
+            onReviewDone={() => getCustomerReservations(user.id).then(setMyReservations).catch(() => {})}
             onClose={() => setShowReservationsModal(false)}
           />
         )}
