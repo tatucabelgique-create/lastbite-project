@@ -34,6 +34,7 @@ import ReservationsModal from "./components/ReservationsModal.jsx";
 import AccountDetailsModal from "./components/AccountDetailsModal.jsx";
 import { getMyProfile, saveMyProfileField } from "./lib/customerProfile";
 import RecommendBusinessModal from "./components/RecommendBusinessModal.jsx";
+import CustomerServiceModal from "./components/CustomerServiceModal.jsx";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -169,6 +170,7 @@ export default function App() {
   const [showReservationsModal, setShowReservationsModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showRecommendModal, setShowRecommendModal] = useState(false);
+  const [showCustomerServiceModal, setShowCustomerServiceModal] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const { favoriteIds, toggleFavorite } = useFavorites(user);
   // undefined = pas encore vérifié — is_admin() reste false pour un visiteur
@@ -951,7 +953,7 @@ export default function App() {
                     </span>
                     <span className="settings-row-chevron">›</span>
                   </button>
-                  <button type="button" className="settings-row" onClick={() => setPublicTab("aide")}>
+                  <button type="button" className="settings-row" onClick={() => setShowCustomerServiceModal(true)}>
                     <span className="settings-row-text">
                       <b>{t("pwa.customerService")}</b>
                     </span>
@@ -1204,6 +1206,10 @@ export default function App() {
         )}
 
         {showRecommendModal && <RecommendBusinessModal userId={user?.id} onClose={() => setShowRecommendModal(false)} />}
+
+        {showCustomerServiceModal && (
+          <CustomerServiceModal latestReservation={myReservations?.[0]} onClose={() => setShowCustomerServiceModal(false)} />
+        )}
 
         <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
         {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
