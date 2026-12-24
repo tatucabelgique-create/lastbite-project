@@ -186,8 +186,22 @@ export default function App() {
   // anonyme ou un compte normal, voir db/schema-10-admin-verification.sql.
   const [isAdmin, setIsAdmin] = useState(undefined);
 
+  // Même classe de bug que "Mes réservations" (voir plus bas) : checkIsAdmin()
+  // vérifie la session active au moment de l'appel, pas un compte précis —
+  // une réponse en retard après un changement de compte sur le même
+  // appareil pourrait appliquer le statut admin du compte A au compte B
+  // devenu courant entre-temps. Plus grave ici qu'un simple affichage, d'où
+  // la même protection.
   useEffect(() => {
-    checkIsAdmin().then(setIsAdmin);
+    setIsAdmin(undefined);
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+    const requestedUserId = user.id;
+    checkIsAdmin().then((result) => {
+      if (requestedUserId === userIdRef.current) setIsAdmin(result);
+    });
   }, [user]);
 
   useEffect(() => {

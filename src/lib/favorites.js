@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 
 export async function getMyFavoriteMerchantIds(userId) {
@@ -23,10 +23,21 @@ export async function removeFavorite(userId, merchantId) {
 // d'interrompre la navigation avec un message d'erreur pour ça.
 export function useFavorites(user) {
   const [favoriteIds, setFavoriteIds] = useState(new Set());
+  // Même protection que isAdmin/myReservations dans App.jsx : ignore une
+  // réponse réseau en retard si l'utilisateur a changé entre-temps (même
+  // téléphone, déconnexion puis reconnexion avec un autre compte).
+  const userIdRef = useRef(null);
 
   useEffect(() => {
-    if (user) getMyFavoriteMerchantIds(user.id).then(setFavoriteIds);
-    else setFavoriteIds(new Set());
+    userIdRef.current = user?.id ?? null;
+    if (!user) {
+      setFavoriteIds(new Set());
+      return;
+    }
+    const requestedUserId = user.id;
+    getMyFavoriteMerchantIds(user.id).then((ids) => {
+      if (requestedUserId === userIdRef.current) setFavoriteIds(ids);
+    });
   }, [user]);
 
   const toggleFavorite = useCallback(
