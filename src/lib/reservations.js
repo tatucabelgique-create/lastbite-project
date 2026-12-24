@@ -44,7 +44,7 @@ export async function getCustomerReservations() {
   const { data, error } = await supabase
     .from("reservations")
     .select(
-      "id, quantity, pickup_code, payment_status, status, created_at, bags(merchant_id, title, original_price_cents, price_cents, merchants(business_name)), reviews(rating)"
+      "id, quantity, pickup_code, payment_status, status, created_at, bags(merchant_id, title, original_price_cents, price_cents, merchants(business_name, logo_url)), reviews(rating)"
     )
     .order("created_at", { ascending: false });
   if (error) throw error;

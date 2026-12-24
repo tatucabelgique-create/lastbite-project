@@ -30,6 +30,8 @@ import PwaSplash from "./components/PwaSplash.jsx";
 import PickupTimeModal from "./components/PickupTimeModal.jsx";
 import DietModal from "./components/DietModal.jsx";
 import SortModal from "./components/SortModal.jsx";
+import ReservationsModal from "./components/ReservationsModal.jsx";
+import AccountDetailsModal from "./components/AccountDetailsModal.jsx";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -161,7 +163,8 @@ export default function App() {
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [ratings, setRatings] = useState({});
   const [myReservations, setMyReservations] = useState(null);
-  const [showAllReservations, setShowAllReservations] = useState(false);
+  const [showReservationsModal, setShowReservationsModal] = useState(false);
+  const [showAccountModal, setShowAccountModal] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const { favoriteIds, toggleFavorite } = useFavorites(user);
   // undefined = pas encore vérifié — is_admin() reste false pour un visiteur
@@ -839,17 +842,10 @@ export default function App() {
 
               {user && (
                 <div className="panel">
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                    <h2 style={{ margin: 0 }}>{t("pwa.myReservations")}</h2>
-                    {myReservations?.length > 1 && (
-                      <button type="button" className="link-btn" onClick={() => setShowAllReservations((v) => !v)}>
-                        {showAllReservations ? t("common.showLess") : t("pwa.seeAll")}
-                      </button>
-                    )}
-                  </div>
+                  <h2 style={{ marginBottom: 10 }}>{t("pwa.myReservations")}</h2>
                   {myReservations === null && <p className="page-sub">{t("app.loading")}</p>}
                   {myReservations?.length === 0 && <p className="page-sub">{t("pwa.noReservations")}</p>}
-                  {(showAllReservations ? myReservations : myReservations?.slice(0, 1))?.map((r) => {
+                  {myReservations?.slice(0, 1).map((r) => {
                     const alreadyReviewed = r.reviews?.[0]?.rating;
                     return (
                       <div key={r.id} className="my-bag">
@@ -902,36 +898,45 @@ export default function App() {
                 </div>
               )}
 
+              {/* Liste façon TGTG (capture fournie) : "Toutes les commandes" /
+                  "Détails du compte" / "Recommander un commerce" / "Service
+                  client" — chaque ligne ouvre son propre contenu plutôt que
+                  de tout garder visible en permanence. */}
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>{t("pwa.accountDetails")}</h2>
-                {user && (
-                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                    {t("pwa.loggedInAs")} <b>{user.email}</b>
-                  </p>
-                )}
-                {user && (
-                  <button type="button" className="btn secondary block" style={{ marginBottom: 10 }} onClick={() => setShowNotificationSettings(true)}>
-                    {t("pwa.notifications")}
-                  </button>
-                )}
-                <div style={{ display: "flex", gap: 10, marginBottom: user ? 10 : 0 }}>
-                  <span className="page-sub" style={{ alignSelf: "center", marginRight: 2 }}>
-                    {t("pwa.language")}
-                  </span>
-                  <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
-                    FR
-                  </button>
-                  <button type="button" className={`nav-lang ${lang === "de" ? "active" : ""}`} onClick={() => setLang("de")}>
-                    DE
+                <div className="settings-list">
+                  {user && (
+                    <button type="button" className="settings-row" onClick={() => setShowReservationsModal(true)}>
+                      <span className="settings-row-text">
+                        <b>{t("pwa.myReservations")}</b>
+                        <small>
+                          {myReservations?.length ?? 0} {t("pwa.statOrders")}
+                        </small>
+                      </span>
+                      <span className="settings-row-chevron">›</span>
+                    </button>
+                  )}
+                  {user && (
+                    <button type="button" className="settings-row" onClick={() => setShowAccountModal(true)}>
+                      <span className="settings-row-text">
+                        <b>{t("pwa.accountDetails")}</b>
+                      </span>
+                      <span className="settings-row-chevron">›</span>
+                    </button>
+                  )}
+                  <a className="settings-row" href="mailto:contact@lastbite.eu?subject=Suggestion%20de%20commerce">
+                    <span className="settings-row-text">
+                      <b>{t("pwa.recommendBusiness")}</b>
+                    </span>
+                    <span className="settings-row-chevron">›</span>
+                  </a>
+                  <button type="button" className="settings-row" onClick={() => setPublicTab("aide")}>
+                    <span className="settings-row-text">
+                      <b>{t("pwa.customerService")}</b>
+                    </span>
+                    <span className="settings-row-chevron">›</span>
                   </button>
                 </div>
-                {user && (
-                  <button type="button" className="btn secondary block" onClick={logout}>
-                    {t("common.logout")}
-                  </button>
-                )}
               </div>
-
             </div>
           )}
 
@@ -1147,6 +1152,31 @@ export default function App() {
             onChange={setBrowseSort}
             onClear={() => setBrowseSort("relevance")}
             onClose={() => setShowSortModal(false)}
+          />
+        )}
+
+        {showReservationsModal && myReservations && (
+          <ReservationsModal
+            reservations={myReservations}
+            onReviewDone={() => getCustomerReservations().then(setMyReservations).catch(() => {})}
+            onClose={() => setShowReservationsModal(false)}
+          />
+        )}
+
+        {showAccountModal && (
+          <AccountDetailsModal
+            user={user}
+            lang={lang}
+            setLang={setLang}
+            onNotifications={() => {
+              setShowAccountModal(false);
+              setShowNotificationSettings(true);
+            }}
+            onLogout={() => {
+              setShowAccountModal(false);
+              logout();
+            }}
+            onClose={() => setShowAccountModal(false)}
           />
         )}
 
