@@ -21,10 +21,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install
       - run: sed -i "s/__BUILD_ID__/${{ github.sha }}/" public/sw.js
       # 2 builds distincts (étape 3 de la migration apps/web/apps/pwa/packages/shared,
@@ -39,8 +39,8 @@ jobs:
           # Clé publique VAPID — conçue pour être publique (la clé privée reste secrète côté Edge Function).
           VITE_VAPID_PUBLIC_KEY: BDK-4wWfUPwFrDfmqQ084nHCS_5jVnzhp3umwKxxDJWkCTTW9S_agZrc12lxkrpa3ktQQ4uah73CVFHbFhGjLtM
       - run: mkdir -p apps/web/dist/app && cp -r apps/pwa/dist/. apps/web/dist/app/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
