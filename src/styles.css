@@ -493,6 +493,36 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .category-pill-option.active .emoji { background: var(--honey); }
 .category-modal-footer { display: flex; gap: 10px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); flex-shrink: 0; }
 .category-modal-footer .btn { flex: 1; }
+
+/* ---------- Modale de filtre "Heure de collecte" (Parcourir) — même sheet
+   que la modale Catégorie ci-dessus, contenu différent : toggle jour +
+   molette d'heures façon time picker natif (scroll-snap), fidèle à la
+   capture TGTG fournie par l'utilisateur. ---------- */
+.pickup-day-row { display: flex; gap: 10px; margin-bottom: 8px; }
+.pickup-day-btn {
+  flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 100px; padding: 12px;
+  font-size: 15px; font-weight: 700; color: var(--ink); font-family: inherit;
+}
+.pickup-day-btn.active { background: var(--navy); color: var(--paper); border-color: var(--navy); }
+.hour-wheel-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 28px 0 20px; }
+.hour-wheel-sep { font-size: 18px; font-weight: 700; color: var(--ink-dim); }
+.hour-wheel-col { position: relative; width: 120px; height: 220px; } /* 220 = 5 lignes de 44px */
+.hour-wheel-highlight {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  height: 44px; background: rgba(22, 35, 44, 0.06); border-radius: 12px; pointer-events: none;
+}
+.hour-wheel {
+  position: relative; width: 100%; height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+}
+.hour-wheel::-webkit-scrollbar { display: none; }
+.hour-wheel-item {
+  height: 44px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+  font-size: 26px; font-weight: 700; color: rgba(22, 35, 44, 0.28); scroll-snap-align: center; transition: color 0.15s;
+}
+.hour-wheel-item.active { color: var(--ink); }
 /* ---------- FAQ accordéon (onglet Aide, PWA) — même pattern que
    relief.lu (HelpFaqModal.jsx/.help-faq), adapté au fond clair ici (la
    version relief.lu est sur fond navy). ---------- */

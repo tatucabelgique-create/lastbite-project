@@ -27,6 +27,7 @@ import AdminView from "./components/AdminView.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import BagCarousel from "./components/BagCarousel.jsx";
 import PwaSplash from "./components/PwaSplash.jsx";
+import PickupTimeModal from "./components/PickupTimeModal.jsx";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -84,6 +85,14 @@ export default function App() {
   // activeCategory ci-dessus — fidèle à la capture TGTG fournie.
   const [browseSubcategory, setBrowseSubcategory] = useState(""); // "" = toutes
   const [showCategoryModal, setShowCategoryModal] = useState(false);
+  // Filtre "Heure de collecte" (même capture TGTG) : null = inactif, sinon
+  // "today"/"tomorrow" + un créneau horaire (from/to en heure pleine,
+  // 0-23). to <= from est traité comme "jusqu'à minuit" plutôt qu'un
+  // retour en arrière dans le temps — voir browseBags plus bas.
+  const [browsePickupDay, setBrowsePickupDay] = useState(null);
+  const [browsePickupFrom, setBrowsePickupFrom] = useState(0);
+  const [browsePickupTo, setBrowsePickupTo] = useState(0);
+  const [showPickupTimeModal, setShowPickupTimeModal] = useState(false);
   const [browseNowOnly, setBrowseNowOnly] = useState(false);
   const [browseSort, setBrowseSort] = useState("distance"); // "distance" | "closing"
   const [browseView, setBrowseView] = useState("map"); // "map" | "list"
@@ -264,15 +273,23 @@ export default function App() {
     e.preventDefault();
     setReserveLoading(true);
     setReserveError("");
+    // Suit la réservation dès que reserveBag a réussi — si createCheckoutSession
+    // échoue ensuite (panne réseau, Edge Function en erreur...), aucune session
+    // Stripe n'a été créée : le webhook checkout.session.expired ne se
+    // déclenchera donc jamais pour libérer le stock. Sans ce filet, le stock
+    // restait décrémenté pour toujours.
+    let reservationId;
     try {
       // reserveBag décrémente déjà le stock (payment_status='pending') — si
       // la redirection Stripe échoue ou si le client annule, releaseReservation
       // (déclenché au retour sur ?paid=0, voir le useEffect plus haut) remet
       // le sachet en stock.
       const result = await reserveBag(reserving.id, reserveEmail.trim(), 1, user?.id);
-      const url = await createCheckoutSession(result.reservation_id);
+      reservationId = result.reservation_id;
+      const url = await createCheckoutSession(reservationId);
       window.location.href = url;
     } catch (err) {
+      if (reservationId) releaseReservation(reservationId).catch(() => {});
       setReserveError(err.message || "Une erreur est survenue.");
       setReserveLoading(false);
     }
@@ -394,6 +411,20 @@ export default function App() {
   const browseBags = useMemo(() => {
     let list = sortedBags;
     if (browseSubcategory) list = list.filter((b) => b.subcategory === browseSubcategory);
+    if (browsePickupDay) {
+      const dayStart = new Date();
+      dayStart.setHours(0, 0, 0, 0);
+      if (browsePickupDay === "tomorrow") dayStart.setDate(dayStart.getDate() + 1);
+      const rangeStart = new Date(dayStart);
+      rangeStart.setHours(browsePickupFrom);
+      const rangeEnd = new Date(dayStart);
+      rangeEnd.setHours(browsePickupTo > browsePickupFrom ? browsePickupTo : 24);
+      // Un panier "matche" s'il reste au moins une heure de retrait en
+      // commun avec le créneau choisi (chevauchement d'intervalles), pas
+      // seulement s'il commence dedans — un panier retirable de 18h à 20h
+      // doit remonter pour un filtre "17h-19h".
+      list = list.filter((b) => new Date(b.pickup_start) < rangeEnd && new Date(b.pickup_end) > rangeStart);
+    }
     if (browseNowOnly) {
       const now = Date.now();
       list = list.filter((b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime());
@@ -402,7 +433,7 @@ export default function App() {
       list = [...list].sort((a, b) => new Date(a.pickup_end) - new Date(b.pickup_end));
     }
     return list;
-  }, [sortedBags, browseSubcategory, browseNowOnly, browseSort]);
+  }, [sortedBags, browseSubcategory, browsePickupDay, browsePickupFrom, browsePickupTo, browseNowOnly, browseSort]);
 
   if (view === "merchant" || view === "admin") {
     return (
@@ -590,6 +621,13 @@ export default function App() {
                   onClick={() => setShowCategoryModal(true)}
                 >
                   {selectedSubcategoryLabel ? `${selectedSubcategoryLabel.emoji} ${t(selectedSubcategoryLabel.labelKey)}` : t("pwa.category")}
+                </button>
+                <button
+                  type="button"
+                  className={`category-filter-btn ${browsePickupDay ? "active" : ""}`}
+                  onClick={() => setShowPickupTimeModal(true)}
+                >
+                  {browsePickupDay === "today" ? t("pwa.today") : browsePickupDay === "tomorrow" ? t("pwa.tomorrow") : t("pwa.pickupTime")}
                 </button>
                 <button
                   type="button"
@@ -953,6 +991,23 @@ export default function App() {
               </div>
             </div>
           </div>
+        )}
+
+        {showPickupTimeModal && (
+          <PickupTimeModal
+            day={browsePickupDay}
+            from={browsePickupFrom}
+            to={browsePickupTo}
+            onDayChange={setBrowsePickupDay}
+            onFromChange={setBrowsePickupFrom}
+            onToChange={setBrowsePickupTo}
+            onClear={() => {
+              setBrowsePickupDay(null);
+              setBrowsePickupFrom(0);
+              setBrowsePickupTo(0);
+            }}
+            onClose={() => setShowPickupTimeModal(false)}
+          />
         )}
 
         <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
