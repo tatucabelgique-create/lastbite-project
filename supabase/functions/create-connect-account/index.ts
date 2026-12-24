@@ -78,8 +78,10 @@ Deno.serve(async (req) => {
 
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${base}/app.html?view=merchant`,
-      return_url: `${base}/app.html?view=merchant&stripe_onboarding=1`,
+      // app.html a été retiré le 2026-12-20 (fusionné dans index.html) —
+      // même correctif que create-checkout-session (404 sinon).
+      refresh_url: `${base}/?view=merchant`,
+      return_url: `${base}/?view=merchant&stripe_onboarding=1`,
       type: "account_onboarding",
     });
 

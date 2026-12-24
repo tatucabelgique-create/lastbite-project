@@ -73,8 +73,11 @@ Deno.serve(async (req) => {
         },
       ],
       metadata: { reservation_id: reservation.id },
-      success_url: `${base}/app.html?paid=1&reservation=${reservation.id}`,
-      cancel_url: `${base}/app.html?paid=0&reservation=${reservation.id}`,
+      // app.html a été retiré le 2026-12-20 (fusionné dans index.html, page
+      // unique) — ces URLs pointaient encore vers un fichier qui n'existe
+      // plus, provoquant un vrai 404 GitHub Pages juste après paiement.
+      success_url: `${base}/?paid=1&reservation=${reservation.id}`,
+      cancel_url: `${base}/?paid=0&reservation=${reservation.id}`,
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       ...(canSplit && {
         payment_intent_data: {

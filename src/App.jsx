@@ -211,6 +211,15 @@ export default function App() {
     // peut être revenu avant la confirmation), d'où la vérification de
     // payment_status en base plutôt que de se fier au seul paramètre d'URL.
     const params = new URLSearchParams(window.location.search);
+    // Retour d'onboarding Stripe Connect (voir create-connect-account,
+    // refresh_url/return_url) — sans ça, le commerçant revenait sur
+    // l'accueil public après avoir connecté Stripe au lieu de retrouver son
+    // tableau de bord (le "?view=merchant" de l'URL n'était lu nulle part).
+    if (params.get("view") === "merchant") {
+      window.history.replaceState(null, "", window.location.pathname);
+      setMerchantIntent("login");
+      setView("merchant");
+    }
     const reservationId = params.get("reservation");
     const paid = params.get("paid");
     if (reservationId) {
