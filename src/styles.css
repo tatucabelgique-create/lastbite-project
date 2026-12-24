@@ -303,6 +303,20 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .chip-pending, .chip-confirmed { background: rgba(232, 163, 61, 0.15); color: var(--honey-dim); }
 .chip-failed, .chip-no_show { background: rgba(194, 59, 46, 0.1); color: var(--red); }
 
+/* ---------- Onglet Profil (PWA) — refonte façon TGTG : rangée de
+   compteurs (réservations/commerces/économies), lien "Voir tout" texte au
+   lieu d'un bouton plein, étoiles déjà données affichées en lecture seule
+   une fois l'avis posté. ---------- */
+.profile-stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
+.profile-stat {
+  flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px;
+  display: flex; flex-direction: column; gap: 2px; text-align: center;
+}
+.profile-stat b { font-size: 20px; font-weight: 800; color: var(--ink); }
+.profile-stat span { font-size: 11px; color: var(--ink-dim); }
+.link-btn { background: none; border: none; color: var(--navy); font-weight: 700; font-size: 13px; font-family: inherit; text-decoration: underline; }
+.profile-review-given { font-size: 16px; color: var(--honey); margin-top: 6px; letter-spacing: 1px; }
+
 /* ---------- Footer façon TGTG : grand wordmark de marque sur le même
    dégradé que .header-block, liens discrets en dessous — demandé par
    l'utilisateur sur capture d'écran du vrai footer TGTG, adapté aux

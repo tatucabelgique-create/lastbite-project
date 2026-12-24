@@ -34,6 +34,23 @@ export async function releaseReservation(reservationId) {
   if (error) throw error;
 }
 
+// Onglet Profil (PWA) — même angle mort que côté commerçant : un client
+// connecté n'avait aucun moyen de revoir ses réservations passées (code de
+// retrait compris) une fois sorti de l'écran de confirmation post-paiement.
+// Policy RLS "customers can read their own reservations" (schema-06) ne
+// renvoie déjà que les réservations du user_id connecté, pas besoin de
+// filtrer ici.
+export async function getCustomerReservations() {
+  const { data, error } = await supabase
+    .from("reservations")
+    .select(
+      "id, quantity, pickup_code, payment_status, status, created_at, bags(merchant_id, title, original_price_cents, price_cents, merchants(business_name)), reviews(rating)"
+    )
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
 // Tableau de bord commerçant — jusqu'ici MerchantDashboard.jsx n'affichait
 // que "Mes sachets" (stock restant), jamais qui avait réservé ni son code de
 // retrait, alors que la FAQ promet déjà "le commerçant le valide

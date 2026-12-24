@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geolocation";
 import { consumePendingView, getCurrentUser, onAuthChange, logout } from "./lib/auth";
-import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
+import { reserveBag, getReservation, releaseReservation, getCustomerReservations } from "./lib/reservations";
 import { createCheckoutSession } from "./lib/payments";
 import { useFavorites } from "./lib/favorites";
 import { getMerchantRatings } from "./lib/reviews";
@@ -160,6 +160,8 @@ export default function App() {
   const [showCustomerAuth, setShowCustomerAuth] = useState(false);
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [ratings, setRatings] = useState({});
+  const [myReservations, setMyReservations] = useState(null);
+  const [showAllReservations, setShowAllReservations] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const { favoriteIds, toggleFavorite } = useFavorites(user);
   // undefined = pas encore vérifié — is_admin() reste false pour un visiteur
@@ -178,6 +180,18 @@ export default function App() {
   useEffect(() => {
     getMerchantRatings().then(setRatings);
   }, []);
+
+  // Onglet Profil — un client connecté n'avait aucun moyen de revoir ses
+  // réservations passées (code de retrait compris) une fois sorti de l'écran
+  // de confirmation post-paiement. Chargé seulement à l'ouverture de l'onglet
+  // Profil (même paresse que l'abonnement push juste en dessous), pas au
+  // premier rendu de l'app.
+  useEffect(() => {
+    if (publicTab !== "profil" || !user) return;
+    getCustomerReservations()
+      .then(setMyReservations)
+      .catch(() => setMyReservations([]));
+  }, [publicTab, user]);
 
   useEffect(() => {
     if (publicTab !== "favoris" || !user || !isPushSupported()) return;
@@ -467,6 +481,25 @@ export default function App() {
     // déjà donné par sortedBags.
     return list;
   }, [sortedBags, browseSubcategory, browsePickupDay, browsePickupFrom, browsePickupTo, browseNowOnly, browseDiet, browseSort, ratings]);
+
+  // Onglet Profil — compteurs façon TGTG ("X commandes, Y commerces, Z €
+  // économisés"), calculés uniquement sur les réservations réellement payées
+  // (une réservation en attente/échouée n'a ni vraiment eu lieu ni fait
+  // économiser quoi que ce soit). L'économie réelle suppose un
+  // original_price_cents renseigné par le commerçant — si absent pour un
+  // sachet donné, sa contribution est simplement nulle plutôt que devinée.
+  const reservationStats = useMemo(() => {
+    if (!myReservations) return null;
+    const paid = myReservations.filter((r) => r.payment_status === "paid");
+    const merchantIds = new Set(paid.map((r) => r.bags?.merchant_id).filter(Boolean));
+    const savedCents = paid.reduce((sum, r) => {
+      const original = r.bags?.original_price_cents;
+      const price = r.bags?.price_cents;
+      if (original == null || price == null) return sum;
+      return sum + Math.max(0, original - price) * r.quantity;
+    }, 0);
+    return { orderCount: paid.length, merchantCount: merchantIds.size, savedCents };
+  }, [myReservations]);
 
   if (view === "merchant" || view === "admin") {
     return (
@@ -785,20 +818,72 @@ export default function App() {
 
           {publicTab === "profil" && (
             <div className="profile-tab">
-              <h2 className="content-heading">{t("common.profile")}</h2>
-              {user ? (
-                <div className="panel">
-                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
-                    {t("pwa.loggedInAs")} <b>{user.email}</b>
-                  </p>
-                  <button type="button" className="btn secondary block" style={{ marginBottom: 10 }} onClick={() => setShowNotificationSettings(true)}>
-                    {t("pwa.notifications")}
-                  </button>
-                  <button type="button" className="btn secondary block" onClick={logout}>
-                    {t("common.logout")}
-                  </button>
+              <h2 className="content-heading">{t("pwa.profileGreeting")}</h2>
+
+              {user && reservationStats && (
+                <div className="profile-stats-row">
+                  <div className="profile-stat">
+                    <b>{reservationStats.orderCount}</b>
+                    <span>{t("pwa.statOrders")}</span>
+                  </div>
+                  <div className="profile-stat">
+                    <b>{reservationStats.merchantCount}</b>
+                    <span>{t("pwa.statMerchants")}</span>
+                  </div>
+                  <div className="profile-stat">
+                    <b>{(reservationStats.savedCents / 100).toFixed(2)} €</b>
+                    <span>{t("pwa.statSaved")}</span>
+                  </div>
                 </div>
-              ) : (
+              )}
+
+              {user && (
+                <div className="panel">
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                    <h2 style={{ margin: 0 }}>{t("pwa.myReservations")}</h2>
+                    {myReservations?.length > 1 && (
+                      <button type="button" className="link-btn" onClick={() => setShowAllReservations((v) => !v)}>
+                        {showAllReservations ? t("common.showLess") : t("pwa.seeAll")}
+                      </button>
+                    )}
+                  </div>
+                  {myReservations === null && <p className="page-sub">{t("app.loading")}</p>}
+                  {myReservations?.length === 0 && <p className="page-sub">{t("pwa.noReservations")}</p>}
+                  {(showAllReservations ? myReservations : myReservations?.slice(0, 1))?.map((r) => {
+                    const alreadyReviewed = r.reviews?.[0]?.rating;
+                    return (
+                      <div key={r.id} className="my-bag">
+                        <div className="info">
+                          <b>{r.bags?.merchants?.business_name ?? r.bags?.title ?? "—"}</b>
+                          <span>
+                            {r.bags?.title} · {r.quantity} × · {t("pwa.pickupCode")} <b>{r.pickup_code}</b>
+                          </span>
+                          <span style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                            <span className={`chip-pill chip-${r.payment_status}`}>{t(`pwa.paymentStatus.${r.payment_status}`)}</span>
+                            <span className={`chip-pill chip-${r.status}`}>{t(`pwa.resaStatus.${r.status}`)}</span>
+                          </span>
+                          {r.payment_status === "paid" &&
+                            r.status !== "cancelled" &&
+                            (alreadyReviewed ? (
+                              <span className="profile-review-given">
+                                {"★".repeat(alreadyReviewed)}
+                                {"☆".repeat(5 - alreadyReviewed)}
+                              </span>
+                            ) : (
+                              <ReviewForm
+                                reservationId={r.id}
+                                merchantId={r.bags.merchant_id}
+                                onDone={() => getCustomerReservations().then(setMyReservations)}
+                              />
+                            ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {!user && (
                 <div className="panel">
                   <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
                     {t("pwa.loginPrompt")}
@@ -816,6 +901,36 @@ export default function App() {
                   </button>
                 </div>
               )}
+
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.accountDetails")}</h2>
+                {user && (
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                    {t("pwa.loggedInAs")} <b>{user.email}</b>
+                  </p>
+                )}
+                {user && (
+                  <button type="button" className="btn secondary block" style={{ marginBottom: 10 }} onClick={() => setShowNotificationSettings(true)}>
+                    {t("pwa.notifications")}
+                  </button>
+                )}
+                <div style={{ display: "flex", gap: 10, marginBottom: user ? 10 : 0 }}>
+                  <span className="page-sub" style={{ alignSelf: "center", marginRight: 2 }}>
+                    {t("pwa.language")}
+                  </span>
+                  <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
+                    FR
+                  </button>
+                  <button type="button" className={`nav-lang ${lang === "de" ? "active" : ""}`} onClick={() => setLang("de")}>
+                    DE
+                  </button>
+                </div>
+                {user && (
+                  <button type="button" className="btn secondary block" onClick={logout}>
+                    {t("common.logout")}
+                  </button>
+                )}
+              </div>
 
               <div className="panel">
                 <h2 style={{ marginBottom: 10 }}>{t("pwa.merchantSpace")}</h2>
@@ -840,18 +955,6 @@ export default function App() {
                 >
                   {t("common.partnerLogin")}
                 </button>
-              </div>
-
-              <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>{t("pwa.language")}</h2>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
-                    FR
-                  </button>
-                  <button type="button" className={`nav-lang ${lang === "de" ? "active" : ""}`} onClick={() => setLang("de")}>
-                    DE
-                  </button>
-                </div>
               </div>
             </div>
           )}
