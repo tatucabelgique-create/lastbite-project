@@ -33,3 +33,27 @@ export async function releaseReservation(reservationId) {
   const { error } = await supabase.rpc("release_reservation", { p_reservation_id: reservationId });
   if (error) throw error;
 }
+
+// Tableau de bord commerçant — jusqu'ici MerchantDashboard.jsx n'affichait
+// que "Mes sachets" (stock restant), jamais qui avait réservé ni son code de
+// retrait, alors que la FAQ promet déjà "le commerçant le valide
+// instantanément sur son espace". Pas besoin de filtrer par merchant_id
+// explicitement ici : la policy RLS "merchants can read reservations on
+// their own bags" (schema-01-baseline.sql) ne renvoie déjà que les
+// réservations des sachets du commerçant connecté.
+export async function getMerchantReservations() {
+  const { data, error } = await supabase
+    .from("reservations")
+    .select("id, email, quantity, pickup_code, payment_status, status, created_at, bags(title)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+// Même policy RLS que la lecture ci-dessus ("merchants can update
+// reservations on their own bags") couvre aussi l'update — un commerçant ne
+// peut valider que les retraits de SES propres sachets.
+export async function markReservationPickedUp(reservationId) {
+  const { error } = await supabase.from("reservations").update({ status: "picked_up" }).eq("id", reservationId);
+  if (error) throw error;
+}

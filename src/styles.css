@@ -296,6 +296,12 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .chip-active { background: rgba(47, 122, 82, 0.12); color: var(--sage); }
 .chip-sold_out { background: rgba(22, 35, 44, 0.08); color: var(--ink-dim); }
 .chip-cancelled, .chip-expired { background: rgba(194, 59, 46, 0.1); color: var(--red); }
+/* ---------- Chips du panneau "Réservations" (MerchantDashboard) — mêmes
+   couleurs sémantiques que ci-dessus, réutilisées pour payment_status et
+   reservations.status plutôt que d'inventer une 2e palette. ---------- */
+.chip-paid, .chip-picked_up { background: rgba(47, 122, 82, 0.12); color: var(--sage); }
+.chip-pending, .chip-confirmed { background: rgba(232, 163, 61, 0.15); color: var(--honey-dim); }
+.chip-failed, .chip-no_show { background: rgba(194, 59, 46, 0.1); color: var(--red); }
 
 /* ---------- Footer façon TGTG : grand wordmark de marque sur le même
    dégradé que .header-block, liens discrets en dessous — demandé par

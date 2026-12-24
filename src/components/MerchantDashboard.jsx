@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "../lib/bags";
+import { getMerchantReservations, markReservationPickedUp } from "../lib/reservations";
 import { notifyNewBag } from "../lib/notify";
 import { subcategoriesForCategory } from "../lib/subcategories";
 
@@ -12,6 +13,23 @@ const STATUS_LABEL = {
   cancelled: "Annulé",
 };
 
+const PAYMENT_STATUS_LABEL = {
+  paid: "Payé",
+  pending: "En attente",
+  failed: "Échoué",
+};
+
+const RESERVATION_STATUS_LABEL = {
+  confirmed: "Confirmée",
+  picked_up: "Récupérée",
+  cancelled: "Annulée",
+  no_show: "Non présenté",
+};
+
+function formatReservationDate(iso) {
+  return new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
 function toLocalInputValue(date) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -23,6 +41,7 @@ function toLocalInputValue(date) {
 // geste manuel et ponctuel, comme la toute première version de relief.lu.
 export default function MerchantDashboard({ merchant }) {
   const [bags, setBags] = useState(null);
+  const [reservations, setReservations] = useState(null);
   const [msg, setMsg] = useState(null);
 
   const defaultStart = toLocalInputValue(new Date(Date.now() + 60 * 60 * 1000));
@@ -43,11 +62,21 @@ export default function MerchantDashboard({ merchant }) {
 
   async function refresh() {
     setBags(await getMerchantBags(merchant.id));
+    setReservations(await getMerchantReservations());
   }
 
   useEffect(() => {
     refresh();
   }, [merchant.id]);
+
+  async function handleMarkPickedUp(reservationId) {
+    try {
+      await markReservationPickedUp(reservationId);
+      await refresh();
+    } catch (err) {
+      setMsg({ type: "error", text: err.message || "Erreur lors de la validation du retrait." });
+    }
+  }
 
   async function handlePublish(e) {
     e.preventDefault();
@@ -230,6 +259,34 @@ export default function MerchantDashboard({ merchant }) {
             </div>
           );
         })}
+      </div>
+
+      <div className="panel">
+        <h2>Réservations</h2>
+        {reservations === null && <p className="page-sub">Chargement…</p>}
+        {reservations?.length === 0 && <p className="page-sub">Aucune réservation pour l'instant.</p>}
+        {reservations?.map((r) => (
+          <div key={r.id} className="my-bag">
+            <div className="info">
+              <b>{r.bags?.title ?? "Sachet supprimé"}</b>
+              <span>
+                {r.email} · {r.quantity} sachet{r.quantity > 1 ? "s" : ""} · code <b>{r.pickup_code}</b>
+              </span>
+              <span className="page-sub" style={{ margin: 0 }}>
+                {formatReservationDate(r.created_at)}
+              </span>
+              <span style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                <span className={`chip-pill chip-${r.payment_status}`}>{PAYMENT_STATUS_LABEL[r.payment_status] || r.payment_status}</span>
+                <span className={`chip-pill chip-${r.status}`}>{RESERVATION_STATUS_LABEL[r.status] || r.status}</span>
+              </span>
+            </div>
+            {r.status === "confirmed" && r.payment_status === "paid" && (
+              <button type="button" className="btn secondary small" onClick={() => handleMarkPickedUp(r.id)}>
+                Marquer récupéré
+              </button>
+            )}
+          </div>
+        ))}
       </div>
     </>
   );
