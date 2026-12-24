@@ -37,6 +37,33 @@ export async function searchPlaces(query) {
   }
 }
 
+// Même service Photon que searchPlaces ci-dessus, mais pour "Recommander un
+// commerce" (onglet Profil) : on a besoin du nom du commerce ET de son
+// adresse complète séparément (pas un label combiné), pour les afficher sur
+// 2 lignes distinctes comme la capture TGTG fournie par l'utilisateur. Pas
+// de numéro de téléphone disponible via Photon/OpenStreetMap (contrairement
+// à Google Places, utilisé par TGTG) — volontairement absent plutôt
+// qu'inventé.
+export async function searchBusinesses(query) {
+  if (!query?.trim()) return [];
+  try {
+    const res = await fetch(`https://photon.komoot.io/api/?limit=5&lang=fr&q=${encodeURIComponent(query)}`);
+    const data = await res.json();
+    return (data.features || [])
+      .map((f) => {
+        const [lng, lat] = f.geometry.coordinates;
+        const p = f.properties || {};
+        if (!p.name) return null;
+        const street = [p.street, p.housenumber].filter(Boolean).join(" ");
+        const address = [street, p.postcode, p.city, p.country].filter(Boolean).join(", ");
+        return { name: p.name, address, lat, lng };
+      })
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 // Position actuelle du navigateur + nom lisible (reverse-geocodage Photon,
 // même service CORS-friendly que searchPlaces ci-dessus) — pattern repris
 // de relief-project/src/lib/geolocation.js (locate()/reverseGeocode()).

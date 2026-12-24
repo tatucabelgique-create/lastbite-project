@@ -33,6 +33,7 @@ import SortModal from "./components/SortModal.jsx";
 import ReservationsModal from "./components/ReservationsModal.jsx";
 import AccountDetailsModal from "./components/AccountDetailsModal.jsx";
 import { getMyProfile, saveMyProfileField } from "./lib/customerProfile";
+import RecommendBusinessModal from "./components/RecommendBusinessModal.jsx";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -167,6 +168,7 @@ export default function App() {
   const [customerProfile, setCustomerProfile] = useState(null);
   const [showReservationsModal, setShowReservationsModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [showRecommendModal, setShowRecommendModal] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const { favoriteIds, toggleFavorite } = useFavorites(user);
   // undefined = pas encore vérifié — is_admin() reste false pour un visiteur
@@ -943,12 +945,12 @@ export default function App() {
                     </span>
                     <span className="settings-row-chevron">›</span>
                   </button>
-                  <a className="settings-row" href="mailto:contact@lastbite.eu?subject=Suggestion%20de%20commerce">
+                  <button type="button" className="settings-row" onClick={() => setShowRecommendModal(true)}>
                     <span className="settings-row-text">
                       <b>{t("pwa.recommendBusiness")}</b>
                     </span>
                     <span className="settings-row-chevron">›</span>
-                  </a>
+                  </button>
                   <button type="button" className="settings-row" onClick={() => setPublicTab("aide")}>
                     <span className="settings-row-text">
                       <b>{t("pwa.customerService")}</b>
@@ -1200,6 +1202,8 @@ export default function App() {
             onClose={() => setShowAccountModal(false)}
           />
         )}
+
+        {showRecommendModal && <RecommendBusinessModal userId={user?.id} onClose={() => setShowRecommendModal(false)} />}
 
         <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
         {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
