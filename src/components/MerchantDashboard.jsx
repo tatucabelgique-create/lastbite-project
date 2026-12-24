@@ -37,6 +37,8 @@ export default function MerchantDashboard({ merchant }) {
   const [pickupStart, setPickupStart] = useState(defaultStart);
   const [pickupEnd, setPickupEnd] = useState(defaultEnd);
   const [photo, setPhoto] = useState(null);
+  const [isVegetarian, setIsVegetarian] = useState(false);
+  const [isVegan, setIsVegan] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   async function refresh() {
@@ -68,6 +70,8 @@ export default function MerchantDashboard({ merchant }) {
         pickupStart: new Date(pickupStart).toISOString(),
         pickupEnd: new Date(pickupEnd).toISOString(),
         imageUrl,
+        isVegetarian,
+        isVegan,
       });
 
       notifyNewBag(newBag);
@@ -78,6 +82,8 @@ export default function MerchantDashboard({ merchant }) {
       setOriginalPrice("15.00");
       setQuantity(1);
       setPhoto(null);
+      setIsVegetarian(false);
+      setIsVegan(false);
       setMsg({ type: "success", text: "Sachet publié." });
       await refresh();
     } catch (err) {
@@ -169,6 +175,20 @@ export default function MerchantDashboard({ merchant }) {
           <div className="field">
             <label>Photo (optionnel)</label>
             <input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+          </div>
+          <div className="field">
+            <label>Régime (optionnel)</label>
+            <div style={{ display: "flex", gap: 16 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 400 }}>
+                <input type="checkbox" checked={isVegetarian} onChange={(e) => setIsVegetarian(e.target.checked)} />
+                Végétarien
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 400 }}>
+                <input type="checkbox" checked={isVegan} onChange={(e) => setIsVegan(e.target.checked)} />
+                Vegan
+              </label>
+            </div>
+            <span className="field-hint">Aide les clients à filtrer plus finement dans l'onglet Parcourir.</span>
           </div>
           <button type="submit" className="btn block" disabled={publishing}>
             {publishing ? "…" : "Publier"}

@@ -22,7 +22,20 @@ export async function getMerchantBags(merchantId) {
 
 export async function createBag(
   merchantId,
-  { title, description, category, subcategory, priceCents, originalPriceCents, quantityTotal, pickupStart, pickupEnd, imageUrl }
+  {
+    title,
+    description,
+    category,
+    subcategory,
+    priceCents,
+    originalPriceCents,
+    quantityTotal,
+    pickupStart,
+    pickupEnd,
+    imageUrl,
+    isVegetarian,
+    isVegan,
+  }
 ) {
   // .select().single() : le sachet inséré est renvoyé pour être transmis tel
   // quel à notifyNewBag() (voir MerchantDashboard.jsx) sans requête en plus.
@@ -43,6 +56,10 @@ export async function createBag(
       pickup_start: pickupStart,
       pickup_end: pickupEnd,
       image_url: imageUrl || null,
+      // Filtre "Régime" (Parcourir) — booléens indépendants, voir
+      // schema-19-bag-diet-tags.sql.
+      is_vegetarian: !!isVegetarian,
+      is_vegan: !!isVegan,
     })
     .select()
     .single();

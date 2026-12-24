@@ -28,6 +28,8 @@ import BottomNav from "./components/BottomNav.jsx";
 import BagCarousel from "./components/BagCarousel.jsx";
 import PwaSplash from "./components/PwaSplash.jsx";
 import PickupTimeModal from "./components/PickupTimeModal.jsx";
+import DietModal from "./components/DietModal.jsx";
+import SortModal from "./components/SortModal.jsx";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -93,8 +95,18 @@ export default function App() {
   const [browsePickupFrom, setBrowsePickupFrom] = useState(0);
   const [browsePickupTo, setBrowsePickupTo] = useState(0);
   const [showPickupTimeModal, setShowPickupTimeModal] = useState(false);
+  // Filtre "Régime" — multi-sélection (un sachet peut être végétarien ET
+  // vegan), on garde donc un tableau de tags plutôt qu'un choix unique.
+  const [browseDiet, setBrowseDiet] = useState([]); // sous-ensemble de ["vegetarian", "vegan"]
+  const [showDietModal, setShowDietModal] = useState(false);
   const [browseNowOnly, setBrowseNowOnly] = useState(false);
-  const [browseSort, setBrowseSort] = useState("distance"); // "distance" | "closing"
+  // "Trier" — remplace l'ancien <select> à 2 options par la modale façon
+  // TGTG (Pertinence/Distance/Prix/Note). "relevance" ne réordonne rien de
+  // plus que l'ordre déjà donné par sortedBags (distance par défaut dès
+  // qu'une position est connue) — pas de vrai algorithme de pertinence
+  // séparé, ce n'est pas ce qui était demandé ici.
+  const [browseSort, setBrowseSort] = useState("relevance"); // "relevance" | "distance" | "price" | "rating"
+  const [showSortModal, setShowSortModal] = useState(false);
   const [browseView, setBrowseView] = useState("map"); // "map" | "list"
   const { t, lang, setLang } = useI18n();
   // Restaure la vue "merchant" après un retour de lien magique (voir
@@ -182,7 +194,7 @@ export default function App() {
     supabase
       .from("bags")
       .select(
-        "id, merchant_id, title, description, category, subcategory, price_cents, original_price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, merchants(business_name, address, postal_code, city, country, lat, lng, logo_url, banner_url)"
+        "id, merchant_id, title, description, category, subcategory, price_cents, original_price_cents, quantity_left, quantity_total, pickup_start, pickup_end, image_url, is_vegetarian, is_vegan, merchants(business_name, address, postal_code, city, country, lat, lng, logo_url, banner_url)"
       )
       .in("status", ["active", "sold_out"])
       .then(({ data }) => setBags(data || []));
@@ -429,11 +441,23 @@ export default function App() {
       const now = Date.now();
       list = list.filter((b) => new Date(b.pickup_start).getTime() <= now && now <= new Date(b.pickup_end).getTime());
     }
-    if (browseSort === "closing") {
-      list = [...list].sort((a, b) => new Date(a.pickup_end) - new Date(b.pickup_end));
+    if (browseDiet.length > 0) {
+      // OR, pas ET : cocher Végétarien + Vegan doit élargir les résultats
+      // (tout sachet qui correspond à au moins un des tags cochés), pas les
+      // restreindre à "les deux à la fois".
+      list = list.filter((b) => (browseDiet.includes("vegetarian") && b.is_vegetarian) || (browseDiet.includes("vegan") && b.is_vegan));
     }
+    if (browseSort === "distance") {
+      list = [...list].sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+    } else if (browseSort === "price") {
+      list = [...list].sort((a, b) => a.price_cents - b.price_cents);
+    } else if (browseSort === "rating") {
+      list = [...list].sort((a, b) => (ratings[b.merchant_id]?.avg ?? -1) - (ratings[a.merchant_id]?.avg ?? -1));
+    }
+    // "relevance" (Pertinence) : pas de tri supplémentaire, on garde l'ordre
+    // déjà donné par sortedBags.
     return list;
-  }, [sortedBags, browseSubcategory, browsePickupDay, browsePickupFrom, browsePickupTo, browseNowOnly, browseSort]);
+  }, [sortedBags, browseSubcategory, browsePickupDay, browsePickupFrom, browsePickupTo, browseNowOnly, browseDiet, browseSort, ratings]);
 
   if (view === "merchant" || view === "admin") {
     return (
@@ -631,15 +655,25 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  className={`category-filter-btn ${browseDiet.length > 0 ? "active" : ""}`}
+                  onClick={() => setShowDietModal(true)}
+                >
+                  {t("pwa.diet")}
+                </button>
+                <button
+                  type="button"
                   className={`filter-pill ${browseNowOnly ? "active" : ""}`}
                   onClick={() => setBrowseNowOnly((v) => !v)}
                 >
                   {t("category.now")}
                 </button>
-                <select className="filter-select" value={browseSort} onChange={(e) => setBrowseSort(e.target.value)}>
-                  <option value="distance">{t("pwa.sortDistance")}</option>
-                  <option value="closing">{t("pwa.sortClosing")}</option>
-                </select>
+                <button
+                  type="button"
+                  className={`category-filter-btn ${browseSort !== "relevance" ? "active" : ""}`}
+                  onClick={() => setShowSortModal(true)}
+                >
+                  {t("pwa.sort")}
+                </button>
               </div>
 
               <div className="browse-body">
@@ -1007,6 +1041,24 @@ export default function App() {
               setBrowsePickupTo(0);
             }}
             onClose={() => setShowPickupTimeModal(false)}
+          />
+        )}
+
+        {showDietModal && (
+          <DietModal
+            selected={browseDiet}
+            onToggle={(tag) => setBrowseDiet((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))}
+            onClear={() => setBrowseDiet([])}
+            onClose={() => setShowDietModal(false)}
+          />
+        )}
+
+        {showSortModal && (
+          <SortModal
+            value={browseSort}
+            onChange={setBrowseSort}
+            onClear={() => setBrowseSort("relevance")}
+            onClose={() => setShowSortModal(false)}
           />
         )}
 
