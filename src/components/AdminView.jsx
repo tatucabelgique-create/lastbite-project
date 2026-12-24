@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { supabase } from "@shared/lib/supabase";
 import MerchantVerification from "./MerchantVerification.jsx";
 
 // Même mécanisme que relief-project/src/components/AdminView.jsx : accès

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "../lib/bags";
-import { getMerchantReservations, markReservationPickedUp } from "../lib/reservations";
-import { notifyNewBag } from "../lib/notify";
-import { subcategoriesForCategory } from "../lib/subcategories";
+import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "@shared/lib/bags";
+import { getMerchantReservations, markReservationPickedUp } from "@shared/lib/reservations";
+import { notifyNewBag } from "@shared/lib/notify";
+import { subcategoriesForCategory } from "@shared/lib/subcategories";
 
 const CATEGORIES = ["boulangerie", "epicerie", "restaurant", "autre"];
 

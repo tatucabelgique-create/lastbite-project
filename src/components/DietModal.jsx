@@ -1,4 +1,4 @@
-import { useI18n } from "../lib/i18n.jsx";
+import { useI18n } from "@shared/lib/i18n.jsx";
 
 // Filtre "Régime" (Parcourir) — même sheet que les modales Catégorie/Heure
 // de collecte. Multi-sélection (pas un choix exclusif) : un sachet peut être

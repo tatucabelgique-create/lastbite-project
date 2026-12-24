@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { sendMagicLink, verifyOtpCode, getCurrentUser, onAuthChange, getErrorMessage } from "../lib/auth";
-import { getOwnMerchant, registerMerchant, uploadMerchantLogo, uploadMerchantBanner } from "../lib/merchants";
-import { createConnectAccount } from "../lib/payments";
-import { geocodeAddress } from "../lib/geolocation";
+import { sendMagicLink, verifyOtpCode, getCurrentUser, onAuthChange, getErrorMessage } from "@shared/lib/auth";
+import { getOwnMerchant, registerMerchant, uploadMerchantLogo, uploadMerchantBanner } from "@shared/lib/merchants";
+import { createConnectAccount } from "@shared/lib/payments";
+import { geocodeAddress } from "@shared/lib/geolocation";
 import MerchantDashboard from "./MerchantDashboard";
 
 // Même formulaire d'inscription que relief.lu (MerchantRegistrationForm.jsx)

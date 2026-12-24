@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { listMerchants, setMerchantVerified } from "../lib/merchants";
+import { listMerchants, setMerchantVerified } from "@shared/lib/merchants";
 
 // Même structure que relief-project/src/components/MerchantVerification.jsx,
 // réduite : pas d'EditMerchantModal ni d'AdminPublishBagModal (pas de champs

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { addReview } from "../lib/reviews";
-import { getErrorMessage } from "../lib/auth";
+import { addReview } from "@shared/lib/reviews";
+import { getErrorMessage } from "@shared/lib/auth";
 
 // Proposé juste après une réservation payée (voir App.jsx, modale de
 // confirmation) — un seul avis par réservation (contrainte unique en base,

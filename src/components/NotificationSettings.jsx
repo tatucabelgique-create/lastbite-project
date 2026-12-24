@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { isPushSupported, getCurrentSubscription, subscribeToPush, unsubscribeFromPush } from "../lib/push";
-import { getDailyReminderDays, setDailyReminderDays } from "../lib/dailyReminders";
+import { isPushSupported, getCurrentSubscription, subscribeToPush, unsubscribeFromPush } from "@shared/lib/push";
+import { getDailyReminderDays, setDailyReminderDays } from "@shared/lib/dailyReminders";
 
 const DAYS = [
   { iso: 1, label: "Lun" },

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { askCustomerService } from "../lib/customerServiceChat";
+import { askCustomerService } from "@shared/lib/customerServiceChat";
 
 // "Service client" (onglet Profil) — façon TGTG ("2G2G") : bulles de chat +
 // puces de suggestion. Le chip "Besoin d'aide pour une commande en cours ?"

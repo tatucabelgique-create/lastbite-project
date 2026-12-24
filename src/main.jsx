@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
-import { I18nProvider } from "./lib/i18n.jsx";
+import { I18nProvider } from "@shared/lib/i18n.jsx";
 import "./styles.css";
 
 // Bannière "Mise à jour disponible" (même pattern que relief.lu) : jamais de

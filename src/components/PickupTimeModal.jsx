@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useI18n } from "../lib/i18n.jsx";
+import { useI18n } from "@shared/lib/i18n.jsx";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const ITEM_HEIGHT = 44;

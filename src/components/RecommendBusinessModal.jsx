@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { useI18n } from "../lib/i18n.jsx";
-import { searchBusinesses } from "../lib/geolocation";
-import { submitBusinessRecommendation } from "../lib/businessRecommendations";
+import { useI18n } from "@shared/lib/i18n.jsx";
+import { searchBusinesses } from "@shared/lib/geolocation";
+import { submitBusinessRecommendation } from "@shared/lib/businessRecommendations";
 
 const REASON_KEYS = ["quality", "discounts", "otherLocations", "moreLikeThis", "wellLocated", "other"];
 const MAP_ZOOM = 16;

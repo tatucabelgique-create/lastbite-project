@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { sendMagicLink, verifyOtpCode, getErrorMessage } from "../lib/auth";
+import { sendMagicLink, verifyOtpCode, getErrorMessage } from "@shared/lib/auth";
 
 // Connexion client optionnelle (Phase 11 — favoris/avis) : même lien
 // magique que l'espace commerçant (lib/auth.js, déjà générique), mais pas de

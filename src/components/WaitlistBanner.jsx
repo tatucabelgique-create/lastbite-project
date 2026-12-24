@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useI18n } from "../lib/i18n.jsx";
-import { joinWaitlist } from "../lib/waitlist";
+import { useI18n } from "@shared/lib/i18n.jsx";
+import { joinWaitlist } from "@shared/lib/waitlist";
 
 // Affiché (App.jsx) quand aucun commerçant vérifié n'est à moins d'~25 km
 // du lieu sélectionné — "pas encore dans ma ville", pas "rien à vendre

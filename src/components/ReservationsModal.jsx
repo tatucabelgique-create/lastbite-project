@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useI18n } from "../lib/i18n.jsx";
-import { addReview } from "../lib/reviews";
+import { useI18n } from "@shared/lib/i18n.jsx";
+import { addReview } from "@shared/lib/reviews";
 
 const MONTH_NAMES_FR = [
   "janvier", "février", "mars", "avril", "mai", "juin",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useI18n } from "../lib/i18n.jsx";
+import { useI18n } from "@shared/lib/i18n.jsx";
 
 // Port fidèle du bandeau qui vivait dans l'ancien index.html (landing
 // statique) — même clé de stockage (cohérence avec relief.lu), même texte,

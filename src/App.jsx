@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
-import { supabase } from "./lib/supabase";
-import { useI18n } from "./lib/i18n.jsx";
-import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geolocation";
-import { consumePendingView, getCurrentUser, onAuthChange, logout } from "./lib/auth";
-import { reserveBag, getReservation, releaseReservation, getCustomerReservations } from "./lib/reservations";
-import { createCheckoutSession } from "./lib/payments";
-import { useFavorites } from "./lib/favorites";
-import { getMerchantRatings } from "./lib/reviews";
-import { checkIsAdmin } from "./lib/admin";
-import { loadVerifiedMerchantLocations } from "./lib/merchants";
+import { supabase } from "@shared/lib/supabase";
+import { useI18n } from "@shared/lib/i18n.jsx";
+import { haversineKm, searchPlaces, locate, reverseGeocode } from "@shared/lib/geolocation";
+import { consumePendingView, getCurrentUser, onAuthChange, logout } from "@shared/lib/auth";
+import { reserveBag, getReservation, releaseReservation, getCustomerReservations } from "@shared/lib/reservations";
+import { createCheckoutSession } from "@shared/lib/payments";
+import { useFavorites } from "@shared/lib/favorites";
+import { getMerchantRatings } from "@shared/lib/reviews";
+import { checkIsAdmin } from "@shared/lib/admin";
+import { loadVerifiedMerchantLocations } from "@shared/lib/merchants";
 import WaitlistBanner from "./components/WaitlistBanner.jsx";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import LegalModal from "./components/LegalModal.jsx";
@@ -21,7 +21,7 @@ const MapView = lazy(() => import("./components/MapView.jsx"));
 import CookieConsent from "./components/CookieConsent.jsx";
 import CustomerAuth from "./components/CustomerAuth.jsx";
 import NotificationSettings from "./components/NotificationSettings.jsx";
-import { isPushSupported, getCurrentSubscription } from "./lib/push";
+import { isPushSupported, getCurrentSubscription } from "@shared/lib/push";
 import ReviewForm from "./components/ReviewForm.jsx";
 import AdminView from "./components/AdminView.jsx";
 import BottomNav from "./components/BottomNav.jsx";
@@ -32,10 +32,10 @@ import DietModal from "./components/DietModal.jsx";
 import SortModal from "./components/SortModal.jsx";
 import ReservationsModal from "./components/ReservationsModal.jsx";
 import AccountDetailsModal from "./components/AccountDetailsModal.jsx";
-import { getMyProfile, saveMyProfileField } from "./lib/customerProfile";
+import { getMyProfile, saveMyProfileField } from "@shared/lib/customerProfile";
 import RecommendBusinessModal from "./components/RecommendBusinessModal.jsx";
 import CustomerServiceModal from "./components/CustomerServiceModal.jsx";
-import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
+import { SUBCATEGORY_GROUPS } from "@shared/lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
 // uniquement) — mappées sur les catégories déjà en base (bags.category,

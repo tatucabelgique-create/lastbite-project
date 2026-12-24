@@ -7,7 +7,7 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 // "MarkerCluster.css" séparé comme dans les versions plus anciennes/la
 // documentation habituelle.
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-import { merchantMarkerIcon, userLocationIcon, clusterIcon } from "../lib/leafletIcon";
+import { merchantMarkerIcon, userLocationIcon, clusterIcon } from "@shared/lib/leafletIcon";
 
 // Bruxelles — pas de centre géographique naturel pour un projet BE/FR/DE
 // (contrairement au Luxembourg pour relief.lu), mais c'est le point le plus

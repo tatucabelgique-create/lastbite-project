@@ -1,4 +1,4 @@
-import { useI18n } from "../lib/i18n.jsx";
+import { useI18n } from "@shared/lib/i18n.jsx";
 
 // Barre de navigation basse façon app TGTG (demandée par l'utilisateur sur
 // capture d'écran de la vraie app) — remplace l'ancienne nav du haut

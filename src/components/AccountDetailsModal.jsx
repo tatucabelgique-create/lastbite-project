@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useI18n } from "../lib/i18n.jsx";
+import { useI18n } from "@shared/lib/i18n.jsx";
 import EditFieldModal from "./EditFieldModal.jsx";
 
 const GENDER_OPTIONS_FR = [
