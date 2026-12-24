@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addReview } from "../lib/reviews";
+import { getErrorMessage } from "../lib/auth";
 
 // Proposé juste après une réservation payée (voir App.jsx, modale de
 // confirmation) — un seul avis par réservation (contrainte unique en base,
@@ -18,8 +19,10 @@ export default function ReviewForm({ reservationId, merchantId, onDone }) {
     try {
       await addReview(reservationId, merchantId, rating, comment);
       onDone();
-    } catch {
-      setError("Tu ne peux laisser un avis que pour tes propres réservations.");
+    } catch (err) {
+      // Affiche le vrai message (RLS, contrainte unique, etc.) plutôt qu'un
+      // texte générique qui masquait la cause réelle en cas d'échec.
+      setError(getErrorMessage(err, "Tu ne peux laisser un avis que pour tes propres réservations."));
     } finally {
       setSending(false);
     }
