@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LastBite</title>
+  <!-- Pas d'indexation ici : /app/ est l'app installable, pas une page
+       destinée au référencement (déjà assuré par apps/web, servi à la
+       racine) — évite aussi un doublon de contenu aux yeux de Google
+       pendant la période de transition où les 2 builds partagent encore
+       le même manifest/service worker (voir LASTBITE.md étape 3). -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#16232C" />
+  <link rel="manifest" href="%BASE_URL%manifest.json" />
+  <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+  <link rel="icon" href="%BASE_URL%favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

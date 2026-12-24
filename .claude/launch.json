@@ -8,6 +8,12 @@
       "port": 4174
     },
     {
+      "name": "lastbite-pwa-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview:pwa", "--", "--port", "4176", "--strictPort"],
+      "port": 4176
+    },
+    {
       "name": "lastbite-prod",
       "url": "https://lastbite.eu"
     }

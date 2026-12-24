@@ -4,9 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "vite --config apps/web/vite.config.js",
+    "build": "vite build --config apps/web/vite.config.js",
+    "preview": "vite preview --config apps/web/vite.config.js",
+    "dev:pwa": "vite --config apps/pwa/vite.config.js",
+    "build:pwa": "vite build --config apps/pwa/vite.config.js",
+    "preview:pwa": "vite preview --config apps/pwa/vite.config.js",
+    "build:web": "vite build --config apps/web/vite.config.js",
+    "build:all": "npm run build:web && npm run build:pwa"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

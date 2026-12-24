@@ -27,14 +27,20 @@ jobs:
           node-version: 20
       - run: npm install
       - run: sed -i "s/__BUILD_ID__/${{ github.sha }}/" public/sw.js
-      - run: npm run build
+      # 2 builds distincts (étape 3 de la migration apps/web/apps/pwa/packages/shared,
+      # voir LASTBITE.md) : apps/web = vitrine servie à la racine, apps/pwa =
+      # app cliente installable servie sous /app/ (même dépôt, même déploiement
+      # Pages — GitHub Pages n'autorise qu'un seul domaine personnalisé par
+      # dépôt, d'où le choix d'un sous-chemin plutôt qu'un sous-domaine).
+      - run: npm run build:web && npm run build:pwa
         env:
           VITE_SUPABASE_URL: https://zrafzmrqpxkmgakfwxjy.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_dPazjKS9tWRw0SFiPvIvQA_WOgVZXqG
           # Clé publique VAPID — conçue pour être publique (la clé privée reste secrète côté Edge Function).
           VITE_VAPID_PUBLIC_KEY: BDK-4wWfUPwFrDfmqQ084nHCS_5jVnzhp3umwKxxDJWkCTTW9S_agZrc12lxkrpa3ktQQ4uah73CVFHbFhGjLtM
+      - run: mkdir -p apps/web/dist/app && cp -r apps/pwa/dist/. apps/web/dist/app/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: apps/web/dist
       - id: deployment
         uses: actions/deploy-pages@v4
