@@ -932,30 +932,6 @@ export default function App() {
                 )}
               </div>
 
-              <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>{t("pwa.merchantSpace")}</h2>
-                <button
-                  type="button"
-                  className="btn secondary block"
-                  style={{ marginBottom: 10 }}
-                  onClick={() => {
-                    setMerchantIntent("register");
-                    setView("merchant");
-                  }}
-                >
-                  {t("common.registerBusiness")}
-                </button>
-                <button
-                  type="button"
-                  className="btn secondary block"
-                  onClick={() => {
-                    setMerchantIntent("login");
-                    setView("merchant");
-                  }}
-                >
-                  {t("common.partnerLogin")}
-                </button>
-              </div>
             </div>
           )}
 
