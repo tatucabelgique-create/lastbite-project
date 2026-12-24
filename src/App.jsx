@@ -157,6 +157,15 @@ export default function App() {
   // Compte client optionnel (Phase 11 — favoris/avis) : juste auth.uid(),
   // aucune ligne de profil propre contrairement aux commerçants.
   const [user, setUser] = useState(undefined); // undefined = pas encore vérifié, null = anonyme
+  // Toujours à jour de façon synchrone (contrairement à `user` dans une
+  // closure d'effet asynchrone) — sert à vérifier qu'une réponse réseau
+  // arrivée en retard correspond encore à l'utilisateur actuellement
+  // connecté avant de l'appliquer à l'état (voir l'effet de chargement du
+  // profil/réservations plus bas).
+  const userIdRef = useRef(null);
+  useEffect(() => {
+    userIdRef.current = user?.id ?? null;
+  }, [user]);
   // Bandeau "Épuisé ? Recevoir une notification" de l'onglet Favoris (voir
   // plus bas) — n'a de sens que si le navigateur supporte le push ET que
   // l'utilisateur n'y est pas déjà abonné (sinon on vante une fonctionnalité
@@ -195,14 +204,36 @@ export default function App() {
   // de confirmation post-paiement. Chargé seulement à l'ouverture de l'onglet
   // Profil (même paresse que l'abonnement push juste en dessous), pas au
   // premier rendu de l'app.
+  //
+  // Bug trouvé en conditions réelles (même téléphone/PWA, déconnexion puis
+  // reconnexion avec un autre compte) : "Mes réservations" du compte A
+  // restait affiché pendant que le compte B se chargeait, le temps que la
+  // requête réseau revienne — rien ne vidait l'ancien état pendant l'attente.
+  // Pire, si la réponse du compte A revenait APRÈS que B soit déjà connecté
+  // (requêtes qui se doublent dans le désordre), elle écrasait les données
+  // de B avec celles de A. Les deux failles sont corrigées ici : on vide
+  // immédiatement dès qu'on détecte un changement de compte (pas d'attente),
+  // et on ignore toute réponse qui n'est plus pour l'utilisateur courant au
+  // moment où elle arrive.
   useEffect(() => {
+    setMyReservations(null);
+    setCustomerProfile(null);
     if (publicTab !== "profil" || !user) return;
+    const requestedUserId = user.id;
     getCustomerReservations()
-      .then(setMyReservations)
-      .catch(() => setMyReservations([]));
+      .then((data) => {
+        if (requestedUserId === userIdRef.current) setMyReservations(data);
+      })
+      .catch(() => {
+        if (requestedUserId === userIdRef.current) setMyReservations([]);
+      });
     getMyProfile()
-      .then(setCustomerProfile)
-      .catch(() => setCustomerProfile(null));
+      .then((data) => {
+        if (requestedUserId === userIdRef.current) setCustomerProfile(data);
+      })
+      .catch(() => {
+        if (requestedUserId === userIdRef.current) setCustomerProfile(null);
+      });
   }, [publicTab, user]);
 
   useEffect(() => {
