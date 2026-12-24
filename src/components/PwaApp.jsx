@@ -1,0 +1,779 @@
+import { Suspense, lazy } from "react";
+import { logout } from "@shared/lib/auth";
+import { getCustomerReservations } from "@shared/lib/reservations";
+import { isPushSupported } from "@shared/lib/push";
+import { saveMyProfileField } from "@shared/lib/customerProfile";
+import BagCard from "./BagCard.jsx";
+import BagCarousel from "./BagCarousel.jsx";
+import BottomNav from "./BottomNav.jsx";
+import CustomerAuth from "./CustomerAuth.jsx";
+import CustomerServiceModal from "./CustomerServiceModal.jsx";
+import DietModal from "./DietModal.jsx";
+import LegalModal from "./LegalModal.jsx";
+import NotificationSettings from "./NotificationSettings.jsx";
+import PickupTimeModal from "./PickupTimeModal.jsx";
+import RecommendBusinessModal from "./RecommendBusinessModal.jsx";
+import ReservationsModal from "./ReservationsModal.jsx";
+import ReviewForm from "./ReviewForm.jsx";
+import SortModal from "./SortModal.jsx";
+import AccountDetailsModal from "./AccountDetailsModal.jsx";
+import WaitlistBanner from "./WaitlistBanner.jsx";
+// Même lazy-loading que dans App.jsx — ne charge Leaflet que si l'onglet
+// Carte est effectivement ouvert (voir le commentaire d'origine sur
+// l'import de MapView dans App.jsx).
+const MapView = lazy(() => import("./MapView.jsx"));
+
+// Extrait de App.jsx (étape 2 de la migration apps/web/apps/pwa/packages/shared,
+// voir LASTBITE.md) : exactement le même JSX qu'avant, seul le wrapping en
+// composant à part a changé — aucun changement de comportement. Tout l'état
+// reste possédé par App.jsx et arrive ici en props.
+export default function PwaApp({
+  aSauverBientot,
+  activeCategory,
+  availablePwaCategories,
+  availableSubcategoryGroups,
+  bags,
+  browseBags,
+  browseDiet,
+  browseNowOnly,
+  browsePickupDay,
+  browsePickupFrom,
+  browsePickupTo,
+  browseSort,
+  browseSubcategory,
+  browseView,
+  customerProfile,
+  favoriteBags,
+  favoriteIds,
+  handleLocate,
+  handleReserve,
+  handleSearchChange,
+  isAdmin,
+  isCovered,
+  isStandalone,
+  lang,
+  legalModal,
+  locating,
+  myReservations,
+  openReserve,
+  paymentResult,
+  publicTab,
+  pushSubscribed,
+  pwaBags,
+  ratings,
+  reservationStats,
+  reserveEmail,
+  reserveError,
+  reserveLoading,
+  reserving,
+  reviewSubmitted,
+  search,
+  selectSuggestion,
+  selectedSubcategoryLabel,
+  setActiveCategory,
+  setBrowseDiet,
+  setBrowseNowOnly,
+  setBrowsePickupDay,
+  setBrowsePickupFrom,
+  setBrowsePickupTo,
+  setBrowseSort,
+  setBrowseSubcategory,
+  setBrowseView,
+  setCustomerProfile,
+  setLang,
+  setLegalModal,
+  setMyReservations,
+  setPaymentResult,
+  setPublicTab,
+  setReserveEmail,
+  setReserving,
+  setReviewSubmitted,
+  setShowAccountModal,
+  setShowCategoryModal,
+  setShowCustomerAuth,
+  setShowCustomerServiceModal,
+  setShowDietModal,
+  setShowLocationPicker,
+  setShowNotificationSettings,
+  setShowPickupTimeModal,
+  setShowRecommendModal,
+  setShowReservationsModal,
+  setShowSortModal,
+  setView,
+  showAccountModal,
+  showCategoryModal,
+  showCustomerAuth,
+  showCustomerServiceModal,
+  showDietModal,
+  showLocationPicker,
+  showNotificationSettings,
+  showPickupTimeModal,
+  showRecommendModal,
+  showReservationsModal,
+  showSortModal,
+  suggestions,
+  t,
+  toggleFavorite,
+  topsAProximite,
+  user,
+  userPos,
+}) {
+  return (
+    <div className="pwa-shell">
+      <div className="pwa-topbar">
+        <button type="button" className="location-selector" onClick={() => setShowLocationPicker((v) => !v)}>
+          <span className="location-selector-icon">📍</span>
+          <span className="location-selector-text">
+            <small>{t("pwa.locationSelected")}</small>
+            <b>{search || t("common.nearMe")}</b>
+          </span>
+          <span className="location-selector-chevron">{showLocationPicker ? "▲" : "▼"}</span>
+        </button>
+        {showLocationPicker && (
+          <div className="location-picker">
+            <div className="search-row-inner">
+              <span className="icon">🔍</span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder={t("common.searchCities")}
+                autoFocus
+              />
+              {search && (
+                <button type="button" onClick={() => handleSearchChange("")} title={t("common.clear")}>
+                  ✕
+                </button>
+              )}
+            </div>
+            {suggestions.length > 0 && (
+              <ul className="suggestions" style={{ position: "static", boxShadow: "none" }}>
+                {suggestions.map((place, i) => (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectSuggestion(place);
+                        setShowLocationPicker(false);
+                      }}
+                    >
+                      {place.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button type="button" className="locate-btn" onClick={handleLocate} disabled={locating}>
+              <span className="dot" /> {locating ? t("common.locating") : t("common.useCurrentLocation")}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="pwa-content">
+        {publicTab === "decouvrir" && (
+          <>
+            {!isCovered && (
+              <div style={{ marginBottom: 20 }}>
+                <WaitlistBanner cityQuery={search} lat={userPos?.lat} lng={userPos?.lng} />
+              </div>
+            )}
+
+            <div className="category-row">
+              <button type="button" className={`category-chip ${!activeCategory ? "active" : ""}`} onClick={() => setActiveCategory(null)}>
+                <span className="category-chip-icon">🛍️</span>
+                {t("category.all")}
+              </button>
+              {availablePwaCategories.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  className={`category-chip ${activeCategory === c.key ? "active" : ""}`}
+                  onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)}
+                >
+                  <span className="category-chip-icon">{c.emoji}</span>
+                  {t(c.labelKey)}
+                </button>
+              ))}
+            </div>
+
+            {pwaBags.length === 0 ? (
+              <p className="empty">{t("app.empty")}</p>
+            ) : (
+              <>
+                <BagCarousel
+                  title={t("pwa.nearbyTop")}
+                  bags={topsAProximite}
+                  onReserve={openReserve}
+                  ratings={ratings}
+                  favoriteIds={favoriteIds}
+                  onToggleFavorite={user ? toggleFavorite : undefined}
+                />
+                <BagCarousel
+                  title={t("pwa.closingSoon")}
+                  bags={aSauverBientot}
+                  onReserve={openReserve}
+                  ratings={ratings}
+                  favoriteIds={favoriteIds}
+                  onToggleFavorite={user ? toggleFavorite : undefined}
+                />
+              </>
+            )}
+          </>
+        )}
+
+        {publicTab === "parcourir" && (
+          <div className="browse-tab">
+            <div className="search-row-inner browse-search">
+              <span className="icon">🔍</span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder={t("pwa.searchPlacesOffers")}
+              />
+              {search && (
+                <button type="button" onClick={() => handleSearchChange("")} title={t("common.clear")}>
+                  ✕
+                </button>
+              )}
+            </div>
+            {suggestions.length > 0 && (
+              <ul className="suggestions" style={{ position: "static", boxShadow: "none", margin: "6px 0 0" }}>
+                {suggestions.map((place, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={() => selectSuggestion(place)}>
+                      {place.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="browse-filters">
+              <button
+                type="button"
+                className={`category-filter-btn ${browseSubcategory ? "active" : ""}`}
+                onClick={() => setShowCategoryModal(true)}
+              >
+                {selectedSubcategoryLabel ? `${selectedSubcategoryLabel.emoji} ${t(selectedSubcategoryLabel.labelKey)}` : t("pwa.category")}
+              </button>
+              <button
+                type="button"
+                className={`category-filter-btn ${browsePickupDay ? "active" : ""}`}
+                onClick={() => setShowPickupTimeModal(true)}
+              >
+                {browsePickupDay === "today" ? t("pwa.today") : browsePickupDay === "tomorrow" ? t("pwa.tomorrow") : t("pwa.pickupTime")}
+              </button>
+              <button
+                type="button"
+                className={`category-filter-btn ${browseDiet.length > 0 ? "active" : ""}`}
+                onClick={() => setShowDietModal(true)}
+              >
+                {t("pwa.diet")}
+              </button>
+              <button
+                type="button"
+                className={`filter-pill ${browseNowOnly ? "active" : ""}`}
+                onClick={() => setBrowseNowOnly((v) => !v)}
+              >
+                {t("category.now")}
+              </button>
+              <button
+                type="button"
+                className={`category-filter-btn ${browseSort !== "relevance" ? "active" : ""}`}
+                onClick={() => setShowSortModal(true)}
+              >
+                {t("pwa.sort")}
+              </button>
+            </div>
+
+            <div className="browse-body">
+              {browseBags.length === 0 ? (
+                <p className="empty">{t("app.empty")}</p>
+              ) : browseView === "map" ? (
+                <Suspense fallback={null}>
+                  <MapView bags={browseBags} onReserve={openReserve} userPos={userPos} invalidateKey={browseView} />
+                </Suspense>
+              ) : (
+                <div className="grid">
+                  {browseBags.map((bag) => (
+                    <BagCard
+                      key={bag.id}
+                      bag={bag}
+                      onReserve={openReserve}
+                      rating={ratings[bag.merchant_id]}
+                      isFavorite={favoriteIds.has(bag.merchant_id)}
+                      onToggleFavorite={user ? toggleFavorite : undefined}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {browseBags.length > 0 && (
+                <button
+                  type="button"
+                  className="map-list-toggle"
+                  onClick={() => setBrowseView(browseView === "map" ? "list" : "map")}
+                >
+                  {browseView === "map" ? (
+                    <>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <line x1="4" y1="6" x2="20" y2="6" />
+                        <line x1="4" y1="12" x2="20" y2="12" />
+                        <line x1="4" y1="18" x2="20" y2="18" />
+                      </svg>
+                      {t("common.list")}
+                    </>
+                  ) : (
+                    <>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                        <polygon points="3 6 9 4 15 6 21 4 21 18 15 20 9 18 3 20" />
+                        <line x1="9" y1="4" x2="9" y2="18" />
+                        <line x1="15" y1="6" x2="15" y2="20" />
+                      </svg>
+                      {t("common.map")}
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {publicTab === "favoris" && (
+          <>
+            <h2 className="content-heading">{t("pwa.myFavorites")}</h2>
+
+            {/* "Épuisé ? Recevoir une notification" (demandé par
+                l'utilisateur sur capture TGTG) — n'avertit de rien de
+                nouveau niveau backend : ouvre le même réglage push déjà
+                construit (NotificationSettings.jsx, abonnement par
+                commerçant favori + notify-new-bag). Masqué une fois déjà
+                abonné, puisque la fonctionnalité qu'il annonce est alors
+                déjà active. */}
+            {isPushSupported() && pushSubscribed !== true && (
+              <button
+                type="button"
+                className="restock-banner"
+                onClick={() => (user ? setShowNotificationSettings(true) : setShowCustomerAuth(true))}
+              >
+                <div className="restock-banner-text">
+                  <span className="restock-banner-badge">{t("pwa.restockNew")}</span>
+                  <h3>{t("pwa.restockTitle")}</h3>
+                  <p>{t("pwa.restockText")}</p>
+                </div>
+                <span className="restock-banner-arrow">→</span>
+              </button>
+            )}
+
+            {favoriteBags.length === 0 ? (
+              <p className="empty">{t("pwa.noFavorites")}</p>
+            ) : (
+              <div className="grid">
+                {favoriteBags.map((bag) => (
+                  <BagCard
+                    key={bag.id}
+                    bag={bag}
+                    onReserve={openReserve}
+                    rating={ratings[bag.merchant_id]}
+                    isFavorite
+                    onToggleFavorite={toggleFavorite}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {publicTab === "profil" && (
+          <div className="profile-tab">
+            <h2 className="content-heading">{t("pwa.profileGreeting")}</h2>
+
+            {user && reservationStats && (
+              <div className="profile-stats-row">
+                <div className="profile-stat">
+                  <b>{reservationStats.orderCount}</b>
+                  <span>{t("pwa.statOrders")}</span>
+                </div>
+                <div className="profile-stat">
+                  <b>{reservationStats.merchantCount}</b>
+                  <span>{t("pwa.statMerchants")}</span>
+                </div>
+                <div className="profile-stat">
+                  <b>{(reservationStats.savedCents / 100).toFixed(2)} €</b>
+                  <span>{t("pwa.statSaved")}</span>
+                </div>
+              </div>
+            )}
+
+            {user && (
+              <div className="panel">
+                <h2 style={{ marginBottom: 10 }}>{t("pwa.myReservations")}</h2>
+                {myReservations === null && <p className="page-sub">{t("app.loading")}</p>}
+                {myReservations?.length === 0 && <p className="page-sub">{t("pwa.noReservations")}</p>}
+                {myReservations?.slice(0, 1).map((r) => {
+                  const alreadyReviewed = r.reviews?.[0]?.rating;
+                  return (
+                    <div key={r.id} className="my-bag">
+                      <div className="info">
+                        <b>{r.bags?.merchants?.business_name ?? r.bags?.title ?? "—"}</b>
+                        <span>
+                          {r.bags?.title} · {r.quantity} × · {t("pwa.pickupCode")} <b>{r.pickup_code}</b>
+                        </span>
+                        <span style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                          <span className={`chip-pill chip-${r.payment_status}`}>{t(`pwa.paymentStatus.${r.payment_status}`)}</span>
+                          <span className={`chip-pill chip-${r.status}`}>{t(`pwa.resaStatus.${r.status}`)}</span>
+                        </span>
+                        {r.payment_status === "paid" &&
+                          r.status !== "cancelled" &&
+                          (alreadyReviewed ? (
+                            <span className="profile-review-given">
+                              {"★".repeat(alreadyReviewed)}
+                              {"☆".repeat(5 - alreadyReviewed)}
+                            </span>
+                          ) : (
+                            <ReviewForm
+                              reservationId={r.id}
+                              merchantId={r.bags.merchant_id}
+                              onDone={() => getCustomerReservations(user.id).then(setMyReservations)}
+                            />
+                          ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {!user && (
+              <div className="panel">
+                <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                  {t("pwa.loginPrompt")}
+                </p>
+                <button type="button" className="btn block" onClick={() => setShowCustomerAuth(true)}>
+                  {t("common.login")}
+                </button>
+              </div>
+            )}
+
+            {isAdmin && (
+              <div className="panel">
+                <button type="button" className="btn secondary block" onClick={() => setView("admin")}>
+                  {t("common.admin")}
+                </button>
+              </div>
+            )}
+
+            {/* Liste façon TGTG (capture fournie) : "Toutes les commandes" /
+                "Détails du compte" / "Recommander un commerce" / "Service
+                client" — chaque ligne ouvre son propre contenu plutôt que
+                de tout garder visible en permanence. */}
+            <div className="panel">
+              <div className="settings-list">
+                {user && (
+                  <button type="button" className="settings-row" onClick={() => setShowReservationsModal(true)}>
+                    <span className="settings-row-text">
+                      <b>{t("pwa.myReservations")}</b>
+                      <small>
+                        {myReservations?.length ?? 0} {t("pwa.statOrders")}
+                      </small>
+                    </span>
+                    <span className="settings-row-chevron">›</span>
+                  </button>
+                )}
+                {user && (
+                  <button type="button" className="settings-row" onClick={() => setShowAccountModal(true)}>
+                    <span className="settings-row-text">
+                      <b>{t("pwa.accountDetails")}</b>
+                    </span>
+                    <span className="settings-row-chevron">›</span>
+                  </button>
+                )}
+                {user && (
+                  <button type="button" className="settings-row" onClick={() => setShowNotificationSettings(true)}>
+                    <span className="settings-row-text">
+                      <b>{t("pwa.notifications")}</b>
+                    </span>
+                    <span className="settings-row-chevron">›</span>
+                  </button>
+                )}
+                <button type="button" className="settings-row" onClick={() => setLang(lang === "fr" ? "de" : "fr")}>
+                  <span className="settings-row-text">
+                    <b>{t("pwa.language")}</b>
+                    <small>{lang === "fr" ? "Français" : "Deutsch"}</small>
+                  </span>
+                  <span className="settings-row-chevron">›</span>
+                </button>
+                <button type="button" className="settings-row" onClick={() => setShowRecommendModal(true)}>
+                  <span className="settings-row-text">
+                    <b>{t("pwa.recommendBusiness")}</b>
+                  </span>
+                  <span className="settings-row-chevron">›</span>
+                </button>
+                <button type="button" className="settings-row" onClick={() => setShowCustomerServiceModal(true)}>
+                  <span className="settings-row-text">
+                    <b>{t("pwa.customerService")}</b>
+                  </span>
+                  <span className="settings-row-chevron">›</span>
+                </button>
+              </div>
+            </div>
+
+            {user && (
+              <button type="button" className="btn secondary block" onClick={logout}>
+                {t("common.logout")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {publicTab === "aide" && (
+          <div className="help-tab">
+            <h2 className="content-heading">{t("common.help")}</h2>
+            <div className="panel">
+              <h2 style={{ marginBottom: 10 }}>{t("mission.title")}</h2>
+              <p className="page-sub" style={{ marginBottom: 0, color: "var(--ink-dim)" }}>
+                {t("mission.text")}
+              </p>
+            </div>
+            <div className="panel">
+              <h2 style={{ marginBottom: 10 }}>{t("pwa.faqTitle")}</h2>
+              {/* Même pattern que relief.lu (HelpFaqModal.jsx) : <details>/
+                  <summary> natifs, "+" visible / "–" une fois déplié (voir
+                  .help-faq en CSS) — pas de JS de toggle à écrire, le
+                  navigateur gère l'ouverture/fermeture tout seul. Contenu
+                  repris à l'identique de relief.lu (HelpFaqModal.jsx, fr ET
+                  de), y compris la réponse 5 qui décrit une annulation
+                  self-service non encore construite côté LastBite (signalé,
+                  l'utilisateur a confirmé vouloir garder le texte tel
+                  quel). */}
+              <div className="help-faq">
+                <details>
+                  <summary>{t("pwa.faq.q1")}</summary>
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a1")}</p>
+                </details>
+                <details>
+                  <summary>{t("pwa.faq.q2")}</summary>
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a2")}</p>
+                </details>
+                <details>
+                  <summary>{t("pwa.faq.q3")}</summary>
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a3")}</p>
+                </details>
+                <details>
+                  <summary>{t("pwa.faq.q4")}</summary>
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a4")}</p>
+                </details>
+                <details>
+                  <summary>{t("pwa.faq.q5")}</summary>
+                  <p className="page-sub" style={{ color: "var(--ink-dim)" }}>{t("pwa.faq.a5")}</p>
+                </details>
+              </div>
+            </div>
+            <div className="panel">
+              <h2 style={{ marginBottom: 10 }}>{t("pwa.contactUs")}</h2>
+              <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
+                <a href="mailto:contact@lastbite.eu">contact@lastbite.eu</a>
+              </p>
+            </div>
+            <div className="panel">
+              <h2 style={{ marginBottom: 10 }}>{t("pwa.legalInfo")}</h2>
+              <div className="footer-links" style={{ justifyContent: "flex-start" }}>
+                <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("mentions")}>
+                  {t("common.legalMentions")}
+                </button>
+                <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("confidentialite")}>
+                  {t("common.confidentiality")}
+                </button>
+                <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("cguClients")}>
+                  {t("common.cguClients")}
+                </button>
+                <button type="button" className="footer-link" style={{ color: "var(--ink-dim)" }} onClick={() => setLegalModal("cookies")}>
+                  {t("common.cookies")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <BottomNav active={publicTab} onChange={setPublicTab} />
+
+      {reserving && (
+        <div className="overlay open" onClick={(e) => e.target === e.currentTarget && setReserving(null)}>
+          <div className="modal">
+            <button type="button" className="close" onClick={() => setReserving(null)}>
+              ✕
+            </button>
+            <form onSubmit={handleReserve}>
+              <h2>Réserver "{reserving.title}"</h2>
+              <div className="field">
+                <label>Email</label>
+                <input
+                  type="email"
+                  required
+                  value={reserveEmail}
+                  onChange={(e) => setReserveEmail(e.target.value)}
+                  placeholder="ton@email.com"
+                />
+              </div>
+              {reserveError && <p className="error-msg">{reserveError}</p>}
+              <button type="submit" className="btn block" disabled={reserveLoading} style={{ marginTop: 4 }}>
+                {reserveLoading ? "…" : "Payer"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {paymentResult && (
+        <div className="overlay open">
+          <div className="modal" style={{ textAlign: "center" }}>
+            <button type="button" className="close" onClick={() => setPaymentResult(null)}>
+              ✕
+            </button>
+            {paymentResult.status === "paid" && (
+              <>
+                <h2>Réservation confirmée</h2>
+                <p className="desc">Présente ce code au retrait :</p>
+                <div className="code-box">
+                  <div className="code">{paymentResult.pickup_code}</div>
+                  <div className="code-label">Code de retrait</div>
+                </div>
+                {user && !reviewSubmitted && (
+                  <ReviewForm
+                    reservationId={paymentResult.reservationId}
+                    merchantId={paymentResult.merchantId}
+                    onDone={() => setReviewSubmitted(true)}
+                  />
+                )}
+                {reviewSubmitted && <p className="success-msg">Merci pour ton avis !</p>}
+              </>
+            )}
+            {paymentResult.status === "cancelled" && <p className="desc">Paiement annulé — ton panier a été libéré.</p>}
+            {paymentResult.status === "pending" && <p className="desc">Paiement en cours de confirmation, réessaie dans un instant.</p>}
+            {paymentResult.status === "error" && (
+              <p className="desc">Une erreur est survenue, contacte-nous si le paiement a bien été débité.</p>
+            )}
+            <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => setPaymentResult(null)}>
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showCategoryModal && (
+        <div className="category-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowCategoryModal(false)}>
+          <div className="category-modal">
+            <div className="category-modal-header">
+              <h2>{t("pwa.category")}</h2>
+              <button type="button" className="category-modal-close" onClick={() => setShowCategoryModal(false)} aria-label="Fermer">
+                ✕
+              </button>
+            </div>
+            <div className="category-modal-body">
+              {availableSubcategoryGroups.length === 0 ? (
+                <p className="empty">{t("app.empty")}</p>
+              ) : (
+                availableSubcategoryGroups.map((group) => (
+                  <div key={group.key} className="category-group">
+                    <h3>{t(group.labelKey)}</h3>
+                    <div className="category-pills-grid">
+                      {group.items.map((item) => (
+                        <button
+                          key={item.key}
+                          type="button"
+                          className={`category-pill-option ${browseSubcategory === item.key ? "active" : ""}`}
+                          onClick={() => setBrowseSubcategory(browseSubcategory === item.key ? "" : item.key)}
+                        >
+                          <span className="emoji">{item.emoji}</span>
+                          {t(item.labelKey)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="category-modal-footer">
+              <button type="button" className="btn secondary" disabled={!browseSubcategory} onClick={() => setBrowseSubcategory("")}>
+                {t("common.clearFilters")}
+              </button>
+              <button type="button" className="btn" onClick={() => setShowCategoryModal(false)}>
+                {t("common.apply")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPickupTimeModal && (
+        <PickupTimeModal
+          day={browsePickupDay}
+          from={browsePickupFrom}
+          to={browsePickupTo}
+          onDayChange={setBrowsePickupDay}
+          onFromChange={setBrowsePickupFrom}
+          onToChange={setBrowsePickupTo}
+          onClear={() => {
+            setBrowsePickupDay(null);
+            setBrowsePickupFrom(0);
+            setBrowsePickupTo(0);
+          }}
+          onClose={() => setShowPickupTimeModal(false)}
+        />
+      )}
+
+      {showDietModal && (
+        <DietModal
+          selected={browseDiet}
+          onToggle={(tag) => setBrowseDiet((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))}
+          onClear={() => setBrowseDiet([])}
+          onClose={() => setShowDietModal(false)}
+        />
+      )}
+
+      {showSortModal && (
+        <SortModal
+          value={browseSort}
+          onChange={setBrowseSort}
+          onClear={() => setBrowseSort("relevance")}
+          onClose={() => setShowSortModal(false)}
+        />
+      )}
+
+      {showReservationsModal && myReservations && (
+        <ReservationsModal
+          reservations={myReservations}
+          onReviewDone={() => getCustomerReservations(user.id).then(setMyReservations).catch(() => {})}
+          onClose={() => setShowReservationsModal(false)}
+        />
+      )}
+
+      {showAccountModal && (
+        <AccountDetailsModal
+          user={user}
+          profile={customerProfile}
+          onFieldSave={async (field, value) => {
+            await saveMyProfileField(user.id, field, value);
+            setCustomerProfile((p) => ({ ...(p || { id: user.id }), [field]: value }));
+          }}
+          onClose={() => setShowAccountModal(false)}
+        />
+      )}
+
+      {showRecommendModal && <RecommendBusinessModal userId={user?.id} onClose={() => setShowRecommendModal(false)} />}
+
+      {showCustomerServiceModal && (
+        <CustomerServiceModal latestReservation={myReservations?.[0]} onClose={() => setShowCustomerServiceModal(false)} />
+      )}
+
+      <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
+      {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
+      {showNotificationSettings && user && (
+        <NotificationSettings user={user} onClose={() => setShowNotificationSettings(false)} />
+      )}
+    </div>
+  );
+}
