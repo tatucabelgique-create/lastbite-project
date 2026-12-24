@@ -371,6 +371,8 @@ p { margin: 0 0 8px; line-height: 1.5; }
   border-top: 1px solid var(--line); background: var(--bg); flex-shrink: 0; font-size: 14px; font-weight: 700; color: var(--ink);
 }
 .reservations-screen-footer b { margin-left: auto; font-size: 16px; }
+.account-section-title { font-size: 15px; font-weight: 800; margin: 4px 0 6px; }
+.settings-row:disabled { opacity: 1; } /* ligne e-mail en lecture seule : pas grisée, juste non cliquable */
 
 /* ---------- Footer façon TGTG : grand wordmark de marque sur le même
    dégradé que .header-block, liens discrets en dessous — demandé par

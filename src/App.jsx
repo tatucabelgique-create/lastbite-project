@@ -32,6 +32,7 @@ import DietModal from "./components/DietModal.jsx";
 import SortModal from "./components/SortModal.jsx";
 import ReservationsModal from "./components/ReservationsModal.jsx";
 import AccountDetailsModal from "./components/AccountDetailsModal.jsx";
+import { getMyProfile, saveMyProfileField } from "./lib/customerProfile";
 import { SUBCATEGORY_GROUPS } from "./lib/subcategories";
 
 // Catégories pour la rangée de filtres de l'onglet Découvrir (PWA installée
@@ -163,6 +164,7 @@ export default function App() {
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [ratings, setRatings] = useState({});
   const [myReservations, setMyReservations] = useState(null);
+  const [customerProfile, setCustomerProfile] = useState(null);
   const [showReservationsModal, setShowReservationsModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
@@ -194,6 +196,9 @@ export default function App() {
     getCustomerReservations()
       .then(setMyReservations)
       .catch(() => setMyReservations([]));
+    getMyProfile()
+      .then(setCustomerProfile)
+      .catch(() => setCustomerProfile(null));
   }, [publicTab, user]);
 
   useEffect(() => {
@@ -923,6 +928,21 @@ export default function App() {
                       <span className="settings-row-chevron">›</span>
                     </button>
                   )}
+                  {user && (
+                    <button type="button" className="settings-row" onClick={() => setShowNotificationSettings(true)}>
+                      <span className="settings-row-text">
+                        <b>{t("pwa.notifications")}</b>
+                      </span>
+                      <span className="settings-row-chevron">›</span>
+                    </button>
+                  )}
+                  <button type="button" className="settings-row" onClick={() => setLang(lang === "fr" ? "de" : "fr")}>
+                    <span className="settings-row-text">
+                      <b>{t("pwa.language")}</b>
+                      <small>{lang === "fr" ? "Français" : "Deutsch"}</small>
+                    </span>
+                    <span className="settings-row-chevron">›</span>
+                  </button>
                   <a className="settings-row" href="mailto:contact@lastbite.eu?subject=Suggestion%20de%20commerce">
                     <span className="settings-row-text">
                       <b>{t("pwa.recommendBusiness")}</b>
@@ -937,6 +957,12 @@ export default function App() {
                   </button>
                 </div>
               </div>
+
+              {user && (
+                <button type="button" className="btn secondary block" onClick={logout}>
+                  {t("common.logout")}
+                </button>
+              )}
             </div>
           )}
 
@@ -1166,15 +1192,10 @@ export default function App() {
         {showAccountModal && (
           <AccountDetailsModal
             user={user}
-            lang={lang}
-            setLang={setLang}
-            onNotifications={() => {
-              setShowAccountModal(false);
-              setShowNotificationSettings(true);
-            }}
-            onLogout={() => {
-              setShowAccountModal(false);
-              logout();
+            profile={customerProfile}
+            onFieldSave={async (field, value) => {
+              await saveMyProfileField(user.id, field, value);
+              setCustomerProfile((p) => ({ ...(p || { id: user.id }), [field]: value }));
             }}
             onClose={() => setShowAccountModal(false)}
           />
