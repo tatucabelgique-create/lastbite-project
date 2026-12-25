@@ -101,7 +101,27 @@ export default function PwaRoot() {
   const [myReservations, setMyReservations] = useState(null);
   const [customerProfile, setCustomerProfile] = useState(null);
 
-  const { user, userIdRef } = core;
+  const { user, userIdRef, bags, openReserve } = core;
+
+  // Lien profond du QR code de la fiche panier dédiée (voir
+  // apps/web/src/components/BagDetailPage.jsx, "/app/?bag=<id>") : ouvre
+  // directement la modale de réservation du panier scanné, au lieu de
+  // laisser l'utilisateur le rechercher lui-même dans l'app. Même motif
+  // que les effets ?view=merchant/?reservation= existants (WebRoot.jsx/
+  // useAppCore.js) — on attend que `bags` soit chargé (pas juste au
+  // montage) puisque reserveBag* a besoin du bag complet, pas seulement de
+  // son id, et on retire le paramètre d'URL dès ce premier passage pour ne
+  // jamais rouvrir la modale si `bags` se recharge ensuite (realtime,
+  // retour au premier plan...).
+  useEffect(() => {
+    if (!bags) return;
+    const params = new URLSearchParams(window.location.search);
+    const bagId = params.get("bag");
+    if (!bagId) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const bag = bags.find((b) => String(b.id) === bagId);
+    if (bag) openReserve(bag);
+  }, [bags]);
 
   // Onglet Profil — un client connecté n'avait aucun moyen de revoir ses
   // réservations passées (code de retrait compris) une fois sorti de l'écran
@@ -144,7 +164,7 @@ export default function PwaRoot() {
     getCurrentSubscription().then((sub) => setPushSubscribed(!!sub));
   }, [publicTab, user]);
 
-  const { bags, sortedBags, favoriteIds } = core;
+  const { sortedBags, favoriteIds } = core;
 
   // Dérivés pour l'onglet Découvrir — calculés à part de sortedBags (qui
   // reste piloté par les pills favoritesOnly/availableOnly de l'interface

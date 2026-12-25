@@ -51,7 +51,11 @@ export default function BagDetailPage({ core }) {
   const thumbUrl = bag.image_url || bag.merchants?.banner_url;
   const rating = ratings[bag.merchant_id];
   const merchant = bag.merchants;
-  const pwaUrl = `${window.location.origin}/app/`;
+  // ?bag=<id> est lu au montage de la PWA (voir PwaRoot.jsx) pour ouvrir
+  // directement la modale de réservation de CE panier plutôt que la liste
+  // générale — sans ça, scanner le QR n'ouvrait que /app/ et laissait
+  // l'utilisateur retrouver l'offre lui-même.
+  const pwaUrl = `${window.location.origin}/app/?bag=${bag.id}`;
 
   return (
     <div>
@@ -159,7 +163,7 @@ export default function BagDetailPage({ core }) {
               <p className="page-sub" style={{ fontSize: 12, textAlign: "center" }}>
                 {t("bagDetail.orOpenLink")}
                 <br />
-                <a href="/app/">{pwaUrl}</a>
+                <a href={pwaUrl}>{pwaUrl}</a>
               </p>
               <div className="bag-detail-store-badges">
                 <span className="store-badge-disabled">App Store — Bientôt disponible</span>
