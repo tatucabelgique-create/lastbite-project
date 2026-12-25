@@ -2,10 +2,11 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Build de la vitrine web (lastbite.eu, racine du site) — étape 3 de la
-// migration apps/web/apps/pwa/packages/shared (voir LASTBITE.md). src/ et
-// packages/shared ne sont pas encore physiquement déplacés (étape 4) : ce
-// build les importe simplement à leur emplacement actuel via des alias.
+// Build de la vitrine web (lastbite.eu, racine du site) — migration
+// apps/web/apps/pwa/packages/shared (voir LASTBITE.md). Code propre à
+// cette app dans ./src, code partagé dans packages/shared (@shared) ;
+// @app ne survit que pour styles.css, resté à la racine historique
+// (src/styles.css) car partagé tel quel par les 2 apps.
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const appRoot = fileURLToPath(new URL(".", import.meta.url));
 

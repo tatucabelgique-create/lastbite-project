@@ -3,25 +3,25 @@ import { logout } from "@shared/lib/auth";
 import { getCustomerReservations } from "@shared/lib/reservations";
 import { isPushSupported } from "@shared/lib/push";
 import { saveMyProfileField } from "@shared/lib/customerProfile";
-import BagCard from "./BagCard.jsx";
+import BagCard from "@shared/components/BagCard.jsx";
 import BagCarousel from "./BagCarousel.jsx";
 import BottomNav from "./BottomNav.jsx";
-import CustomerAuth from "./CustomerAuth.jsx";
+import CustomerAuth from "@shared/components/CustomerAuth.jsx";
 import CustomerServiceModal from "./CustomerServiceModal.jsx";
 import DietModal from "./DietModal.jsx";
-import LegalModal from "./LegalModal.jsx";
-import NotificationSettings from "./NotificationSettings.jsx";
+import LegalModal from "@shared/components/LegalModal.jsx";
+import NotificationSettings from "@shared/components/NotificationSettings.jsx";
 import PickupTimeModal from "./PickupTimeModal.jsx";
 import RecommendBusinessModal from "./RecommendBusinessModal.jsx";
 import ReservationsModal from "./ReservationsModal.jsx";
-import ReviewForm from "./ReviewForm.jsx";
+import ReviewForm from "@shared/components/ReviewForm.jsx";
 import SortModal from "./SortModal.jsx";
 import AccountDetailsModal from "./AccountDetailsModal.jsx";
-import WaitlistBanner from "./WaitlistBanner.jsx";
+import WaitlistBanner from "@shared/components/WaitlistBanner.jsx";
 // Même lazy-loading que dans App.jsx — ne charge Leaflet que si l'onglet
 // Carte est effectivement ouvert (voir le commentaire d'origine sur
 // l'import de MapView dans App.jsx).
-const MapView = lazy(() => import("./MapView.jsx"));
+const MapView = lazy(() => import("@shared/components/MapView.jsx"));
 
 // Extrait de App.jsx (étape 2 de la migration apps/web/apps/pwa/packages/shared,
 // voir LASTBITE.md) : exactement le même JSX qu'avant, seul le wrapping en
@@ -99,7 +99,6 @@ export default function PwaApp({
   setShowRecommendModal,
   setShowReservationsModal,
   setShowSortModal,
-  setView,
   showAccountModal,
   showCategoryModal,
   showCustomerAuth,
@@ -459,9 +458,15 @@ export default function PwaApp({
 
             {isAdmin && (
               <div className="panel">
-                <button type="button" className="btn secondary block" onClick={() => setView("admin")}>
+                {/* Avant la scission apps/web/apps/pwa (étape 4, voir LASTBITE.md),
+                    ce bouton appelait setView("admin") en local — l'admin et le
+                    PWA client partageaient le même bundle. Devenus 2 apps
+                    déployées séparément, le panneau admin n'existe plus que
+                    côté apps/web : navigation réelle plutôt qu'un changement
+                    d'état local désormais impossible. */}
+                <a href="/?view=admin" className="btn secondary block" style={{ textAlign: "center" }}>
                   {t("common.admin")}
-                </button>
+                </a>
               </div>
             )}
 

@@ -1,13 +1,12 @@
-import { StrictMode, useEffect, useState } from "react";
-import { createRoot } from "react-dom/client";
-import App from "./App.jsx";
-import { I18nProvider } from "@shared/lib/i18n.jsx";
-import "./styles.css";
+import { useEffect, useState } from "react";
 
 // Bannière "Mise à jour disponible" (même pattern que relief.lu) : jamais de
 // rechargement silencieux — on prévient l'utilisateur et il choisit
-// d'appliquer la nouvelle version.
-function UpdatePrompt() {
+// d'appliquer la nouvelle version. Partagé par apps/web et apps/pwa (étape 4
+// de la migration, voir LASTBITE.md) : chaque app enregistre son propre
+// service worker (chemin résolu via BASE_URL, donc /sw.js ou /app/sw.js
+// selon l'app), mais la logique de détection/bannière est identique.
+export default function UpdatePrompt() {
   const [waitingWorker, setWaitingWorker] = useState(null);
 
   useEffect(() => {
@@ -60,9 +59,7 @@ function UpdatePrompt() {
         // calc(...) plutôt qu'un simple "20px" : sur la PWA installée (nav
         // basse opaque, z-index 1500, voir .bottom-nav dans styles.css),
         // "20px" plaçait cette bannière SOUS la nav — toujours présente dans
-        // le DOM mais invisible, recouverte. D'où "plus de popup mise à
-        // jour depuis quelques déploiements" (exactement depuis l'ajout de
-        // la nav basse) alors que la logique de détection fonctionnait.
+        // le DOM mais invisible, recouverte.
         bottom: "calc(90px + env(safe-area-inset-bottom, 0px))",
         left: "50%",
         transform: "translateX(-50%)",
@@ -104,12 +101,3 @@ function UpdatePrompt() {
     </div>
   );
 }
-
-createRoot(document.getElementById("root")).render(
-  <StrictMode>
-    <I18nProvider>
-      <App />
-    </I18nProvider>
-    <UpdatePrompt />
-  </StrictMode>
-);

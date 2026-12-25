@@ -1,15 +1,15 @@
 import { Suspense, lazy } from "react";
 import { logout } from "@shared/lib/auth";
-import BagCard from "./BagCard.jsx";
+import BagCard from "@shared/components/BagCard.jsx";
 import CookieConsent from "./CookieConsent.jsx";
-import CustomerAuth from "./CustomerAuth.jsx";
-import LegalModal from "./LegalModal.jsx";
-import NotificationSettings from "./NotificationSettings.jsx";
-import ReviewForm from "./ReviewForm.jsx";
-import WaitlistBanner from "./WaitlistBanner.jsx";
+import CustomerAuth from "@shared/components/CustomerAuth.jsx";
+import LegalModal from "@shared/components/LegalModal.jsx";
+import NotificationSettings from "@shared/components/NotificationSettings.jsx";
+import ReviewForm from "@shared/components/ReviewForm.jsx";
+import WaitlistBanner from "@shared/components/WaitlistBanner.jsx";
 // Même lazy-loading que dans App.jsx — voir PwaApp.jsx pour le commentaire
 // d'origine (évite de bundler Leaflet dans le chunk principal).
-const MapView = lazy(() => import("./MapView.jsx"));
+const MapView = lazy(() => import("@shared/components/MapView.jsx"));
 
 // Extrait de App.jsx (étape 2 de la migration apps/web/apps/pwa/packages/shared,
 // voir LASTBITE.md) : exactement le même JSX qu'avant (site vitrine +

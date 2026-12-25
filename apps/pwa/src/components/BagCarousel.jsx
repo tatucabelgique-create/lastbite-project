@@ -1,4 +1,4 @@
-import BagCard from "./BagCard.jsx";
+import BagCard from "@shared/components/BagCard.jsx";
 
 // Rangée de cartes en défilement horizontal (onglet Découvrir de la PWA
 // installée uniquement — voir App.jsx, useIsStandalone) — même BagCard que
