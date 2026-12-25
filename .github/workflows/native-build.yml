@@ -1,0 +1,82 @@
+name: Build native apps (iOS / Android)
+
+# native/ios/ et native/android/ sont committés (Phase 2 — Universal/App
+# Links, voir LASTBITE.md et native/README.md) : ce workflow ne fait donc
+# plus "cap add" (qui écraserait les réglages Associated Domains/
+# intent-filter ajoutés à la main) mais seulement "cap sync" sur les
+# projets existants. Déclenché manuellement seulement — jamais sur chaque
+# push, pour ne pas allonger le déploiement web normal (deploy.yml).
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build:pwa
+        env:
+          CAPACITOR_BUILD: "1"
+          VITE_SUPABASE_URL: https://zrafzmrqpxkmgakfwxjy.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_dPazjKS9tWRw0SFiPvIvQA_WOgVZXqG
+          VITE_VAPID_PUBLIC_KEY: BDK-4wWfUPwFrDfmqQ084nHCS_5jVnzhp3umwKxxDJWkCTTW9S_agZrc12lxkrpa3ktQQ4uah73CVFHbFhGjLtM
+      - name: Préparer native/www
+        run: |
+          cd native
+          npm install
+          npm run sync
+      - name: Synchroniser le projet Android (déjà committé)
+        run: |
+          cd native
+          npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build APK debug
+        run: |
+          cd native/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lastbite-android-debug
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk
+
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build:pwa
+        env:
+          CAPACITOR_BUILD: "1"
+          VITE_SUPABASE_URL: https://zrafzmrqpxkmgakfwxjy.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_dPazjKS9tWRw0SFiPvIvQA_WOgVZXqG
+          VITE_VAPID_PUBLIC_KEY: BDK-4wWfUPwFrDfmqQ084nHCS_5jVnzhp3umwKxxDJWkCTTW9S_agZrc12lxkrpa3ktQQ4uah73CVFHbFhGjLtM
+      - name: Préparer native/www
+        run: |
+          cd native
+          npm install
+          npm run sync
+      - name: Synchroniser le projet iOS (déjà committé)
+        run: |
+          cd native
+          npx cap sync ios
+      - name: Installer les pods CocoaPods
+        run: |
+          cd native/ios/App
+          pod install
+      - name: Build pour le simulateur (pas de signature nécessaire)
+        run: |
+          cd native/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -sdk iphonesimulator -configuration Debug build \
+            CODE_SIGNING_ALLOWED=NO

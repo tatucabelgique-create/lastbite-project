@@ -1,0 +1,26 @@
+node_modules/
+www/
+
+# ios/ et android/ sont committés depuis la Phase 2 (Universal/App Links) —
+# un projet stable est nécessaire pour y garder les réglages Associated
+# Domains / intent-filter d'un build à l'autre (voir LASTBITE.md). Seuls
+# les artefacts de build et les fichiers propres à une machine restent
+# ignorés.
+
+# Android
+android/local.properties
+android/.gradle/
+android/.idea/
+android/*.iml
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+
+# iOS — Pods/ est régénéré par `pod install` à partir de Podfile/
+# Podfile.lock (ceux-là restent committés) ; xcuserdata/ est propre à
+# chaque poste Xcode.
+ios/App/Pods/
+ios/App/**/xcuserdata/
+ios/DerivedData/

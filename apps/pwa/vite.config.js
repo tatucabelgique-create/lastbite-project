@@ -10,9 +10,16 @@ import react from "@vitejs/plugin-react";
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const appRoot = fileURLToPath(new URL(".", import.meta.url));
 
+// CAPACITOR_BUILD=1 (voir native/scripts/sync-web.mjs) : build dédié à la
+// coquille native. "/app/" (en dur dans l'index.html généré) n'a de sens
+// que servi depuis lastbite.eu — Capacitor sert www/ depuis sa propre
+// racine, donc les assets doivent être référencés en relatif. Sort dans
+// dist-native/ plutôt que dist/ pour ne jamais écraser le build web réel.
+const isCapacitorBuild = process.env.CAPACITOR_BUILD === "1";
+
 export default defineConfig({
   root: appRoot,
-  base: "/app/",
+  base: isCapacitorBuild ? "./" : "/app/",
   // .env.local reste à la racine du repo (jamais commité) — sans ça, fixer
   // `root` ci-dessus fait chercher Vite les variables d'env dans apps/pwa/
   // au lieu de la racine, et les clés Supabase ne sont plus trouvées.
@@ -30,7 +37,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: `${repoRoot}/apps/pwa/dist`,
+    outDir: isCapacitorBuild ? `${repoRoot}/apps/pwa/dist-native` : `${repoRoot}/apps/pwa/dist`,
     emptyOutDir: true,
   },
 });

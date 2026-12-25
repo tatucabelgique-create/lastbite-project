@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "M253UU4865.eu.lastbite.app",
+        "paths": ["/app/*"]
+      }
+    ]
+  }
+}

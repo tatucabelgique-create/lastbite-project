@@ -14,6 +14,7 @@
     "build:all": "npm run build:web && npm run build:pwa"
   },
   "dependencies": {
+    "@capacitor/app": "^6.0.1",
     "@supabase/supabase-js": "^2.45.4",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^2.0.0",

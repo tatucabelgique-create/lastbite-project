@@ -13,6 +13,13 @@ function isStandaloneNow() {
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
 
+// Coquille native (voir native/, Capacitor) : déjà "installée" par
+// définition, rien à proposer. `window.Capacitor` n'existe que dans ce
+// contexte (absent de tout navigateur classique, web ou PWA installée).
+function isNativeShell() {
+  return typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.() === true;
+}
+
 // Bannière d'installation — complète le lien "Téléchargez l'application"
 // du site web (qui amène ici, voir WebApp.jsx) par le vrai geste
 // d'installation, qui diffère selon la plateforme :
@@ -30,7 +37,7 @@ export default function InstallPrompt() {
   const [showIosHelp, setShowIosHelp] = useState(false);
 
   useEffect(() => {
-    if (isStandaloneNow()) return;
+    if (isStandaloneNow() || isNativeShell()) return;
     const handler = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -39,7 +46,7 @@ export default function InstallPrompt() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  if (isStandaloneNow() || dismissed) return null;
+  if (isStandaloneNow() || isNativeShell() || dismissed) return null;
   // Rien à proposer : pas de prompt natif disponible (pas encore capté, ou
   // navigateur qui ne le supporte pas) et pas iOS (où on peut au moins
   // montrer la marche à suivre manuelle) — inutile d'afficher une bannière

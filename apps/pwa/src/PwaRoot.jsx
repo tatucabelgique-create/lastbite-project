@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { App as CapacitorApp } from "@capacitor/app";
 import { useAppCore } from "@shared/useAppCore.js";
 import { getCustomerReservations } from "@shared/lib/reservations";
 import { getMyProfile } from "@shared/lib/customerProfile";
@@ -112,6 +113,28 @@ export default function PwaRoot() {
 
   const { user, userIdRef, bags, openReserve } = core;
 
+  // Coquille native (Capacitor) : un Universal Link/App Link ouvert pendant
+  // que l'app tourne déjà n'actualise PAS window.location tout seul (voir
+  // native/README.md, "Universal Links / App Links") — seul un lancement à
+  // froid en profite (Capacitor pré-remplit alors window.location avant que
+  // React ne monte). "appUrlOpen" couvre l'autre cas : on reporte l'URL
+  // reçue sur window.location via history.replaceState, puis on fait
+  // varier deepLinkTick pour que les 3 effets à paramètre d'URL ci-dessous
+  // (qui ne s'exécutaient jusqu'ici qu'au montage/au chargement de `bags`)
+  // se redéclenchent sur ce nouveau tick.
+  const [deepLinkTick, setDeepLinkTick] = useState(0);
+  useEffect(() => {
+    if (!window.Capacitor?.isNativePlatform?.()) return;
+    const listener = CapacitorApp.addListener("appUrlOpen", ({ url }) => {
+      const { pathname, search } = new URL(url);
+      window.history.replaceState(null, "", pathname + search);
+      setDeepLinkTick((n) => n + 1);
+    });
+    return () => {
+      listener.then((handle) => handle.remove());
+    };
+  }, []);
+
   // Capture ?ref=<id du parrain> (lien partagé depuis l'écran "Inviter des
   // amis") dans localStorage — voir lib/referral.js, claimReferral() dans
   // useAppCore.js s'en sert dès la connexion. Indépendant de `bags` (pas
@@ -119,7 +142,7 @@ export default function PwaRoot() {
   // à l'effet ?bag= ci-dessous.
   useEffect(() => {
     captureReferralParam();
-  }, []);
+  }, [deepLinkTick]);
 
   // Retour du Stripe Checkout "setup" (ajout de carte, voir
   // manage-payment-methods/index.ts et PaymentMethodsScreen.jsx) — rouvre
@@ -135,7 +158,7 @@ export default function PwaRoot() {
       setShowAccountSettings(true);
       setShowPaymentMethods(true);
     }
-  }, []);
+  }, [deepLinkTick]);
 
   // Lien profond du QR code de la fiche panier dédiée (voir
   // apps/web/src/components/BagDetailPage.jsx, "/app/?bag=<id>") : ouvre
@@ -155,7 +178,7 @@ export default function PwaRoot() {
     window.history.replaceState(null, "", window.location.pathname);
     const bag = bags.find((b) => String(b.id) === bagId);
     if (bag) openReserve(bag);
-  }, [bags]);
+  }, [bags, deepLinkTick]);
 
   // Onglet Profil — un client connecté n'avait aucun moyen de revoir ses
   // réservations passées (code de retrait compris) une fois sorti de l'écran

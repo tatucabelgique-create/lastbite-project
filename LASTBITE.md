@@ -1697,6 +1697,123 @@ précédente). Le masque circulaire (`border-radius: 100%` sur
 remis en cause par l'utilisateur. L'idée "ballon dégradé" est abandonnée
 pour l'instant, pas retentée sans nouvelle direction de l'utilisateur.
 
+## App native Capacitor — Phase 1 + Phase 2 (Universal/App Links) — code prêt, Team ID Apple en attente (2026-12-25)
+
+Motif d'origine : scanner le QR code d'une fiche panier ouvre toujours
+Safari/Chrome, jamais la PWA installée — limite structurelle d'iOS (pas
+d'API "déjà installée", Universal Links réservés aux vraies apps
+natives). Reprise du chantier explicitement différé le 2026-12-23 ("de
+toute façon il va falloir le preparer [...] on y revient plus tard").
+Plan complet dans `/Users/mac/.claude/plans/transient-tickling-wombat.md`.
+Décidé avec l'utilisateur : les 2 plateformes dès ce jalon, Universal/App
+Links inclus tout de suite (pas reporté à un jalon séparé).
+
+### Phase 1 — coquille (pattern relief-project/native/, adapté)
+
+- Nouveau dossier `native/` (`package.json`, `capacitor.config.ts` —
+  `appId: "eu.lastbite.app"`, `appName: "LastBite"` —,
+  `scripts/sync-web.mjs`, `.gitignore`, `README.md`).
+- `apps/pwa/vite.config.js` : `base`/`outDir` conditionnels à
+  `CAPACITOR_BUILD=1` (`"./"` + `apps/pwa/dist-native/` au lieu de
+  `"/app/"` + `apps/pwa/dist/`) — le build web réel écrit des chemins
+  `/app/...` en dur, inutilisables servis depuis la racine de
+  `native/www/` par Capacitor.
+- `apps/pwa/src/components/InstallPrompt.jsx` : la bannière "Installer"
+  se masque aussi quand `window.Capacitor?.isNativePlatform?.()`.
+
+**Vérifié réellement en local, pas juste "ça compile"** : un JDK portable
+(Temurin 17, téléchargé sans installation système) + le SDK Android déjà
+présent sur cette machine ont permis un vrai `./gradlew assembleDebug` —
+**build Gradle complet réussi**, `.apk` produit. C'est allé plus loin que
+prévu (la machine n'a ni Xcode complet ni Android Studio configuré,
+d'où l'hypothèse initiale "tout se passe en CI").
+
+**Test visuel dans un émulateur — abandonné, limite matérielle confirmée** :
+tentative de compléter l'image système Android incomplète de l'émulateur
+local (`Pixel_3a_API_33_x86_64`, téléchargement ~1,6 Go) et de le faire
+démarrer. Après 10+ minutes l'émulateur n'avait toujours pas fini de
+démarrer, swappant lourdement — cause identifiée : **cette machine n'a que
+4 Go de RAM** (confirmé via `sysctl`), déjà documentée comme limite connue
+dans `relief-project/RELIEF.md`/README natif ("sa RAM (4 Go) est de toute
+façon trop limitée"). Émulateur arrêté. Le build Gradle réussi (+ la
+vérification de signature ci-dessous) reste la preuve retenue pour cette
+machine — un vrai test visuel demandera un téléphone Android ou une
+machine avec plus de RAM.
+
+### Phase 2 — Universal Links (iOS) / App Links (Android)
+
+`native/ios/` et `native/android/` sont désormais **committés** (plus
+`cap add` à chaque run CI, seulement `cap sync` — voir
+`.github/workflows/native-build.yml` mis à jour en conséquence) :
+- `native/keystore/lastbite-debug.keystore` : clé de signature Android
+  **fixe**, générée via `keytool` (mot de passe `lastbite-debug`, alias
+  `lastbite` — un simple secret de debug, pas un secret de production).
+  `android/app/build.gradle` la référence explicitement
+  (`signingConfigs.debug`) au lieu du `~/.android/debug.keystore` éphémère
+  par défaut, qui changerait de SHA-256 à chaque machine/run CI et
+  casserait la vérification App Links.
+- `android/app/src/main/AndroidManifest.xml` : `intent-filter
+  android:autoVerify="true"` sur `https://lastbite.eu/app/*`.
+- `public/.well-known/assetlinks.json` : empreinte SHA-256 de la clé
+  ci-dessus — **vérifiée contre le vrai `.apk` signé** via `apksigner
+  verify --print-certs` (pas seulement recalculée depuis le keystore à
+  côté), digests identiques.
+- `ios/App/App/App.entitlements` (nouveau) : capacité "Associated
+  Domains" (`applinks:lastbite.eu`), référencée dans
+  `App.xcodeproj/project.pbxproj` (`CODE_SIGN_ENTITLEMENTS`). Scaffold
+  iOS testé en local (`npx cap add ios` fonctionne sans Xcode complet —
+  seul `pod install`/`xcodebuild` échouent, attendu).
+- `public/.well-known/apple-app-site-association` (nouveau) : `appID`
+  avec un `TEAM_ID_A_REMPLACER` en placeholder.
+- `apps/pwa/src/PwaRoot.jsx` : écoute `@capacitor/app` `appUrlOpen`
+  (gardée par `isNativePlatform()`) + nouvel état `deepLinkTick`, pour que
+  les 3 effets à paramètre d'URL existants (`?ref=`, `?paymentMethodsSetup=`,
+  `?bag=`) se redéclenchent aussi quand un lien profond arrive pendant que
+  l'app tourne déjà (pas seulement au lancement à froid).
+
+**Team ID obtenu et renseigné** (2026-12-25, plus tard dans la même
+session) : `developer.apple.com` ne montre le Team ID qu'après inscription
+au programme payant (99$/an) — pas de palier gratuit visible sur le site
+lui-même, contrairement à ce qui avait été annoncé au départ. Contournement
+trouvé : Xcode (même en local, compte Apple ID gratuit = "Personal Team")
+écrit le Team ID directement dans tout projet qui lui est confié, sans
+dépendre du site web. Chemin suivi sur cette machine, assez accidenté :
+- Émulateur Android abandonné (4 Go de RAM insuffisants, confirmé par
+  test réel).
+- 1er essai d'installation d'Xcode via l'App Store : pas compatible avec
+  macOS 12.7.6 (trop ancien pour la dernière version Xcode).
+- 2e essai : téléchargement direct d'Xcode 14.2 (compatible macOS 12.5+)
+  depuis developer.apple.com/download/all — 2 échecs liés à l'espace
+  disque (l'app installée pèse réellement ~13 Go, pas les 13-15 Go
+  annoncés au départ avec assez de marge ; a fallu libérer de l'espace
+  réel sur la machine — CleanMyMac X déjà installé, cache Chrome,
+  vidage de la Corbeille — avant qu'un 3e essai réussisse enfin).
+- Compte Apple ID `contact@relief.lu` ajouté dans Xcode → Preferences →
+  Accounts : Team "Antonio Relief (Personal Team)" créé automatiquement,
+  gratuit. Le Team ID lui-même n'apparaît dans aucun écran de ce panneau
+  — trouvé en créant un projet iOS jetable (Signing & Capabilities,
+  "Automatically manage signing") et en lisant directement
+  `DEVELOPMENT_TEAM` dans le `project.pbxproj` généré : **`M253UU4865`**.
+- `public/.well-known/apple-app-site-association` mis à jour avec
+  `"appID": "M253UU4865.eu.lastbite.app"` — vérifié présent dans
+  `apps/web/dist/.well-known/` après rebuild. Xcode.app (13 Go) et le
+  projet test supprimés juste après, pour rendre l'espace disque.
+
+**⚠️ Piège à anticiper si l'utilisateur passe un jour au programme Apple
+Developer payant (99$/an)** : une inscription payante peut assigner un
+**Team ID différent** à l'organisation (distinct du Personal Team gratuit
+utilisé ici) — si ça arrive, revérifier/mettre à jour `apple-app-site-
+association` en conséquence, sinon Universal Links cesserait de
+fonctionner silencieusement (voir aussi l'avertissement équivalent côté
+Android dans `native/README.md`, clé de signature).
+
+**Pas encore fait** : `gh workflow run native-build.yml` n'a pas encore
+été déclenché par l'utilisateur sur GitHub — aucun run CI réel, donc pas
+de build iOS simulateur ni de 2e confirmation du build Android en dehors
+de cette machine. Rien n'a été poussé (`git push`) non plus — en attente
+d'un "pousse" explicite. Plus aucun blocage côté code : les 2 phases sont
+complètes.
+
 ## À faire / points ouverts
 
 - **Ballon du splash PWA — dégradé + "L" navy non résolu** (2026-12-23,

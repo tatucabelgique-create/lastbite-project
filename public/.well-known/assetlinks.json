@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "eu.lastbite.app",
+      "sha256_cert_fingerprints": [
+        "85:51:44:D0:13:A5:BF:E3:F2:72:3D:E9:13:D7:5C:56:B9:92:8F:ED:5D:05:7D:FF:BB:E6:CC:0E:55:AE:42:2A"
+      ]
+    }
+  }
+]
