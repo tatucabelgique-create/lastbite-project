@@ -4,7 +4,6 @@ import BagCard from "@shared/components/BagCard.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 import CustomerAuth from "@shared/components/CustomerAuth.jsx";
 import LegalModal from "@shared/components/LegalModal.jsx";
-import NotificationSettings from "@shared/components/NotificationSettings.jsx";
 import ReviewForm from "@shared/components/ReviewForm.jsx";
 import WaitlistBanner from "@shared/components/WaitlistBanner.jsx";
 // Même lazy-loading que dans App.jsx — voir PwaApp.jsx pour le commentaire
@@ -49,11 +48,9 @@ export default function WebApp({
   setReserving,
   setReviewSubmitted,
   setShowCustomerAuth,
-  setShowNotificationSettings,
   setShowSuggestions,
   setView,
   showCustomerAuth,
-  showNotificationSettings,
   showSuggestions,
   sortedBags,
   suggestions,
@@ -126,16 +123,9 @@ export default function WebApp({
                 Admin
               </button>
             )}
-            {user && (
-              <button
-                type="button"
-                className="nav-link nav-auth"
-                title="Notifications"
-                onClick={() => setShowNotificationSettings(true)}
-              >
-                🔔
-              </button>
-            )}
+            {/* Pas de cloche notifications push ici : ça dépend d'un service
+                worker, retiré du site web (voir main.jsx) — les
+                notifications push restent un réglage PWA uniquement. */}
             {user ? (
               <button type="button" className="nav-link nav-auth" onClick={logout}>
                 Se déconnecter
@@ -395,9 +385,6 @@ export default function WebApp({
       <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
       <CookieConsent />
       {showCustomerAuth && <CustomerAuth onClose={() => setShowCustomerAuth(false)} />}
-      {showNotificationSettings && user && (
-        <NotificationSettings user={user} onClose={() => setShowNotificationSettings(false)} />
-      )}
     </div>
   );
 }
