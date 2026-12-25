@@ -436,6 +436,30 @@ p { margin: 0 0 8px; line-height: 1.5; }
    .header-block/.hero/.nav existants. ---------- */
 .pwa-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
 
+/* Bannière d'installation (InstallPrompt.jsx) — en haut, sous la barre de
+   statut (safe-area-inset-top) : la zone basse est déjà prise par la nav +
+   la bannière de mise à jour (UpdatePrompt). Z-index au-dessus de
+   .pwa-topbar (20) pour ne jamais passer derrière le sélecteur de lieu. */
+.install-banner {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--navy);
+  color: var(--paper);
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.install-banner span { flex: 1; }
+.install-banner-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.install-banner .btn.small { background: var(--honey); color: var(--navy); white-space: nowrap; }
+.install-banner-close { background: none; border: none; color: var(--paper-dim); font-size: 15px; padding: 4px; }
+
 /* ---------- Splash de chargement PWA — icône LB en vrai globe 3D qui
    tourne (voir PwaSplash.jsx : l'icône est découpée en tranches disposées
    en cylindre via rotateY/translateZ, pas un simple rotateY à plat qui

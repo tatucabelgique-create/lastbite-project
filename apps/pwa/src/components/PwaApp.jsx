@@ -3,6 +3,7 @@ import { logout } from "@shared/lib/auth";
 import { getCustomerReservations } from "@shared/lib/reservations";
 import { isPushSupported } from "@shared/lib/push";
 import { saveMyProfileField } from "@shared/lib/customerProfile";
+import InstallPrompt from "./InstallPrompt.jsx";
 import BagCard from "@shared/components/BagCard.jsx";
 import BagCarousel from "./BagCarousel.jsx";
 import BottomNav from "./BottomNav.jsx";
@@ -119,6 +120,7 @@ export default function PwaApp({
 }) {
   return (
     <div className="pwa-shell">
+      <InstallPrompt />
       <div className="pwa-topbar">
         <button type="button" className="location-selector" onClick={() => setShowLocationPicker((v) => !v)}>
           <span className="location-selector-icon">📍</span>

@@ -108,9 +108,13 @@ export default function WebApp({
               Espace partenaire
             </button>
             <div className="nav-sep" />
-            <button type="button" className="btn pill-white" disabled title="Bientôt disponible">
+            {/* Lien réel vers /app/ (apps/pwa) — plus un bouton désactivé
+                "Bientôt disponible" : c'est là que vit la vraie installation
+                (voir InstallPrompt.jsx dans apps/pwa pour le bouton natif
+                Android/le repli instructions iOS). */}
+            <a href="/app/" className="btn pill-white">
               Téléchargez l'application
-            </button>
+            </a>
             <button type="button" className={`nav-lang ${lang === "fr" ? "active" : ""}`} onClick={() => setLang("fr")}>
               FR
             </button>
