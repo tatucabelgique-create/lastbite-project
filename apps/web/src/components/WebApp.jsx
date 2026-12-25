@@ -1,10 +1,10 @@
 import { Suspense, lazy } from "react";
+import { useNavigate } from "react-router-dom";
 import { logout } from "@shared/lib/auth";
 import BagCard from "@shared/components/BagCard.jsx";
 import CookieConsent from "./CookieConsent.jsx";
 import CustomerAuth from "@shared/components/CustomerAuth.jsx";
 import LegalModal from "@shared/components/LegalModal.jsx";
-import ReviewForm from "@shared/components/ReviewForm.jsx";
 import WaitlistBanner from "@shared/components/WaitlistBanner.jsx";
 // Même lazy-loading que dans App.jsx — voir PwaApp.jsx pour le commentaire
 // d'origine (évite de bundler Leaflet dans le chunk principal).
@@ -20,21 +20,13 @@ export default function WebApp({
   favoriteIds,
   favoritesOnly,
   handleLocate,
-  handleReserve,
   handleSearchChange,
   isAdmin,
   isCovered,
   lang,
   legalModal,
   locating,
-  openReserve,
-  paymentResult,
   ratings,
-  reserveEmail,
-  reserveError,
-  reserveLoading,
-  reserving,
-  reviewSubmitted,
   search,
   selectSuggestion,
   setAvailableOnly,
@@ -43,10 +35,6 @@ export default function WebApp({
   setLang,
   setLegalModal,
   setMerchantIntent,
-  setPaymentResult,
-  setReserveEmail,
-  setReserving,
-  setReviewSubmitted,
   setShowCustomerAuth,
   setShowSuggestions,
   setView,
@@ -60,6 +48,14 @@ export default function WebApp({
   userPos,
   view,
 }) {
+  const navigate = useNavigate();
+  // Le web ne réserve plus directement (voir LASTBITE.md, "page dédiée par
+  // panier") : cliquer une carte ouvre la fiche panier, qui renvoie vers la
+  // PWA (QR code) pour la vraie réservation.
+  function goToBagDetail(bag) {
+    navigate(`/panier/${bag.id}`);
+  }
+
   return (
     <div>
       <div className="header-block">
@@ -262,7 +258,7 @@ export default function WebApp({
               <BagCard
                 key={bag.id}
                 bag={bag}
-                onReserve={openReserve}
+                onReserve={goToBagDetail}
                 rating={ratings[bag.merchant_id]}
                 isFavorite={favoriteIds.has(bag.merchant_id)}
                 onToggleFavorite={user ? toggleFavorite : undefined}
@@ -273,74 +269,11 @@ export default function WebApp({
 
         {sortedBags.length > 0 && catalogView === "map" && (
           <Suspense fallback={null}>
-            <MapView bags={sortedBags} onReserve={openReserve} userPos={userPos} invalidateKey={catalogView} />
+            <MapView bags={sortedBags} onReserve={goToBagDetail} userPos={userPos} invalidateKey={catalogView} />
           </Suspense>
         )}
 
         {sortedBags.length === 0 && <p className="empty">{t("app.empty")}</p>}
-
-        {reserving && (
-          <div className="overlay open" onClick={(e) => e.target === e.currentTarget && setReserving(null)}>
-            <div className="modal">
-              <button type="button" className="close" onClick={() => setReserving(null)}>
-                ✕
-              </button>
-              <form onSubmit={handleReserve}>
-                <h2>Réserver "{reserving.title}"</h2>
-                <div className="field">
-                  <label>Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={reserveEmail}
-                    onChange={(e) => setReserveEmail(e.target.value)}
-                    placeholder="ton@email.com"
-                  />
-                </div>
-                {reserveError && <p className="error-msg">{reserveError}</p>}
-                <button type="submit" className="btn block" disabled={reserveLoading} style={{ marginTop: 4 }}>
-                  {reserveLoading ? "…" : "Payer"}
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {paymentResult && (
-          <div className="overlay open">
-            <div className="modal" style={{ textAlign: "center" }}>
-              <button type="button" className="close" onClick={() => setPaymentResult(null)}>
-                ✕
-              </button>
-              {paymentResult.status === "paid" && (
-                <>
-                  <h2>Réservation confirmée</h2>
-                  <p className="desc">Présente ce code au retrait :</p>
-                  <div className="code-box">
-                    <div className="code">{paymentResult.pickup_code}</div>
-                    <div className="code-label">Code de retrait</div>
-                  </div>
-                  {user && !reviewSubmitted && (
-                    <ReviewForm
-                      reservationId={paymentResult.reservationId}
-                      merchantId={paymentResult.merchantId}
-                      onDone={() => setReviewSubmitted(true)}
-                    />
-                  )}
-                  {reviewSubmitted && <p className="success-msg">Merci pour ton avis !</p>}
-                </>
-              )}
-              {paymentResult.status === "cancelled" && <p className="desc">Paiement annulé — ton panier a été libéré.</p>}
-              {paymentResult.status === "pending" && <p className="desc">Paiement en cours de confirmation, réessaie dans un instant.</p>}
-              {paymentResult.status === "error" && (
-                <p className="desc">Une erreur est survenue, contacte-nous si le paiement a bien été débité.</p>
-              )}
-              <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => setPaymentResult(null)}>
-                Fermer
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Footer façon TGTG (demandé par l'utilisateur sur capture d'écran) :

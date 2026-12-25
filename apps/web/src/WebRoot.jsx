@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Route, Routes } from "react-router-dom";
 import { useAppCore } from "@shared/useAppCore.js";
 import { consumePendingView } from "@shared/lib/auth";
 import MerchantAuth from "./components/MerchantAuth.jsx";
 import AdminView from "./components/AdminView.jsx";
 import CookieConsent from "./components/CookieConsent.jsx";
 import WebApp from "./components/WebApp.jsx";
+import BagDetailPage from "./components/BagDetailPage.jsx";
 
 // Racine du site web classique (apps/web, servie à la racine lastbite.eu) —
 // étape 4 de la migration apps/web/apps/pwa/packages/shared (voir
@@ -38,8 +40,11 @@ export default function WebRoot() {
     }
   }, []);
 
+  const { bags, t } = core;
+
+  let mainSiteElement;
   if (view === "merchant" || view === "admin") {
-    return (
+    mainSiteElement = (
       <div>
         <div className="header-block" style={{ paddingBottom: 24 }}>
           <nav className="nav">
@@ -67,21 +72,29 @@ export default function WebRoot() {
         <CookieConsent />
       </div>
     );
+  } else if (bags === null) {
+    mainSiteElement = <p style={{ textAlign: "center", marginTop: 60 }}>{t("app.loading")}</p>;
+  } else {
+    const webProps = {
+      ...core,
+      catalogView,
+      setCatalogView,
+      setMerchantIntent,
+      setView,
+      view,
+    };
+    mainSiteElement = <WebApp {...webProps} />;
   }
 
-  const { bags, t } = core;
-  if (bags === null) {
-    return <p style={{ textAlign: "center", marginTop: 60 }}>{t("app.loading")}</p>;
-  }
-
-  const webProps = {
-    ...core,
-    catalogView,
-    setCatalogView,
-    setMerchantIntent,
-    setView,
-    view,
-  };
-
-  return <WebApp {...webProps} />;
+  // Seule la fiche panier a sa propre route (lien partageable, QR code —
+  // voir LASTBITE.md, "page dédiée par panier") : la vitrine/l'espace
+  // commerçant-admin restent pilotés par l'état `view` ci-dessus, pas par
+  // des routes, donc tout le reste tombe sur "*" sans changement de
+  // comportement.
+  return (
+    <Routes>
+      <Route path="/panier/:bagId" element={<BagDetailPage core={core} />} />
+      <Route path="*" element={mainSiteElement} />
+    </Routes>
+  );
 }

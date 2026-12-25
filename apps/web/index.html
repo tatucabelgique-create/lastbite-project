@@ -15,6 +15,25 @@
   <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
   <link rel="icon" href="%BASE_URL%favicon.png" />
 
+  <!-- Restaure l'URL réelle encodée par public/404.html (voir ce fichier
+       pour le contexte) avant que React Router (BrowserRouter) ne monte —
+       sans ça, un lien direct/partagé vers /panier/:id resterait affiché
+       comme "/?/panier/abc123" une fois redirigé ici. -->
+  <script type="text/javascript">
+    (function (l) {
+      if (l.search[1] === "/") {
+        var decoded = l.search
+          .slice(1)
+          .split("&")
+          .map(function (s) {
+            return s.replace(/~and~/g, "&");
+          })
+          .join("?");
+        window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
+      }
+    })(window.location);
+  </script>
+
   <!-- Open Graph / Twitter Card — og-image.png généré aux couleurs de la
        marque (voir LASTBITE.md), 1200x630 (format standard recommandé par
        Facebook/LinkedIn). URLs en absolu, pas de variable de templating
