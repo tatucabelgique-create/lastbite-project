@@ -63,8 +63,27 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
   // logique que relief.lu.
   const thumbUrl = bag.image_url || bag.merchants?.banner_url;
 
+  // Carte entière cliquable, pas de bouton "Réserver" dessus — le vrai TGTG
+  // n'en a pas sur sa grille (capture d'écran utilisateur à l'appui) : on
+  // tape la carte pour aller sur la fiche produit, la réservation elle-même
+  // ne se décide que là-bas (ou dans la modale PWA pour onReserve=openReserve).
+  function handleCardClick() {
+    if (!soldOut) onReserve(bag);
+  }
+
   return (
-    <div className={`card ${soldOut ? "is-sold-out" : ""}`}>
+    <div
+      className={`card ${soldOut ? "is-sold-out" : ""}`}
+      onClick={handleCardClick}
+      role="button"
+      tabIndex={soldOut ? -1 : 0}
+      onKeyDown={(e) => {
+        if (!soldOut && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          handleCardClick();
+        }
+      }}
+    >
       <div className="thumb" style={thumbUrl ? { backgroundImage: `url('${thumbUrl}')` } : undefined}>
         {!thumbUrl && "🥡"}
         <div className={`pill-base badge-availability ${soldOut ? "badge-sold-out" : ""} ${sellingFast ? "badge-selling-fast" : ""}`}>
@@ -112,9 +131,6 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
             )}
             <span className="price">{(bag.price_cents / 100).toFixed(2)} €</span>
           </span>
-          <button type="button" className="btn small" disabled={soldOut} onClick={() => onReserve(bag)}>
-            {soldOut ? "Épuisé" : "Réserver"}
-          </button>
         </div>
         {!soldOut && <div className="pill-base co2-pill">🌍 ~{CO2_KG_PER_BAG} kg CO₂ économisés</div>}
       </div>
