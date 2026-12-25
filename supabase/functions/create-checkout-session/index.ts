@@ -21,11 +21,24 @@ const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPAB
 // sur relief.lu) — à rendre configurable par commerçant plus tard si besoin.
 const COMMISSION_RATE = 0.2;
 
+// En dur plutôt que de faire confiance à un "return_base" envoyé par le
+// client (ancien comportement) : la réservation ne se fait QUE depuis la PWA
+// (/app/) depuis la "page dédiée par panier" (le web n'affiche même plus de
+// modale de réservation, voir LASTBITE.md) — il n'y a donc qu'une seule
+// destination légitime, jamais besoin de la déduire. Ça élimine à la racine
+// la classe de bug trouvée le 2026-12-25 (retour de paiement atterri sur le
+// web, confirmation/code de retrait perdu) : même si un futur bug côté
+// client recalculait mal son origine, le serveur ne peut plus rediriger
+// ailleurs que vers /app/. Accessoirement, ça ferme aussi une redirection
+// ouverte (un client malveillant pouvait auparavant faire pointer
+// success_url/cancel_url n'importe où).
+const APP_RETURN_BASE = "https://lastbite.eu/app";
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { reservation_id, return_base } = await req.json();
+    const { reservation_id } = await req.json();
 
     const { data: reservation, error } = await supabase
       .from("reservations")
@@ -40,7 +53,6 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Cette réservation a déjà été traitée." }), { status: 400, headers: corsHeaders });
     }
 
-    const base = (return_base || "https://lastbite.eu/").replace(/\/+$/, "");
     const merchantRow = reservation.bags.merchants as { stripe_account_id: string | null } | null;
 
     const totalCents = reservation.bags.price_cents * reservation.quantity;
@@ -73,11 +85,8 @@ Deno.serve(async (req) => {
         },
       ],
       metadata: { reservation_id: reservation.id },
-      // app.html a été retiré le 2026-12-20 (fusionné dans index.html, page
-      // unique) — ces URLs pointaient encore vers un fichier qui n'existe
-      // plus, provoquant un vrai 404 GitHub Pages juste après paiement.
-      success_url: `${base}/?paid=1&reservation=${reservation.id}`,
-      cancel_url: `${base}/?paid=0&reservation=${reservation.id}`,
+      success_url: `${APP_RETURN_BASE}/?paid=1&reservation=${reservation.id}`,
+      cancel_url: `${APP_RETURN_BASE}/?paid=0&reservation=${reservation.id}`,
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       ...(canSplit && {
         payment_intent_data: {

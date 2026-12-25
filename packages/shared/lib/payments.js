@@ -17,18 +17,13 @@ export async function createCheckoutSession(reservationId) {
       Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
       apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
     },
-    // window.location.origin seul (sans le chemin) renvoyait TOUJOURS Stripe
-    // vers la racine du site web après paiement, même quand la réservation
-    // venait de la PWA (/app/) — depuis que apps/web/apps/pwa sont 2 bundles
-    // distincts (étape 3/4 de la migration) et que le web n'affiche plus de
-    // modale de résultat de paiement (voir "page dédiée par panier"), ce
-    // retour au mauvais endroit rendait la confirmation (code de retrait)
-    // invisible plutôt que juste affichée au mauvais endroit comme avant.
-    // window.location.pathname préserve le vrai chemin d'origine (/app/).
-    body: JSON.stringify({
-      reservation_id: reservationId,
-      return_base: window.location.origin + window.location.pathname,
-    }),
+    // Pas de return_base ici : l'edge function renvoie désormais toujours
+    // vers /app/ en dur (voir create-checkout-session/index.ts) — la
+    // réservation ne se fait que depuis la PWA, inutile de faire confiance
+    // au client pour calculer où revenir (ancien bug du 2026-12-25 : un
+    // calcul client erroné renvoyait le paiement sur le web, où la
+    // confirmation/code de retrait n'existe plus).
+    body: JSON.stringify({ reservation_id: reservationId }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Erreur de paiement.");
@@ -46,7 +41,6 @@ export async function createConnectAccount() {
       Authorization: `Bearer ${session?.access_token}`,
       apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
     },
-    body: JSON.stringify({ return_base: window.location.origin }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Erreur Stripe.");

@@ -17,6 +17,12 @@ const corsHeaders = {
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20" });
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+// En dur plutôt que de faire confiance à un "return_base" envoyé par le
+// client — même raisonnement que create-checkout-session/index.ts (audit du
+// 2026-12-25) : l'espace commerçant n'existe que sur le web (jamais dans la
+// PWA), une seule destination légitime.
+const WEB_RETURN_BASE = "https://lastbite.eu";
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -28,9 +34,6 @@ Deno.serve(async (req) => {
     if (!user) {
       return new Response(JSON.stringify({ error: "Non authentifié." }), { status: 401, headers: corsHeaders });
     }
-
-    const { return_base } = await req.json();
-    const base = (return_base || "https://lastbite.eu/").replace(/\/+$/, "");
 
     const { data: merchant, error: merchantError } = await supabase
       .from("merchants")
@@ -78,10 +81,8 @@ Deno.serve(async (req) => {
 
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      // app.html a été retiré le 2026-12-20 (fusionné dans index.html) —
-      // même correctif que create-checkout-session (404 sinon).
-      refresh_url: `${base}/?view=merchant`,
-      return_url: `${base}/?view=merchant&stripe_onboarding=1`,
+      refresh_url: `${WEB_RETURN_BASE}/?view=merchant`,
+      return_url: `${WEB_RETURN_BASE}/?view=merchant&stripe_onboarding=1`,
       type: "account_onboarding",
     });
 
