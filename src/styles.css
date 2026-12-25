@@ -264,8 +264,12 @@ p { margin: 0 0 8px; line-height: 1.5; }
   position: fixed; inset: 0; background: rgba(10, 16, 20, 0.6);
   /* Au-dessus de .bottom-nav/.map-list-toggle (1500, eux-mêmes au-dessus
      des z-index internes de Leaflet) — une modale doit toujours passer
-     devant tout le reste, y compris la nav basse de la PWA. */
-  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 2000;
+     devant tout le reste, y compris la nav basse de la PWA et un écran
+     plein .reservations-screen (2100, ex. AccountSettingsScreen) depuis
+     lequel on peut désormais ouvrir une modale comme LegalModal (bug trouvé
+     en testant "Gestion de compte" → "Mentions légales" : le contenu
+     s'ouvrait bien mais restait invisible, caché derrière l'écran plein). */
+  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 2200;
 }
 .overlay.open { animation: overlay-in 0.22s ease; }
 .overlay.open .modal { animation: modal-in 0.25s ease-out; }
@@ -304,12 +308,20 @@ p { margin: 0 0 8px; line-height: 1.5; }
    reservations.status plutôt que d'inventer une 2e palette. ---------- */
 .chip-paid, .chip-picked_up { background: rgba(47, 122, 82, 0.12); color: var(--sage); }
 .chip-pending, .chip-confirmed { background: rgba(232, 163, 61, 0.15); color: var(--honey-dim); }
+.chip-active { background: rgba(47, 122, 82, 0.12); color: var(--sage); }
+.chip-redeemed { background: rgba(22, 35, 44, 0.08); color: var(--ink-dim); }
 .chip-failed, .chip-no_show { background: rgba(194, 59, 46, 0.1); color: var(--red); }
 
 /* ---------- Onglet Profil (PWA) — refonte façon TGTG : rangée de
    compteurs (réservations/commerces/économies), lien "Voir tout" texte au
    lieu d'un bouton plein, étoiles déjà données affichées en lecture seule
    une fois l'avis posté. ---------- */
+.profile-tab-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.profile-settings-btn {
+  background: #fff; border: 1px solid var(--line); border-radius: 50%; width: 38px; height: 38px;
+  font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.settings-section-title { font-size: 12px; font-weight: 800; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
 .profile-stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
 .profile-stat {
   flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px;

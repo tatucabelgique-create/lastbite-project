@@ -14,6 +14,45 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "202
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
 
+// Voir db/schema-24-referral-vouchers.sql — montant du bon débloqué chez le
+// parrain à la 1re réservation payée de l'ami invité.
+const REFERRAL_VOUCHER_CENTS = 250;
+
+// Octroie le bon de parrainage une fois, dès que la réservation qui vient
+// d'être payée est la toute première du client (pas juste "il a un
+// referred_by" — sinon chaque commande suivante re-déclencherait la
+// vérification, d'où le flag referral_voucher_granted qui coupe court dès
+// la 1re fois). Tourne déjà avec la clé service role (ce fichier entier),
+// donc ni RLS ni RPC dédiée nécessaires ici.
+async function grantReferralVoucherIfEligible(reservationUserId: string) {
+  const { data: profile } = await supabase
+    .from("customer_profiles")
+    .select("referred_by, referral_voucher_granted")
+    .eq("id", reservationUserId)
+    .maybeSingle();
+
+  // Le 2e terme est un filet côté serveur : claimReferral() (client) refuse
+  // déjà l'auto-parrainage, mais customer_profiles.referred_by reste
+  // modifiable par son propriétaire via RLS — un appel direct pourrait le
+  // contourner sans ce garde-fou.
+  if (!profile?.referred_by || profile.referral_voucher_granted || profile.referred_by === reservationUserId) return;
+
+  const { count } = await supabase
+    .from("reservations")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", reservationUserId)
+    .eq("payment_status", "paid");
+
+  if (count !== 1) return; // pas sa première réservation payée
+
+  await supabase.from("vouchers").insert({
+    user_id: profile.referred_by,
+    amount_cents: REFERRAL_VOUCHER_CENTS,
+    source: "referral",
+  });
+  await supabase.from("customer_profiles").update({ referral_voucher_granted: true }).eq("id", reservationUserId);
+}
+
 Deno.serve(async (req) => {
   const signature = req.headers.get("stripe-signature");
   const body = await req.text();
@@ -29,7 +68,13 @@ Deno.serve(async (req) => {
     const session = event.data.object as Stripe.Checkout.Session;
     const reservationId = session.metadata?.reservation_id;
     if (reservationId) {
-      await supabase.from("reservations").update({ payment_status: "paid" }).eq("id", reservationId);
+      const { data: reservation } = await supabase
+        .from("reservations")
+        .update({ payment_status: "paid" })
+        .eq("id", reservationId)
+        .select("user_id")
+        .single();
+      if (reservation?.user_id) await grantReferralVoucherIfEligible(reservation.user_id);
     }
   }
 

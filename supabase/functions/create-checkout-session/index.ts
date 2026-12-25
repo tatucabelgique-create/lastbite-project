@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
 
     const { data: reservation, error } = await supabase
       .from("reservations")
-      .select("id, quantity, payment_status, bags(title, price_cents, merchants(stripe_account_id))")
+      .select("id, quantity, payment_status, user_id, bags(title, price_cents, merchants(stripe_account_id))")
       .eq("id", reservation_id)
       .single();
 
@@ -55,7 +55,30 @@ Deno.serve(async (req) => {
 
     const merchantRow = reservation.bags.merchants as { stripe_account_id: string | null } | null;
 
-    const totalCents = reservation.bags.price_cents * reservation.quantity;
+    // Bon de parrainage (voir db/schema-24-referral-vouchers.sql) : le plus
+    // ancien bon encore actif du client s'applique automatiquement (pas de
+    // champ à remplir), de façon optimiste comme le stock — release_reservation()
+    // le restaure si le paiement n'aboutit pas. Soustrait du prix unitaire :
+    // les réservations LastBite sont toujours quantity=1 en pratique (voir
+    // useAppCore.js/handleReserve), donc pas de risque de sur-remise ici.
+    let unitAmountCents = reservation.bags.price_cents;
+    let voucherId: string | null = null;
+    if (reservation.user_id) {
+      const { data: voucher } = await supabase
+        .from("vouchers")
+        .select("id, amount_cents")
+        .eq("user_id", reservation.user_id)
+        .eq("status", "active")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (voucher) {
+        voucherId = voucher.id;
+        unitAmountCents = Math.max(0, unitAmountCents - voucher.amount_cents);
+      }
+    }
+
+    const totalCents = unitAmountCents * reservation.quantity;
     const commissionCents = Math.round(totalCents * COMMISSION_RATE);
 
     // Vérifié en direct auprès de Stripe plutôt que de se fier à une colonne
@@ -79,7 +102,7 @@ Deno.serve(async (req) => {
           price_data: {
             currency: "eur",
             product_data: { name: reservation.bags.title },
-            unit_amount: reservation.bags.price_cents,
+            unit_amount: unitAmountCents,
           },
           quantity: reservation.quantity,
         },
@@ -96,7 +119,13 @@ Deno.serve(async (req) => {
       }),
     });
 
-    await supabase.from("reservations").update({ stripe_session_id: session.id }).eq("id", reservation.id);
+    await supabase.from("reservations").update({ stripe_session_id: session.id, voucher_id: voucherId }).eq("id", reservation.id);
+    if (voucherId) {
+      await supabase
+        .from("vouchers")
+        .update({ status: "redeemed", redeemed_at: new Date().toISOString(), redeemed_reservation_id: reservation.id })
+        .eq("id", voucherId);
+    }
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

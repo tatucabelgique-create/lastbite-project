@@ -35,7 +35,11 @@ export default function WebRoot() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("view") === "merchant") {
       window.history.replaceState(null, "", window.location.pathname);
-      setMerchantIntent("login");
+      // ?intent=register : lien "Inscrivez votre entreprise alimentaire"
+      // depuis la PWA (AccountSettingsScreen.jsx) — ouvre directement le
+      // formulaire d'inscription plutôt que l'écran de connexion, seul cas
+      // où ce paramètre est utilisé aujourd'hui.
+      setMerchantIntent(params.get("intent") === "register" ? "register" : "login");
       setView("merchant");
     }
   }, []);

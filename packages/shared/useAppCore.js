@@ -9,6 +9,7 @@ import { useFavorites } from "./lib/favorites";
 import { getMerchantRatings } from "./lib/reviews";
 import { checkIsAdmin } from "./lib/admin";
 import { loadVerifiedMerchantLocations } from "./lib/merchants";
+import { claimReferral } from "./lib/referral";
 
 // Étape 4 de la migration apps/web/apps/pwa/packages/shared (voir
 // LASTBITE.md) : état/effets réellement communs aux 2 apps, extraits de
@@ -95,6 +96,13 @@ export function useAppCore() {
   // rappeler plusieurs fois : ne touche que les lignes encore user_id=null.
   useEffect(() => {
     if (user) linkMyReservations().catch(() => {});
+  }, [user]);
+
+  // Rattache le parrainage en attente (voir db/schema-24-referral-vouchers.sql
+  // et lib/referral.js, captureReferralParam() appelé côté PWA au montage) —
+  // même moment que linkMyReservations ci-dessus, dès qu'un user se connecte.
+  useEffect(() => {
+    if (user) claimReferral(user.id).catch(() => {});
   }, [user]);
 
   useEffect(() => {

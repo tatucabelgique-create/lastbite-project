@@ -3,6 +3,7 @@ import { useAppCore } from "@shared/useAppCore.js";
 import { getCustomerReservations } from "@shared/lib/reservations";
 import { getMyProfile } from "@shared/lib/customerProfile";
 import { isPushSupported, getCurrentSubscription } from "@shared/lib/push";
+import { captureReferralParam } from "@shared/lib/referral";
 import { SUBCATEGORY_GROUPS } from "@shared/lib/subcategories";
 import PwaApp from "./components/PwaApp.jsx";
 import PwaSplash from "./components/PwaSplash.jsx";
@@ -95,6 +96,13 @@ export default function PwaRoot() {
   // undefined = pas encore vérifié.
   const [pushSubscribed, setPushSubscribed] = useState(undefined);
   const [showReservationsModal, setShowReservationsModal] = useState(false);
+  // Écran "Gestion de compte" séparé de l'accueil Profil (capture TGTG
+  // fournie par l'utilisateur, 2 écrans distincts reliés par l'icône roue
+  // crantée) — regroupe tous les réglages qui vivaient avant en vrac sur
+  // l'écran d'accueil (voir AccountSettingsScreen.jsx).
+  const [showAccountSettings, setShowAccountSettings] = useState(false);
+  const [showVouchers, setShowVouchers] = useState(false);
+  const [showInviteFriends, setShowInviteFriends] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showRecommendModal, setShowRecommendModal] = useState(false);
   const [showCustomerServiceModal, setShowCustomerServiceModal] = useState(false);
@@ -102,6 +110,15 @@ export default function PwaRoot() {
   const [customerProfile, setCustomerProfile] = useState(null);
 
   const { user, userIdRef, bags, openReserve } = core;
+
+  // Capture ?ref=<id du parrain> (lien partagé depuis l'écran "Inviter des
+  // amis") dans localStorage — voir lib/referral.js, claimReferral() dans
+  // useAppCore.js s'en sert dès la connexion. Indépendant de `bags` (pas
+  // besoin d'attendre le chargement, juste stocker la valeur) contrairement
+  // à l'effet ?bag= ci-dessous.
+  useEffect(() => {
+    captureReferralParam();
+  }, []);
 
   // Lien profond du QR code de la fiche panier dédiée (voir
   // apps/web/src/components/BagDetailPage.jsx, "/app/?bag=<id>") : ouvre
@@ -321,7 +338,10 @@ export default function PwaRoot() {
     setMyReservations,
     setPublicTab,
     setShowAccountModal,
+    setShowAccountSettings,
     setShowCategoryModal,
+    setShowInviteFriends,
+    setShowVouchers,
     setShowCustomerServiceModal,
     setShowDietModal,
     setShowLocationPicker,
@@ -330,7 +350,10 @@ export default function PwaRoot() {
     setShowReservationsModal,
     setShowSortModal,
     showAccountModal,
+    showAccountSettings,
     showCategoryModal,
+    showInviteFriends,
+    showVouchers,
     showCustomerServiceModal,
     showDietModal,
     showLocationPicker,

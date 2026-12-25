@@ -18,6 +18,9 @@ import ReservationsModal from "./ReservationsModal.jsx";
 import ReviewForm from "@shared/components/ReviewForm.jsx";
 import SortModal from "./SortModal.jsx";
 import AccountDetailsModal from "./AccountDetailsModal.jsx";
+import AccountSettingsScreen from "./AccountSettingsScreen.jsx";
+import VouchersScreen from "./VouchersScreen.jsx";
+import InviteFriendsScreen from "./InviteFriendsScreen.jsx";
 import WaitlistBanner from "@shared/components/WaitlistBanner.jsx";
 // Même lazy-loading que dans App.jsx — ne charge Leaflet que si l'onglet
 // Carte est effectivement ouvert (voir le commentaire d'origine sur
@@ -90,7 +93,10 @@ export default function PwaApp({
   setReserving,
   setReviewSubmitted,
   setShowAccountModal,
+  setShowAccountSettings,
   setShowCategoryModal,
+  setShowInviteFriends,
+  setShowVouchers,
   setShowCustomerAuth,
   setShowCustomerServiceModal,
   setShowDietModal,
@@ -101,7 +107,10 @@ export default function PwaApp({
   setShowReservationsModal,
   setShowSortModal,
   showAccountModal,
+  showAccountSettings,
   showCategoryModal,
+  showInviteFriends,
+  showVouchers,
   showCustomerAuth,
   showCustomerServiceModal,
   showDietModal,
@@ -391,7 +400,23 @@ export default function PwaApp({
 
         {publicTab === "profil" && (
           <div className="profile-tab">
-            <h2 className="content-heading">{t("pwa.profileGreeting")}</h2>
+            <div className="profile-tab-header">
+              <h2 className="content-heading" style={{ marginBottom: 0 }}>
+                {t("pwa.profileGreeting")}
+              </h2>
+              {/* Icône roue crantée façon TGTG (capture fournie par
+                  l'utilisateur) : ouvre un 2e écran "Gestion de compte"
+                  séparé plutôt que de tout garder en vrac ici — voir
+                  AccountSettingsScreen.jsx. */}
+              <button
+                type="button"
+                className="profile-settings-btn"
+                onClick={() => setShowAccountSettings(true)}
+                aria-label={t("pwa.accountSettings")}
+              >
+                ⚙️
+              </button>
+            </div>
 
             {user && reservationStats && (
               <div className="profile-stats-row">
@@ -412,7 +437,14 @@ export default function PwaApp({
 
             {user && (
               <div className="panel">
-                <h2 style={{ marginBottom: 10 }}>{t("pwa.myReservations")}</h2>
+                <div className="row" style={{ marginBottom: 10 }}>
+                  <h2 style={{ marginBottom: 0 }}>{t("pwa.myReservations")}</h2>
+                  {myReservations?.length > 0 && (
+                    <button type="button" className="link-btn" onClick={() => setShowReservationsModal(true)}>
+                      {t("pwa.seeAll")}
+                    </button>
+                  )}
+                </div>
                 {myReservations === null && <p className="page-sub">{t("app.loading")}</p>}
                 {myReservations?.length === 0 && <p className="page-sub">{t("pwa.noReservations")}</p>}
                 {myReservations?.slice(0, 1).map((r) => {
@@ -474,66 +506,6 @@ export default function PwaApp({
               </div>
             )}
 
-            {/* Liste façon TGTG (capture fournie) : "Toutes les commandes" /
-                "Détails du compte" / "Recommander un commerce" / "Service
-                client" — chaque ligne ouvre son propre contenu plutôt que
-                de tout garder visible en permanence. */}
-            <div className="panel">
-              <div className="settings-list">
-                {user && (
-                  <button type="button" className="settings-row" onClick={() => setShowReservationsModal(true)}>
-                    <span className="settings-row-text">
-                      <b>{t("pwa.myReservations")}</b>
-                      <small>
-                        {myReservations?.length ?? 0} {t("pwa.statOrders")}
-                      </small>
-                    </span>
-                    <span className="settings-row-chevron">›</span>
-                  </button>
-                )}
-                {user && (
-                  <button type="button" className="settings-row" onClick={() => setShowAccountModal(true)}>
-                    <span className="settings-row-text">
-                      <b>{t("pwa.accountDetails")}</b>
-                    </span>
-                    <span className="settings-row-chevron">›</span>
-                  </button>
-                )}
-                {user && (
-                  <button type="button" className="settings-row" onClick={() => setShowNotificationSettings(true)}>
-                    <span className="settings-row-text">
-                      <b>{t("pwa.notifications")}</b>
-                    </span>
-                    <span className="settings-row-chevron">›</span>
-                  </button>
-                )}
-                <button type="button" className="settings-row" onClick={() => setLang(lang === "fr" ? "de" : "fr")}>
-                  <span className="settings-row-text">
-                    <b>{t("pwa.language")}</b>
-                    <small>{lang === "fr" ? "Français" : "Deutsch"}</small>
-                  </span>
-                  <span className="settings-row-chevron">›</span>
-                </button>
-                <button type="button" className="settings-row" onClick={() => setShowRecommendModal(true)}>
-                  <span className="settings-row-text">
-                    <b>{t("pwa.recommendBusiness")}</b>
-                  </span>
-                  <span className="settings-row-chevron">›</span>
-                </button>
-                <button type="button" className="settings-row" onClick={() => setShowCustomerServiceModal(true)}>
-                  <span className="settings-row-text">
-                    <b>{t("pwa.customerService")}</b>
-                  </span>
-                  <span className="settings-row-chevron">›</span>
-                </button>
-              </div>
-            </div>
-
-            {user && (
-              <button type="button" className="btn secondary block" onClick={logout}>
-                {t("common.logout")}
-              </button>
-            )}
           </div>
         )}
 
@@ -758,6 +730,29 @@ export default function PwaApp({
           onReviewDone={() => getCustomerReservations(user.id).then(setMyReservations).catch(() => {})}
           onClose={() => setShowReservationsModal(false)}
         />
+      )}
+
+      {showAccountSettings && (
+        <AccountSettingsScreen
+          t={t}
+          lang={lang}
+          setLang={setLang}
+          user={user}
+          onOpenAccountDetails={() => setShowAccountModal(true)}
+          onOpenNotifications={() => setShowNotificationSettings(true)}
+          onOpenVouchers={() => setShowVouchers(true)}
+          onOpenInviteFriends={() => setShowInviteFriends(true)}
+          onOpenRecommendBusiness={() => setShowRecommendModal(true)}
+          onOpenCustomerService={() => setShowCustomerServiceModal(true)}
+          onOpenLegal={(type) => setLegalModal(type)}
+          onClose={() => setShowAccountSettings(false)}
+        />
+      )}
+
+      {showVouchers && user && <VouchersScreen t={t} userId={user.id} onClose={() => setShowVouchers(false)} />}
+
+      {showInviteFriends && user && (
+        <InviteFriendsScreen t={t} userId={user.id} onClose={() => setShowInviteFriends(false)} />
       )}
 
       {showAccountModal && (
