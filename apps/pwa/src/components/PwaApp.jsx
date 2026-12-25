@@ -21,6 +21,7 @@ import AccountDetailsModal from "./AccountDetailsModal.jsx";
 import AccountSettingsScreen from "./AccountSettingsScreen.jsx";
 import VouchersScreen from "./VouchersScreen.jsx";
 import InviteFriendsScreen from "./InviteFriendsScreen.jsx";
+import PaymentMethodsScreen from "./PaymentMethodsScreen.jsx";
 import WaitlistBanner from "@shared/components/WaitlistBanner.jsx";
 // Même lazy-loading que dans App.jsx — ne charge Leaflet que si l'onglet
 // Carte est effectivement ouvert (voir le commentaire d'origine sur
@@ -96,6 +97,7 @@ export default function PwaApp({
   setShowAccountSettings,
   setShowCategoryModal,
   setShowInviteFriends,
+  setShowPaymentMethods,
   setShowVouchers,
   setShowCustomerAuth,
   setShowCustomerServiceModal,
@@ -110,6 +112,7 @@ export default function PwaApp({
   showAccountSettings,
   showCategoryModal,
   showInviteFriends,
+  showPaymentMethods,
   showVouchers,
   showCustomerAuth,
   showCustomerServiceModal,
@@ -740,6 +743,7 @@ export default function PwaApp({
           user={user}
           onOpenAccountDetails={() => setShowAccountModal(true)}
           onOpenNotifications={() => setShowNotificationSettings(true)}
+          onOpenPaymentMethods={() => setShowPaymentMethods(true)}
           onOpenVouchers={() => setShowVouchers(true)}
           onOpenInviteFriends={() => setShowInviteFriends(true)}
           onOpenRecommendBusiness={() => setShowRecommendModal(true)}
@@ -750,6 +754,10 @@ export default function PwaApp({
       )}
 
       {showVouchers && user && <VouchersScreen t={t} userId={user.id} onClose={() => setShowVouchers(false)} />}
+
+      {showPaymentMethods && user && (
+        <PaymentMethodsScreen t={t} onClose={() => setShowPaymentMethods(false)} />
+      )}
 
       {showInviteFriends && user && (
         <InviteFriendsScreen t={t} userId={user.id} onClose={() => setShowInviteFriends(false)} />

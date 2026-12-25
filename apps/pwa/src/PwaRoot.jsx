@@ -103,6 +103,7 @@ export default function PwaRoot() {
   const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [showVouchers, setShowVouchers] = useState(false);
   const [showInviteFriends, setShowInviteFriends] = useState(false);
+  const [showPaymentMethods, setShowPaymentMethods] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showRecommendModal, setShowRecommendModal] = useState(false);
   const [showCustomerServiceModal, setShowCustomerServiceModal] = useState(false);
@@ -118,6 +119,22 @@ export default function PwaRoot() {
   // à l'effet ?bag= ci-dessous.
   useEffect(() => {
     captureReferralParam();
+  }, []);
+
+  // Retour du Stripe Checkout "setup" (ajout de carte, voir
+  // manage-payment-methods/index.ts et PaymentMethodsScreen.jsx) — rouvre
+  // directement "Gestion de compte" sur l'écran Cartes de paiement plutôt
+  // que de laisser l'utilisateur revenir sur l'accueil Profil et devoir
+  // re-naviguer. "=0" (annulé) rouvre quand même l'écran — la liste
+  // affichera simplement toujours les mêmes cartes qu'avant.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("paymentMethodsSetup")) {
+      window.history.replaceState(null, "", window.location.pathname);
+      setPublicTab("profil");
+      setShowAccountSettings(true);
+      setShowPaymentMethods(true);
+    }
   }, []);
 
   // Lien profond du QR code de la fiche panier dédiée (voir
@@ -341,6 +358,7 @@ export default function PwaRoot() {
     setShowAccountSettings,
     setShowCategoryModal,
     setShowInviteFriends,
+    setShowPaymentMethods,
     setShowVouchers,
     setShowCustomerServiceModal,
     setShowDietModal,
@@ -353,6 +371,7 @@ export default function PwaRoot() {
     showAccountSettings,
     showCategoryModal,
     showInviteFriends,
+    showPaymentMethods,
     showVouchers,
     showCustomerServiceModal,
     showDietModal,

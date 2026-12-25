@@ -77,6 +77,7 @@ création de chaque fonction, pas après coup :
 | `create-connect-account` | `bright-service` | Onboarding Stripe Connect du commerçant |
 | `send-daily-reminders` | `rapid-worker` | Cron quotidien, rappel push |
 | `notify-new-bag` | `smart-endpoint` | Appelée après publication d'un panier, notifie les favoris |
+| `manage-payment-methods` | `hyper-action` | Lister/ajouter/supprimer une carte enregistrée (Phase 3 profil) |
 
 `clever-api` a "Enforce JWT Verification" **décoché** (Stripe appelle avec sa
 propre signature, pas un JWT Supabase) — sécurisé par la vérification de

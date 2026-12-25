@@ -94,9 +94,43 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Cartes enregistrées (voir db/schema-25-saved-cards.sql) : un Stripe
+    // Customer par client, créé une seule fois et réutilisé ensuite. Passer
+    // `customer` à la session fait apparaître ses cartes déjà enregistrées
+    // comme options de paiement rapide — comportement natif de Stripe
+    // Checkout, rien d'autre à construire pour ça. Toujours associé à
+    // l'ancienneté du compte client (réservations anonymes exclues, comme
+    // le parrainage) : sans user_id, pas de Stripe Customer.
+    let stripeCustomerId: string | null = null;
+    if (reservation.user_id) {
+      const { data: profile } = await supabase
+        .from("customer_profiles")
+        .select("stripe_customer_id")
+        .eq("id", reservation.user_id)
+        .maybeSingle();
+      stripeCustomerId = profile?.stripe_customer_id ?? null;
+      if (!stripeCustomerId) {
+        const { data: userData } = await supabase.auth.admin.getUserById(reservation.user_id);
+        const customer = await stripe.customers.create({ email: userData?.user?.email ?? undefined });
+        stripeCustomerId = customer.id;
+        await supabase.from("customer_profiles").upsert({ id: reservation.user_id, stripe_customer_id: stripeCustomerId });
+      }
+    }
+
+    const paymentIntentData: Record<string, unknown> = {};
+    // setup_future_usage enregistre CETTE carte après paiement, pas
+    // seulement les futures — sans ça, une carte ne devient "enregistrée"
+    // qu'après l'avoir déjà utilisée une fois AVEC ce réglage actif.
+    if (stripeCustomerId) paymentIntentData.setup_future_usage = "on_session";
+    if (canSplit) {
+      paymentIntentData.application_fee_amount = commissionCents;
+      paymentIntentData.transfer_data = { destination: merchantRow!.stripe_account_id! };
+    }
+
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
+      ...(stripeCustomerId && { customer: stripeCustomerId }),
       line_items: [
         {
           price_data: {
@@ -111,12 +145,7 @@ Deno.serve(async (req) => {
       success_url: `${APP_RETURN_BASE}/?paid=1&reservation=${reservation.id}`,
       cancel_url: `${APP_RETURN_BASE}/?paid=0&reservation=${reservation.id}`,
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
-      ...(canSplit && {
-        payment_intent_data: {
-          application_fee_amount: commissionCents,
-          transfer_data: { destination: merchantRow!.stripe_account_id! },
-        },
-      }),
+      ...(Object.keys(paymentIntentData).length > 0 && { payment_intent_data: paymentIntentData }),
     });
 
     await supabase.from("reservations").update({ stripe_session_id: session.id, voucher_id: voucherId }).eq("id", reservation.id);

@@ -16,6 +16,7 @@ export default function AccountSettingsScreen({
   user,
   onOpenAccountDetails,
   onOpenNotifications,
+  onOpenPaymentMethods,
   onOpenVouchers,
   onOpenInviteFriends,
   onOpenRecommendBusiness,
@@ -43,12 +44,20 @@ export default function AccountSettingsScreen({
                 <span className="settings-row-chevron">›</span>
               </button>
             )}
-            <button type="button" className="settings-row" disabled>
-              <span className="settings-row-text">
-                <b>{t("pwa.paymentMethods.title")}</b>
-                <small>{t("common.comingSoon")}</small>
-              </span>
-            </button>
+            {user ? (
+              <button type="button" className="settings-row" onClick={onOpenPaymentMethods}>
+                <span className="settings-row-text">
+                  <b>{t("pwa.paymentMethods.title")}</b>
+                </span>
+                <span className="settings-row-chevron">›</span>
+              </button>
+            ) : (
+              <button type="button" className="settings-row" disabled>
+                <span className="settings-row-text">
+                  <b>{t("pwa.paymentMethods.title")}</b>
+                </span>
+              </button>
+            )}
             {user ? (
               <button type="button" className="settings-row" onClick={onOpenVouchers}>
                 <span className="settings-row-text">
