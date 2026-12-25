@@ -85,7 +85,7 @@ export async function getCustomerReservations(userId) {
 export async function getMerchantReservations(merchantId) {
   const { data, error } = await supabase
     .from("reservations")
-    .select("id, email, quantity, pickup_code, payment_status, status, created_at, bags!inner(title, merchant_id)")
+    .select("id, email, quantity, pickup_code, payment_status, status, created_at, bags!inner(title, merchant_id, price_cents)")
     .eq("bags.merchant_id", merchantId)
     .order("created_at", { ascending: false });
   if (error) throw error;

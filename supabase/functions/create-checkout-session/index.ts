@@ -17,9 +17,10 @@ const corsHeaders = {
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2024-06-20" });
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-// Commission plate pour l'instant (pas de taux négocié par commerçant comme
-// sur relief.lu) — à rendre configurable par commerçant plus tard si besoin.
-const COMMISSION_RATE = 0.2;
+// Commission plate pour tous les commerçants, 21% hors TVA (pas de taux
+// négocié par commerçant comme sur relief.lu) — à rendre configurable par
+// commerçant plus tard si besoin.
+const COMMISSION_RATE = 0.21;
 
 // En dur plutôt que de faire confiance à un "return_base" envoyé par le
 // client (ancien comportement) : la réservation ne se fait QUE depuis la PWA

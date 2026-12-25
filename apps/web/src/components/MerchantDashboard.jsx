@@ -1,10 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getMerchantBags, createBag, cancelBag, uploadBagPhoto, computeDiscountedCents } from "@shared/lib/bags";
 import { getMerchantReservations, markReservationPickedUp } from "@shared/lib/reservations";
 import { notifyNewBag } from "@shared/lib/notify";
 import { subcategoriesForCategory } from "@shared/lib/subcategories";
 
 const CATEGORIES = ["boulangerie", "epicerie", "restaurant", "autre"];
+
+// Même taux que supabase/functions/create-checkout-session/index.ts
+// (COMMISSION_RATE) — dupliqué ici uniquement pour l'affichage du "net à
+// recevoir" dans le tableau de bord, ne sert à aucun calcul réel de
+// paiement (ça reste entièrement côté Stripe/edge function).
+const COMMISSION_RATE = 0.21;
 
 const STATUS_LABEL = {
   active: "En vente",
@@ -43,6 +49,9 @@ export default function MerchantDashboard({ merchant }) {
   const [bags, setBags] = useState(null);
   const [reservations, setReservations] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [pickupCodeInput, setPickupCodeInput] = useState("");
+  const [pickupCodeMsg, setPickupCodeMsg] = useState(null);
+  const [validatingCode, setValidatingCode] = useState(false);
 
   const defaultStart = toLocalInputValue(new Date(Date.now() + 60 * 60 * 1000));
   const defaultEnd = toLocalInputValue(new Date(Date.now() + 4 * 60 * 60 * 1000));
@@ -77,6 +86,57 @@ export default function MerchantDashboard({ merchant }) {
       setMsg({ type: "error", text: err.message || "Erreur lors de la validation du retrait." });
     }
   }
+
+  // "Valider un retrait" : le commerçant tape le code donné par le client
+  // au comptoir plutôt que de chercher sa ligne dans la liste en dessous —
+  // recherche dans les réservations déjà chargées (déjà filtrées par
+  // bags.merchant_id côté requête, voir getMerchantReservations), aucun
+  // nouvel appel réseau nécessaire pour la recherche elle-même.
+  async function handleValidateCode(e) {
+    e.preventDefault();
+    const code = pickupCodeInput.trim().toUpperCase();
+    if (!code) return;
+    setValidatingCode(true);
+    setPickupCodeMsg(null);
+    const match = reservations?.find((r) => r.pickup_code?.toUpperCase() === code);
+    if (!match) {
+      setPickupCodeMsg({ type: "error", text: "Code introuvable." });
+      setValidatingCode(false);
+      return;
+    }
+    if (match.status !== "confirmed" || match.payment_status !== "paid") {
+      setPickupCodeMsg({ type: "error", text: "Ce code a déjà été utilisé, annulé ou n'est pas encore payé." });
+      setValidatingCode(false);
+      return;
+    }
+    try {
+      await markReservationPickedUp(match.id);
+      await refresh();
+      setPickupCodeInput("");
+      setPickupCodeMsg({ type: "success", text: `Retrait validé : ${match.bags?.title ?? "sachet"}.` });
+    } catch (err) {
+      setPickupCodeMsg({ type: "error", text: err.message || "Erreur lors de la validation." });
+    } finally {
+      setValidatingCode(false);
+    }
+  }
+
+  // "Ventes" : calculé à l'affichage à partir des réservations déjà
+  // chargées (payment_status='paid' uniquement — une réservation "pending"
+  // ou "failed" n'a jamais été réellement payée). "Aujourd'hui" = même jour
+  // calendaire que maintenant, pas une fenêtre glissante de 24h.
+  const salesStats = useMemo(() => {
+    if (!reservations) return null;
+    const todayKey = new Date().toDateString();
+    function summarize(list) {
+      const grossCents = list.reduce((sum, r) => sum + (r.bags?.price_cents ?? 0) * r.quantity, 0);
+      const commissionCents = Math.round(grossCents * COMMISSION_RATE);
+      return { count: list.length, grossCents, netCents: grossCents - commissionCents };
+    }
+    const paid = reservations.filter((r) => r.payment_status === "paid");
+    const today = paid.filter((r) => new Date(r.created_at).toDateString() === todayKey);
+    return { today: summarize(today), total: summarize(paid) };
+  }, [reservations]);
 
   async function handlePublish(e) {
     e.preventDefault();
@@ -224,6 +284,70 @@ export default function MerchantDashboard({ merchant }) {
           </button>
         </form>
         {msg && <p className={msg.type === "error" ? "error-msg" : "success-msg"}>{msg.text}</p>}
+      </div>
+
+      <div className="panel">
+        <h2>Ventes</h2>
+        {salesStats === null ? (
+          <p className="page-sub">Chargement…</p>
+        ) : (
+          <>
+            <p className="page-sub" style={{ marginBottom: 6 }}>
+              Aujourd'hui
+            </p>
+            <div className="profile-stats-row" style={{ marginBottom: 16 }}>
+              <div className="profile-stat">
+                <b>{salesStats.today.count}</b>
+                <span>vente{salesStats.today.count > 1 ? "s" : ""}</span>
+              </div>
+              <div className="profile-stat">
+                <b>{(salesStats.today.grossCents / 100).toFixed(2)} €</b>
+                <span>brut</span>
+              </div>
+              <div className="profile-stat">
+                <b>{(salesStats.today.netCents / 100).toFixed(2)} €</b>
+                <span>net à recevoir</span>
+              </div>
+            </div>
+            <p className="page-sub" style={{ marginBottom: 6 }}>
+              Depuis le début
+            </p>
+            <div className="profile-stats-row">
+              <div className="profile-stat">
+                <b>{salesStats.total.count}</b>
+                <span>vente{salesStats.total.count > 1 ? "s" : ""}</span>
+              </div>
+              <div className="profile-stat">
+                <b>{(salesStats.total.grossCents / 100).toFixed(2)} €</b>
+                <span>brut</span>
+              </div>
+              <div className="profile-stat">
+                <b>{(salesStats.total.netCents / 100).toFixed(2)} €</b>
+                <span>net à recevoir</span>
+              </div>
+            </div>
+            <span className="field-hint">Net à recevoir = brut moins la commission LastBite (21% hors TVA).</span>
+          </>
+        )}
+      </div>
+
+      <div className="panel">
+        <h2>Valider un retrait</h2>
+        <form onSubmit={handleValidateCode} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+          <div className="field" style={{ flex: 1, marginBottom: 0 }}>
+            <label>Code donné par le client</label>
+            <input
+              value={pickupCodeInput}
+              onChange={(e) => setPickupCodeInput(e.target.value)}
+              placeholder="ABC123"
+              style={{ textTransform: "uppercase" }}
+            />
+          </div>
+          <button type="submit" className="btn" disabled={validatingCode || !pickupCodeInput.trim()}>
+            {validatingCode ? "…" : "Valider"}
+          </button>
+        </form>
+        {pickupCodeMsg && <p className={pickupCodeMsg.type === "error" ? "error-msg" : "success-msg"}>{pickupCodeMsg.text}</p>}
       </div>
 
       <div className="panel">
