@@ -26,6 +26,14 @@ export async function getReservation(reservationId) {
   return data?.[0]; // { pickup_code, payment_status, quantity, bag_title }
 }
 
+// Voir db/schema-23-link-anonymous-reservations.sql — à appeler dès qu'un
+// client se connecte (useAppCore.js) pour rattacher ses réservations
+// passées faites sans compte (juste un email) à son compte désormais connu.
+export async function linkMyReservations() {
+  const { error } = await supabase.rpc("link_my_reservations");
+  if (error) throw error;
+}
+
 // Appelé si le client revient sur l'URL d'annulation Stripe (voir App.jsx) —
 // filet de sécurité immédiat plutôt que d'attendre l'expiration de la session
 // (30 min, voir create-checkout-session) ou le webhook checkout.session.expired.

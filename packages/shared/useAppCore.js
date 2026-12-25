@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { useI18n } from "./lib/i18n.jsx";
 import { haversineKm, searchPlaces, locate, reverseGeocode } from "./lib/geolocation";
 import { getCurrentUser, onAuthChange } from "./lib/auth";
-import { reserveBag, getReservation, releaseReservation } from "./lib/reservations";
+import { reserveBag, getReservation, releaseReservation, linkMyReservations } from "./lib/reservations";
 import { createCheckoutSession } from "./lib/payments";
 import { useFavorites } from "./lib/favorites";
 import { getMerchantRatings } from "./lib/reviews";
@@ -85,6 +85,17 @@ export function useAppCore() {
     getCurrentUser().then(setUser);
     return onAuthChange(setUser);
   }, []);
+
+  // Rattache rétroactivement les réservations faites anonymement (juste un
+  // email, sans compte — Phase 7) au compte dès qu'il se connecte avec ce
+  // même email — bug remonté le 2026-12-25 : paiement réussi, bien
+  // enregistré avec le bon email, mais invisible dans "Mes réservations"
+  // (filtrée par user_id, resté null pour une réservation anonyme). Voir
+  // db/schema-23-link-anonymous-reservations.sql. Sans effet de bord à
+  // rappeler plusieurs fois : ne touche que les lignes encore user_id=null.
+  useEffect(() => {
+    if (user) linkMyReservations().catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     getMerchantRatings().then(setRatings);
