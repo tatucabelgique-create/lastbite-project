@@ -23,7 +23,13 @@ export default function CustomerAuth({ onClose }) {
 
   async function handleSend() {
     try {
-      await sendMagicLink(email.trim(), "public");
+      // Pas de 2e argument (view) : ce paramètre ne sert qu'à restaurer la
+      // vue "merchant"/"admin" de WebRoot.jsx après un clic de lien magique
+      // (voir MerchantAuth.jsx) — une connexion client n'en a jamais besoin
+      // (consumePendingView n'est même jamais appelé côté PWA), passer
+      // "public" ici n'avait d'effet nulle part, juste une valeur morte
+      // trouvée pendant l'audit demandé suite au bug de retour de paiement.
+      await sendMagicLink(email.trim());
       setSent(true);
       setMsg({ type: "success", text: "Lien envoyé — vérifie tes emails." });
     } catch (err) {
