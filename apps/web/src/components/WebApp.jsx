@@ -282,11 +282,14 @@ export default function WebApp({
           dessous — plus de boutons-pilules ici, juste du texte comme le
           vrai TGTG. */}
       <footer className="header-block site-footer">
-        {/* Vrai logo.svg (recoloré pour fond sombre en logo-light.svg — même
-            tracés/lettrage, seul le navy devient crème ; le honey reste
-            identique), pas une reconstitution en police système — demandé
-            par l'utilisateur ("lastbite ne reprend pas la charte logo"). */}
-        <img className="site-footer-logo" src={`${import.meta.env.BASE_URL}logo-light.svg`} alt="LastBite" />
+        {/* Vrai logo.svg (charte d'origine : "Last" en navy, "bite" en
+            honey), pas une reconstitution en police système — demandé par
+            l'utilisateur ("lastbite ne reprend pas la charte logo"). Pas
+            logo-light.svg ici : "Last" doit rester navy comme la vraie
+            charte, le dégradé .header-block.site-footer (styles.css) est
+            étiré pour que le logo reste sur la partie claire plutôt que de
+            recolorer le texte. */}
+        <img className="site-footer-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="LastBite" />
         <nav className="footer-links">
           <button type="button" className="footer-link" onClick={() => setLegalModal("mentions")}>
             Mentions légales

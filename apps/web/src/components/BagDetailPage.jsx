@@ -175,7 +175,7 @@ export default function BagDetailPage({ core }) {
       </div>
 
       <footer className="header-block site-footer">
-        <img className="site-footer-logo" src={`${import.meta.env.BASE_URL}logo-light.svg`} alt="LastBite" />
+        <img className="site-footer-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="LastBite" />
         <nav className="footer-links">
           <button type="button" className="footer-link" onClick={() => setLegalModal("mentions")}>
             Mentions légales

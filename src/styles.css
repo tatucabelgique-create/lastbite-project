@@ -419,6 +419,14 @@ p { margin: 0 0 8px; line-height: 1.5; }
    l'utilisateur sur capture d'écran du vrai footer TGTG, adapté aux
    couleurs/dégradé LastBite plutôt qu'une couleur plate comme l'original. ---------- */
 .site-footer { text-align: center; padding: 70px 24px 36px; overflow: hidden; }
+/* .header-block passe au navy plein dès 90px (pensé pour la nav, toujours
+   proche du haut) — ici le logo arrive après 70px de padding et peut
+   dépasser 190px de haut sur grand écran, donc rester sur ce même point de
+   bascule le ferait lire sur fond navy plein (texte "Last" en navy
+   invisible). Dégradé propre au footer, plus étiré, pour que le logo (true
+   logo.svg, "Last" en navy comme la charte d'origine) reste sur la partie
+   claire — même principe que le header, juste recalé pour cet élément. */
+.header-block.site-footer { background: linear-gradient(to bottom, var(--paper) 0, var(--navy) 230px, var(--navy) 100%); }
 /* Taille volontairement plus modeste que "TGTG-plein cadre" : logo.svg est
    dessiné en segments droits (pas de courbes de Bézier) — au-delà d'environ
    600-650px de large, le polygone des lettres rondes (a, s, b, e) devient
