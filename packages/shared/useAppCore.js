@@ -112,6 +112,56 @@ export function useAppCore() {
     loadVerifiedMerchantLocations()
       .then(setMerchantLocations)
       .catch(() => setMerchantLocations([]));
+
+    // Recharge au retour au premier plan — même filet que relief.lu (voir
+    // PublicView.jsx) : sans ça, un panier publié pendant que l'app était en
+    // arrière-plan (ou ouverte depuis une notification) restait invisible
+    // tant qu'on ne fermait/rouvrait pas complètement l'app ou la page.
+    function onVisible() {
+      if (document.visibilityState === "visible") loadBags();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  // Pousse les changements de paniers (nouveau panier publié, prix modifié,
+  // stock qui baisse, panier annulé/épuisé) aux clients qui ont déjà la
+  // page/l'app ouverte, sans attendre un rechargement — bug remonté le
+  // 2026-12-25 ("le panier n'apparait pas dans l'app PWA si je ne
+  // rafraichis pas"), même solution que relief.lu (voir PublicView.jsx et
+  // db/schema-22-realtime-bags.sql pour la publication Postgres
+  // correspondante, à exécuter une fois par l'utilisateur). Un INSERT
+  // déclenche un loadBags() complet plutôt qu'une fusion manuelle : le
+  // payload réaltime ne contient que les colonnes de "bags", pas la
+  // jointure merchants(...) dont BagCard/BagDetailPage ont besoin pour
+  // afficher le nom/l'adresse du commerçant.
+  useEffect(() => {
+    function isStillListed(row) {
+      return row.status === "active" || row.status === "sold_out";
+    }
+
+    const channel = supabase
+      .channel("public-bags-changes")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "bags" }, () => loadBags())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "bags" }, (payload) => {
+        setBags((current) => {
+          if (!current) return current;
+          const exists = current.some((b) => b.id === payload.new.id);
+          if (!exists) return current;
+          if (!isStillListed(payload.new)) {
+            return current.filter((b) => b.id !== payload.new.id);
+          }
+          // Ne garde que les colonnes propres à "bags" du payload — merchants(...)
+          // vient de la jointure initiale et n'existe pas dans payload.new.
+          return current.map((b) => (b.id === payload.new.id ? { ...b, ...payload.new, merchants: b.merchants } : b));
+        });
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "bags" }, (payload) => {
+        setBags((current) => (current ? current.filter((b) => b.id !== payload.old.id) : current));
+      })
+      .subscribe();
+
+    return () => supabase.removeChannel(channel);
   }, []);
 
   // Retour de Stripe Checkout — voir create-checkout-session (success_url/
