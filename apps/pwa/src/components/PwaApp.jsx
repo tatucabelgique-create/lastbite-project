@@ -306,6 +306,7 @@ export default function PwaApp({
                       rating={ratings[bag.merchant_id]}
                       isFavorite={favoriteIds.has(bag.merchant_id)}
                       onToggleFavorite={user ? toggleFavorite : undefined}
+                      showReserveButton
                     />
                   ))}
                 </div>
@@ -380,6 +381,7 @@ export default function PwaApp({
                     rating={ratings[bag.merchant_id]}
                     isFavorite
                     onToggleFavorite={toggleFavorite}
+                    showReserveButton
                   />
                 ))}
               </div>

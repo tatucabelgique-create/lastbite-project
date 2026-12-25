@@ -21,6 +21,7 @@ export default function BagCarousel({ title, bags, onReserve, ratings, favoriteI
               rating={ratings[bag.merchant_id]}
               isFavorite={favoriteIds.has(bag.merchant_id)}
               onToggleFavorite={onToggleFavorite}
+              showReserveButton
             />
           </div>
         ))}

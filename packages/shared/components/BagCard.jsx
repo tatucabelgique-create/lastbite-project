@@ -44,7 +44,7 @@ function useCountdown(startISO, endISO) {
   return `Ferme dans ${formatDuration(end - now)}`;
 }
 
-export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFavorite }) {
+export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFavorite, showReserveButton }) {
   const countdown = useCountdown(bag.pickup_start, bag.pickup_end);
   // bag.soldOut vient déjà pré-calculé de sortedBags (App.jsx) dans tous les
   // cas réels d'utilisation — ce repli ne sert qu'à ne jamais regresser
@@ -63,26 +63,35 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
   // logique que relief.lu.
   const thumbUrl = bag.image_url || bag.merchants?.banner_url;
 
-  // Carte entière cliquable, pas de bouton "Réserver" dessus — le vrai TGTG
-  // n'en a pas sur sa grille (capture d'écran utilisateur à l'appui) : on
-  // tape la carte pour aller sur la fiche produit, la réservation elle-même
-  // ne se décide que là-bas (ou dans la modale PWA pour onReserve=openReserve).
+  // Carte entière cliquable SEULEMENT sur le web (showReserveButton absent) —
+  // le vrai TGTG n'a pas de bouton sur sa grille (capture d'écran utilisateur
+  // à l'appui) : on tape la carte pour aller sur la fiche produit, une simple
+  // navigation sans conséquence. Dans la PWA (showReserveButton=true),
+  // onReserve ouvre directement le vrai flux de réservation (paiement) — une
+  // vraie action métier, pas juste une navigation (retour utilisateur :
+  // "garder le bouton reserver sur la PWA c'est la logique metier"), donc la
+  // carte elle-même ne déclenche rien et seul le bouton explicite réserve,
+  // pour éviter qu'un tap par inadvertance sur la carte n'ouvre le paiement.
   function handleCardClick() {
-    if (!soldOut) onReserve(bag);
+    if (!showReserveButton && !soldOut) onReserve(bag);
   }
 
   return (
     <div
       className={`card ${soldOut ? "is-sold-out" : ""}`}
-      onClick={handleCardClick}
-      role="button"
-      tabIndex={soldOut ? -1 : 0}
-      onKeyDown={(e) => {
-        if (!soldOut && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          handleCardClick();
-        }
-      }}
+      onClick={showReserveButton ? undefined : handleCardClick}
+      role={showReserveButton ? undefined : "button"}
+      tabIndex={showReserveButton || soldOut ? -1 : 0}
+      onKeyDown={
+        showReserveButton
+          ? undefined
+          : (e) => {
+              if (!soldOut && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                handleCardClick();
+              }
+            }
+      }
     >
       <div className="thumb" style={thumbUrl ? { backgroundImage: `url('${thumbUrl}')` } : undefined}>
         {!thumbUrl && "🥡"}
@@ -131,6 +140,19 @@ export default function BagCard({ bag, onReserve, rating, isFavorite, onToggleFa
             )}
             <span className="price">{(bag.price_cents / 100).toFixed(2)} €</span>
           </span>
+          {showReserveButton && (
+            <button
+              type="button"
+              className="btn small"
+              disabled={soldOut}
+              onClick={(e) => {
+                e.stopPropagation();
+                onReserve(bag);
+              }}
+            >
+              {soldOut ? "Épuisé" : "Réserver"}
+            </button>
+          )}
         </div>
         {!soldOut && <div className="pill-base co2-pill">🌍 ~{CO2_KG_PER_BAG} kg CO₂ économisés</div>}
       </div>
