@@ -86,7 +86,7 @@ export default function AdminBilling() {
                 <th>Unités</th>
                 <th>CA brut</th>
                 <th>Commission 21%</th>
-                <th>Net LastBite</th>
+                <th>Net commerçant</th>
                 <th></th>
               </tr>
             </thead>
@@ -127,7 +127,7 @@ export default function AdminBilling() {
             <tfoot>
               <tr>
                 <td colSpan={5}>
-                  <strong>Total net LastBite</strong>
+                  <strong>Total net commerçants</strong>
                 </td>
                 <td colSpan={2}>
                   <strong>{fmt(totalBalance)} €</strong>
@@ -135,6 +135,9 @@ export default function AdminBilling() {
               </tr>
             </tfoot>
           </table>
+          <span className="field-hint">
+            Commission 21% = ce que LastBite garde. Net commerçant = le reste, à verser/déjà versé au commerçant.
+          </span>
         </div>
       )}
     </div>

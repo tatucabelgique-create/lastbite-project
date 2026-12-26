@@ -54,7 +54,7 @@ export default function AdminStats() {
     function summarize(list) {
       const grossCents = list.reduce((sum, r) => sum + (r.bags?.price_cents ?? 0) * r.quantity, 0);
       const commissionCents = Math.round(grossCents * COMMISSION_RATE);
-      return { count: list.length, grossCents, netCents: grossCents - commissionCents };
+      return { count: list.length, grossCents, commissionCents, netCents: grossCents - commissionCents };
     }
 
     const paid = reservations.filter((r) => r.payment_status === "paid");
@@ -106,8 +106,12 @@ export default function AdminStats() {
               <span>brut</span>
             </div>
             <div className="profile-stat">
+              <b>{(data.commissionCents / 100).toFixed(2)} €</b>
+              <span>commission LastBite</span>
+            </div>
+            <div className="profile-stat">
               <b>{(data.netCents / 100).toFixed(2)} €</b>
-              <span>net LastBite</span>
+              <span>net commerçants</span>
             </div>
           </div>
         </div>
@@ -134,7 +138,10 @@ export default function AdminStats() {
           <span>sachets publiés</span>
         </div>
       </div>
-      <span className="field-hint">Net LastBite = brut moins la commission (21% hors TVA) — même calcul que côté commerçant.</span>
+      <span className="field-hint">
+        "Net commerçants" = ce qui revient aux commerçants (brut moins la commission LastBite, 21% hors TVA) — pas le revenu de
+        LastBite, qui est la commission elle-même.
+      </span>
     </div>
   );
 }
