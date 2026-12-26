@@ -225,6 +225,41 @@ const CONTENT = {
         },
       ],
     },
+    parrainage: {
+      title: "Conditions du programme de parrainage",
+      paragraphs: [
+        `Les présentes conditions complètent les CGU Clients et régissent le programme de parrainage ${BRAND}, édité par ${COMPANY}, ${ADDRESS}.`,
+        {
+          heading: "1. Comment fonctionne le programme",
+          text: `Le programme permet à un utilisateur ayant déjà un compte (le "Parrain") d'inviter des amis n'ayant pas encore de compte (les "Utilisateurs parrainés"). Dès que l'Utilisateur parrainé effectue et paie sa première réservation d'un panier surprise sur ${BRAND}, le Parrain reçoit automatiquement un bon de réduction de 2,50 €.`,
+        },
+        {
+          heading: "2. Comment parrainer un ami",
+          text: "Partagez votre lien de parrainage unique depuis l'onglet « Profil » (encart « Ensemble, c'est mieux ») ou depuis « Gestion de compte » > « Inviter des amis ». Votre ami doit utiliser ce lien pour s'inscrire : une inscription sans passer par ce lien n'ouvre droit à aucun bon.",
+        },
+        {
+          heading: "3. Conditions de participation",
+          text: "Le programme est réservé aux utilisateurs n'ayant jamais effectué de réservation payée sur notre plateforme. Un utilisateur ne peut pas se parrainer lui-même. Le bon est crédité automatiquement, sans démarche supplémentaire de la part du Parrain ou de l'Utilisateur parrainé.",
+        },
+        {
+          heading: "4. Utilisation du bon",
+          text: `Le bon est appliqué automatiquement (déduit du montant dû) lors de la prochaine réservation payante du Parrain sur ${BRAND} — il ne peut pas être choisi comme moyen de paiement alternatif, ni transféré, revendu ou échangé contre de l'argent. À la date des présentes conditions, les bons de parrainage n'ont pas de date d'expiration ; nous vous informerions avant toute évolution de cette politique.`,
+        },
+        {
+          heading: "5. Modification et fin du programme",
+          text: `${BRAND} peut à tout moment modifier, suspendre ou mettre fin au programme de parrainage. En cas de suspension ou de fin du programme, aucun nouveau bon ne sera délivré, mais les bons déjà crédités restent utilisables normalement.`,
+        },
+        {
+          heading: "6. Usage abusif",
+          text: `${BRAND} se réserve le droit de suspendre ou révoquer la participation d'un utilisateur, et le cas échéant son compte, en cas d'usage frauduleux ou abusif du programme (comptes fictifs, parrainages croisés organisés entre comptes détenus par la même personne, etc.).`,
+        },
+        {
+          heading: "7. Données personnelles",
+          text: "Les données nécessaires au fonctionnement du programme (lien de parrainage utilisé, association entre le compte du Parrain et celui de l'Utilisateur parrainé) sont traitées dans les conditions décrites dans notre politique de confidentialité.",
+        },
+        { heading: "8. Contact", text: `Pour toute question relative au programme de parrainage : ${CONTACT} — ${COMPANY}, ${ADDRESS}.` },
+      ],
+    },
   },
   de: {
     mentions: {
@@ -414,6 +449,41 @@ const CONTENT = {
           heading: "4. Ihre Wahl verwalten",
           text: "Sie können Ihre Wahl jederzeit über den Link „Cookies verwalten“ am Seitenende ändern oder Cookies direkt in Ihren Browser-Einstellungen löschen. Die Ablehnung nicht notwendiger Cookies beeinträchtigt Ihren Zugang zum Dienst nicht — nur die Reichweitenmessung und Werbung sind betroffen.",
         },
+      ],
+    },
+    parrainage: {
+      title: "Bedingungen des Empfehlungsprogramms",
+      paragraphs: [
+        `Diese Bedingungen ergänzen die AGB Kund:innen und regeln das Empfehlungsprogramm von ${BRAND}, herausgegeben von ${COMPANY}, ${ADDRESS}.`,
+        {
+          heading: "1. Wie das Programm funktioniert",
+          text: `Das Programm erlaubt es Nutzer:innen mit bestehendem Konto (den "Werbenden"), Freund:innen ohne Konto (die "geworbenen Nutzer:innen") einzuladen. Sobald die geworbene Person ihre erste Reservierung einer Überraschungstüte auf ${BRAND} abschließt und bezahlt, erhält die werbende Person automatisch einen Gutschein über 2,50 €.`,
+        },
+        {
+          heading: "2. Wie Sie Freund:innen einladen",
+          text: "Teilen Sie Ihren persönlichen Empfehlungslink über den Tab „Profil“ (Banner „Gemeinsam ist besser“) oder über „Kontoeinstellungen“ > „Freunde einladen“. Ihre Freund:innen müssen diesen Link zur Registrierung verwenden — eine Registrierung ohne diesen Link begründet keinen Anspruch auf einen Gutschein.",
+        },
+        {
+          heading: "3. Teilnahmebedingungen",
+          text: "Das Programm steht nur Personen offen, die noch nie eine bezahlte Reservierung auf unserer Plattform abgeschlossen haben. Eine Selbstempfehlung ist ausgeschlossen. Der Gutschein wird automatisch gutgeschrieben, ohne weiteres Zutun der werbenden oder geworbenen Person.",
+        },
+        {
+          heading: "4. Einlösung des Gutscheins",
+          text: `Der Gutschein wird automatisch (vom fälligen Betrag abgezogen) bei der nächsten kostenpflichtigen Reservierung der werbenden Person auf ${BRAND} angewendet — er kann nicht als alternative Zahlungsmethode gewählt, übertragen, weiterverkauft oder gegen Geld eingetauscht werden. Zum Zeitpunkt dieser Bedingungen haben Empfehlungsgutscheine kein Ablaufdatum; wir würden Sie vor einer Änderung dieser Regelung informieren.`,
+        },
+        {
+          heading: "5. Änderung und Beendigung des Programms",
+          text: `${BRAND} kann das Empfehlungsprogramm jederzeit ändern, aussetzen oder beenden. Bei Aussetzung oder Beendigung werden keine neuen Gutscheine mehr ausgestellt, bereits gutgeschriebene Gutscheine bleiben jedoch normal nutzbar.`,
+        },
+        {
+          heading: "6. Missbrauch",
+          text: `${BRAND} behält sich das Recht vor, die Teilnahme einer Person und gegebenenfalls deren Konto bei betrügerischer oder missbräuchlicher Nutzung des Programms zu sperren (Fake-Konten, organisierte Kreuzempfehlungen zwischen Konten derselben Person usw.).`,
+        },
+        {
+          heading: "7. Personenbezogene Daten",
+          text: "Die für den Betrieb des Programms erforderlichen Daten (verwendeter Empfehlungslink, Verknüpfung zwischen dem Konto der werbenden und der geworbenen Person) werden gemäß unserer Datenschutzrichtlinie verarbeitet.",
+        },
+        { heading: "8. Kontakt", text: `Für Fragen zum Empfehlungsprogramm: ${CONTACT} — ${COMPANY}, ${ADDRESS}.` },
       ],
     },
   },

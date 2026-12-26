@@ -6,12 +6,14 @@ const STEP_ICONS = ["👤", "🔗", "🔔", "✅"];
 // lib/referral.js. Redesigné façon TGTG (captures fournies par
 // l'utilisateur) : photo + CTA simple (plus de champ lien visible, le
 // partage natif/presse-papier suffit), lien "Voir les conditions
-// complètes" (ouvre les CGU clients générales en attendant un texte dédié
-// au parrainage — pas inventé ici), section "Comment ça marche" à 4
-// étapes. Le lien pointe directement vers /app/?ref=<son id> : capturé par
-// captureReferralParam() (PwaRoot.jsx) au prochain montage de l'ami, puis
-// rattaché à son profil dès qu'il se connecte (claimReferral(),
-// useAppCore.js).
+// complètes" (ouvre LegalModal type="parrainage" — texte propre à
+// LastBite, PAS une copie des conditions TGTG envoyées en référence par
+// l'utilisateur : adapté au fonctionnement réel du programme ici, sans
+// date d'expiration ni restriction géographique puisque notre système n'en
+// applique aucune), section "Comment ça marche" à 4 étapes. Le lien pointe
+// directement vers /app/?ref=<son id> : capturé par captureReferralParam()
+// (PwaRoot.jsx) au prochain montage de l'ami, puis rattaché à son profil
+// dès qu'il se connecte (claimReferral(), useAppCore.js).
 export default function InviteFriendsScreen({ t, userId, onClose, onOpenLegal, onOpenNotifications }) {
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/app/?ref=${userId}`;
@@ -65,7 +67,7 @@ export default function InviteFriendsScreen({ t, userId, onClose, onOpenLegal, o
           <button type="button" className="btn block" onClick={handleShare}>
             {copied ? t("pwa.referral.copied") : t("pwa.referral.share")}
           </button>
-          <button type="button" className="link-btn" style={{ display: "block", margin: "12px auto 0" }} onClick={() => onOpenLegal("cguClients")}>
+          <button type="button" className="link-btn" style={{ display: "block", margin: "12px auto 0" }} onClick={() => onOpenLegal("parrainage")}>
             {t("pwa.referral.terms")}
           </button>
         </div>
