@@ -1895,6 +1895,33 @@ PWA iOS. Une fois réactivées, réception confirmée par l'utilisateur. Les
 4 outils du dashboard admin sont donc maintenant tous vérifiés en
 conditions réelles avec le vrai compte admin.
 
+## Profil client — roue crantée en SVG + stats cliquables façon TGTG (2026-12-26)
+
+Suite à une comparaison directe avec des captures TGTG fournies par
+l'utilisateur :
+- **Roue crantée** (`PwaApp.jsx`) : l'emoji ⚙️ remplacé par une icône SVG
+  trait (`currentColor`, navy) — rendu net et cohérent avec les icônes
+  Liste/Carte déjà en SVG côté web, plutôt que l'emoji dépendant de la
+  police système.
+- **Fond crème harmonisé** : la roue ET les 3 stats (réservations/
+  commerces/économisé) utilisent maintenant `var(--paper)` au lieu du
+  blanc — confirmé que `--paper` (#efe6d3) existe bien dans le CSS
+  (malentendu initial de l'utilisateur).
+- **Les 3 stats sont cliquables** (`PwaApp.jsx`, `PwaRoot.jsx`,
+  `EconomiesScreen.jsx` nouveau) :
+  - Réservations et Commerces ouvrent toutes les deux `ReservationsModal.jsx`
+    existant (pas de concept "par commerçant" séparé chez TGTG non plus,
+    confirmé par l'utilisateur — "commerces reprends les données commandes").
+  - Économisé ouvre un nouvel écran avec navigation mois par mois (‹ Mois
+    Année ›, calculée uniquement sur les réservations payées) : paniers
+    sauvés, valeur initiale, payé, économies du mois + un total général
+    en bas de l'écran — adapté des captures TGTG "Vos commandes"/
+    "Économies réalisées".
+
+Tout vérifié visuellement (clics, calculs, navigation entre mois) avec
+des données de test temporaires avant de pousser. Commits `52da237`,
+`65ba304`, `b6ac802`.
+
 ## À faire / points ouverts
 
 - **Ballon du splash PWA — dégradé + "L" navy non résolu** (2026-12-23,

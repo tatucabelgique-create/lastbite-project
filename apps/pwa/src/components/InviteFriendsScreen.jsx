@@ -1,13 +1,18 @@
 import { useState } from "react";
 
-// "Inviter des amis" (Profil → Gestion de compte) — voir
-// db/schema-24-referral-vouchers.sql et lib/referral.js. Le lien pointe
-// directement vers /app/?ref=<son id> : capturé par captureReferralParam()
-// (PwaRoot.jsx) au prochain montage de l'ami, puis rattaché à son profil
-// dès qu'il se connecte (claimReferral(), useAppCore.js). Partage natif si
-// possible (même repli que InstallPrompt.jsx pour l'installation), sinon
-// copie dans le presse-papier.
-export default function InviteFriendsScreen({ t, userId, onClose }) {
+const STEP_ICONS = ["👤", "🔗", "🔔", "✅"];
+
+// "Inviter des amis" — voir db/schema-24-referral-vouchers.sql et
+// lib/referral.js. Redesigné façon TGTG (captures fournies par
+// l'utilisateur) : photo + CTA simple (plus de champ lien visible, le
+// partage natif/presse-papier suffit), lien "Voir les conditions
+// complètes" (ouvre les CGU clients générales en attendant un texte dédié
+// au parrainage — pas inventé ici), section "Comment ça marche" à 4
+// étapes. Le lien pointe directement vers /app/?ref=<son id> : capturé par
+// captureReferralParam() (PwaRoot.jsx) au prochain montage de l'ami, puis
+// rattaché à son profil dès qu'il se connecte (claimReferral(),
+// useAppCore.js).
+export default function InviteFriendsScreen({ t, userId, onClose, onOpenLegal, onOpenNotifications }) {
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/app/?ref=${userId}`;
 
@@ -27,9 +32,17 @@ export default function InviteFriendsScreen({ t, userId, onClose }) {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Presse-papier indisponible (contexte non sécurisé, permission
-      // refusée) — le lien reste visible et sélectionnable à la main.
+      // refusée) — rien d'autre à proposer ici, pas de champ texte en repli
+      // (design volontairement épuré, voir capture TGTG).
     }
   }
+
+  const steps = [
+    { title: t("pwa.referral.step1Title"), text: t("pwa.referral.step1Text") },
+    { title: t("pwa.referral.step2Title"), text: t("pwa.referral.step2Text") },
+    { title: t("pwa.referral.step3Title"), text: t("pwa.referral.step3Text"), link: t("pwa.referral.step3Link"), onLink: onOpenNotifications },
+    { title: t("pwa.referral.step4Title"), text: t("pwa.referral.step4Text") },
+  ];
 
   return (
     <div className="reservations-screen">
@@ -40,17 +53,46 @@ export default function InviteFriendsScreen({ t, userId, onClose }) {
         <h2>{t("pwa.referral.title")}</h2>
       </div>
       <div className="reservations-screen-body">
-        <div className="panel">
-          <h2 style={{ marginBottom: 10 }}>{t("pwa.referral.heading")}</h2>
+        <div className="referral-hero-panel">
+          <h2>{t("pwa.referral.heading")}</h2>
           <p className="page-sub" style={{ color: "var(--ink-dim)" }}>
             {t("pwa.referral.text")}
           </p>
-          <div className="field" style={{ marginTop: 14 }}>
-            <input type="text" readOnly value={link} onFocus={(e) => e.target.select()} />
-          </div>
-          <button type="button" className="btn block" style={{ marginTop: 10 }} onClick={handleShare}>
+          <div
+            className="referral-hero-photo"
+            style={{ backgroundImage: "url('https://images.pexels.com/photos/8165323/pexels-photo-8165323.jpeg?auto=compress&cs=tinysrgb&w=800')" }}
+          />
+          <button type="button" className="btn block" onClick={handleShare}>
             {copied ? t("pwa.referral.copied") : t("pwa.referral.share")}
           </button>
+          <button type="button" className="link-btn" style={{ display: "block", margin: "12px auto 0" }} onClick={() => onOpenLegal("cguClients")}>
+            {t("pwa.referral.terms")}
+          </button>
+        </div>
+
+        <h3 className="settings-section-title" style={{ marginTop: 24 }}>
+          {t("pwa.referral.howItWorks")}
+        </h3>
+        <div className="panel">
+          {steps.map((step, i) => (
+            <div key={i} className="referral-step-row">
+              <span className="referral-step-icon">{STEP_ICONS[i]}</span>
+              <div>
+                <b>{step.title}</b>
+                <p className="page-sub" style={{ margin: "2px 0 0" }}>
+                  {step.text}
+                  {step.link && (
+                    <>
+                      {" "}
+                      <button type="button" className="link-btn" onClick={step.onLink}>
+                        {step.link}
+                      </button>
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

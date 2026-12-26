@@ -410,6 +410,34 @@ p { margin: 0 0 8px; line-height: 1.5; }
 }
 .economies-total-row { background: var(--paper); font-weight: 800; }
 .economies-total-row b { font-size: 16px; }
+
+/* Bannière parrainage (accueil Profil) + écran "Inviter des amis" redessiné
+   façon TGTG — voir InviteFriendsScreen.jsx, PwaApp.jsx. */
+.referral-banner {
+  display: block; width: 100%; text-align: left; border: 1px solid var(--line); padding: 0; border-radius: 16px;
+  overflow: hidden; background: var(--paper); margin-bottom: 16px; font: inherit; cursor: pointer;
+}
+.referral-banner-text { padding: 16px 16px 14px; }
+.referral-banner-text h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: var(--navy); }
+.referral-banner-text p { margin: 0; font-size: 13px; color: var(--ink); max-width: 36ch; }
+.referral-banner-photo { position: relative; height: 130px; background-size: cover; background-position: center; }
+.referral-banner-arrow {
+  position: absolute; right: 12px; bottom: 12px; width: 42px; height: 42px; border-radius: 100%;
+  background: var(--honey); display: flex; align-items: center; justify-content: center; color: #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+}
+.referral-hero-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; text-align: center; }
+.referral-hero-panel h2 { font-size: 19px; margin-bottom: 8px; }
+.referral-hero-photo {
+  height: 160px; border-radius: 14px; background-size: cover; background-position: center; margin: 16px 0;
+}
+.referral-step-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
+.referral-step-row + .referral-step-row { border-top: 1px solid var(--line); }
+.referral-step-row b { font-size: 14px; color: var(--ink); display: block; }
+.referral-step-icon {
+  width: 34px; height: 34px; border-radius: 100%; background: var(--paper); flex-shrink: 0; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+}
 .account-section-title { font-size: 15px; font-weight: 800; margin: 4px 0 6px; }
 .settings-row:disabled { opacity: 1; } /* ligne e-mail en lecture seule : pas grisée, juste non cliquable */
 
