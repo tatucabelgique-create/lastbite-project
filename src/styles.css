@@ -320,6 +320,7 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .profile-settings-btn {
   background: var(--paper); border: 1px solid var(--line); border-radius: 50%; width: 38px; height: 38px;
   font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  color: var(--navy);
 }
 .settings-section-title { font-size: 12px; font-weight: 800; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
 .profile-stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
