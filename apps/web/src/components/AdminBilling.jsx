@@ -112,7 +112,7 @@ export default function AdminBilling() {
                   </tr>
                   {openMerchantId === inv.merchantId && (
                     <tr key={`${inv.merchantId}-detail`}>
-                      <td colSpan={7} style={{ background: "var(--paper-dim)" }}>
+                      <td colSpan={7} style={{ background: "rgba(22, 35, 44, 0.04)" }}>
                         {inv.lines.map((line, i) => (
                           <div key={i} className="page-sub" style={{ padding: "2px 0" }}>
                             {formatLineDate(line.createdAt)} — {line.title} × {line.quantity} ({fmt(line.unitPriceCents * line.quantity)} €)
