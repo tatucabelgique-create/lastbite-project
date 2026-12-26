@@ -1863,19 +1863,37 @@ pas le modèle plus riche de relief.lu.
 `AdminStats` → `AdminBilling` → `PwaInstallsStats` → `AdminMarketingPush`
 → `MerchantVerification` (inchangée).
 
-**Vérification faite** : les 2 builds (`build:web`/`build:pwa`) passent
-sans erreur après chaque phase. **Vérification non faite** (comme pour
-`MerchantDashboard.jsx`/`MerchantVerification.jsx` avant) : test en
-direct avec un vrai compte admin (2FA) — pas d'identifiants disponibles
-pour moi. `AdminView` n'est atteignable que via le bouton "Admin" de la
-nav (visible seulement si `isAdmin`), pas via un paramètre d'URL — à
-tester par l'utilisateur avec son vrai compte `contact@lastbite.eu`.
+**Mis à jour (2026-12-26), testé en direct par l'utilisateur, OK** : SQL
+(`schema-26`, `schema-27`) exécuté, `send-marketing-push` déployé sous le
+nom **`quick-service`** (corrigé dans `marketingPush.js` + table de
+correspondance ci-dessus), le tout poussé et vérifié avec le vrai compte
+admin (`contact@lastbite.eu`, 2FA).
 
-**Pas encore fait** : SQL (`schema-26`, `schema-27`) pas encore exécuté,
-`send-marketing-push` pas encore déployé (donc son vrai nom Supabase
-inconnu — à vérifier et corriger dans `marketingPush.js` juste après,
-même piège que d'habitude), rien poussé (`git push`) — en attente d'un
-"pousse" explicite.
+2 bugs réels trouvés et corrigés après ce premier test :
+- **Libellé "Net LastBite" trompeur** (`AdminStats.jsx`/`AdminBilling.jsx`) :
+  lu comme "le revenu de LastBite" alors que c'est ce qui revient aux
+  commerçants — renommé partout en "Net commerçant(s)", ajout d'une stat
+  "Commission LastBite" explicite dans la vue d'ensemble pour qu'aucun
+  chiffre ne soit ambigu sur qui reçoit quoi. Commit `38dde8f`.
+- **Ligne "Détails" de la facturation invisible** (`AdminBilling.jsx`) :
+  le fond de la ligne dépliée utilisait `--paper-dim`, qui est AUSSI la
+  couleur de texte de `.page-sub` (celle du contenu de cette même ligne)
+  — texte de la même couleur que son fond, donc invisible bien que
+  présent dans le DOM. Fond changé pour un gris neutre
+  (`rgba(22,35,44,0.04)`). Diagnostiqué et vérifié visuellement en local
+  (données de test temporaires, bypass 2FA local uniquement — jamais
+  déployé, toujours annulé avant de committer) avant de pousser le vrai
+  correctif. Commit `a7c00ee`.
+
+**Push marketing testé en conditions réelles (iPhone PWA)** : 1er essai
+"envoyé à 4 personnes" côté serveur mais rien reçu — pas un bug de code
+(le Service Worker et la logique VAPID sont identiques à `notify-new-bag`,
+déjà fonctionnel). Cause réelle : les notifications étaient désactivées
+côté iOS pour la PWA (Réglages iPhone → LastBite → Notifications) —
+réglage système séparé de l'abonnement applicatif, piège classique des
+PWA iOS. Une fois réactivées, réception confirmée par l'utilisateur. Les
+4 outils du dashboard admin sont donc maintenant tous vérifiés en
+conditions réelles avec le vrai compte admin.
 
 ## À faire / points ouverts
 

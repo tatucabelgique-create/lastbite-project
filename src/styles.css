@@ -318,13 +318,13 @@ p { margin: 0 0 8px; line-height: 1.5; }
    une fois l'avis posté. ---------- */
 .profile-tab-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .profile-settings-btn {
-  background: #fff; border: 1px solid var(--line); border-radius: 50%; width: 38px; height: 38px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 50%; width: 38px; height: 38px;
   font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .settings-section-title { font-size: 12px; font-weight: 800; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
 .profile-stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
 .profile-stat {
-  flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px;
+  flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px;
   display: flex; flex-direction: column; gap: 2px; text-align: center;
 }
 .profile-stat b { font-size: 20px; font-weight: 800; color: var(--ink); }
