@@ -326,7 +326,7 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .profile-stats-row { display: flex; gap: 10px; margin-bottom: 16px; }
 .profile-stat {
   flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px;
-  display: flex; flex-direction: column; gap: 2px; text-align: center;
+  display: flex; flex-direction: column; gap: 2px; text-align: center; font: inherit; cursor: pointer;
 }
 .profile-stat b { font-size: 20px; font-weight: 800; color: var(--ink); }
 .profile-stat span { font-size: 11px; color: var(--ink-dim); }
@@ -391,6 +391,25 @@ p { margin: 0 0 8px; line-height: 1.5; }
   border-top: 1px solid var(--line); background: var(--bg); flex-shrink: 0; font-size: 14px; font-weight: 700; color: var(--ink);
 }
 .reservations-screen-footer b { margin-left: auto; font-size: 16px; }
+.economies-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.economies-nav {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 16px;
+  border-bottom: 1px solid var(--line); font-size: 15px;
+}
+.economies-nav-btn {
+  background: none; border: none; font-size: 22px; line-height: 1; color: var(--ink); padding: 4px 10px;
+}
+.economies-nav-btn:disabled { color: var(--line); }
+.economies-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-size: 14px; color: var(--ink); }
+.economies-row + .economies-row { border-top: 1px solid var(--line); }
+.economies-row span:nth-child(2) { flex: 1; }
+.economies-row b { font-size: 15px; color: var(--sage); }
+.economies-row-icon {
+  width: 36px; height: 36px; border-radius: 100%; background: rgba(47, 122, 82, 0.12); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.economies-total-row { background: var(--paper); font-weight: 800; }
+.economies-total-row b { font-size: 16px; }
 .account-section-title { font-size: 15px; font-weight: 800; margin: 4px 0 6px; }
 .settings-row:disabled { opacity: 1; } /* ligne e-mail en lecture seule : pas grisée, juste non cliquable */
 

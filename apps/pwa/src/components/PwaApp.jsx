@@ -15,6 +15,7 @@ import NotificationSettings from "@shared/components/NotificationSettings.jsx";
 import PickupTimeModal from "./PickupTimeModal.jsx";
 import RecommendBusinessModal from "./RecommendBusinessModal.jsx";
 import ReservationsModal from "./ReservationsModal.jsx";
+import EconomiesScreen from "./EconomiesScreen.jsx";
 import ReviewForm from "@shared/components/ReviewForm.jsx";
 import SortModal from "./SortModal.jsx";
 import AccountDetailsModal from "./AccountDetailsModal.jsx";
@@ -96,6 +97,7 @@ export default function PwaApp({
   setShowAccountModal,
   setShowAccountSettings,
   setShowCategoryModal,
+  setShowEconomies,
   setShowInviteFriends,
   setShowPaymentMethods,
   setShowVouchers,
@@ -111,6 +113,7 @@ export default function PwaApp({
   showAccountModal,
   showAccountSettings,
   showCategoryModal,
+  showEconomies,
   showInviteFriends,
   showPaymentMethods,
   showVouchers,
@@ -430,18 +433,24 @@ export default function PwaApp({
 
             {user && reservationStats && (
               <div className="profile-stats-row">
-                <div className="profile-stat">
+                {/* Les 3 stats sont cliquables (capture TGTG fournie par
+                    l'utilisateur) : Réservations et Commerces ouvrent toutes
+                    les deux la même liste de commandes (pas de concept
+                    "par commerçant" séparé chez TGTG non plus pour celle-ci,
+                    confirmé par l'utilisateur), Économisé ouvre l'écran
+                    dédié dégradé par mois. */}
+                <button type="button" className="profile-stat" onClick={() => setShowReservationsModal(true)}>
                   <b>{reservationStats.orderCount}</b>
                   <span>{t("pwa.statOrders")}</span>
-                </div>
-                <div className="profile-stat">
+                </button>
+                <button type="button" className="profile-stat" onClick={() => setShowReservationsModal(true)}>
                   <b>{reservationStats.merchantCount}</b>
                   <span>{t("pwa.statMerchants")}</span>
-                </div>
-                <div className="profile-stat">
+                </button>
+                <button type="button" className="profile-stat" onClick={() => setShowEconomies(true)}>
                   <b>{(reservationStats.savedCents / 100).toFixed(2)} €</b>
                   <span>{t("pwa.statSaved")}</span>
-                </div>
+                </button>
               </div>
             )}
 
@@ -739,6 +748,15 @@ export default function PwaApp({
           reservations={myReservations}
           onReviewDone={() => getCustomerReservations(user.id).then(setMyReservations).catch(() => {})}
           onClose={() => setShowReservationsModal(false)}
+        />
+      )}
+
+      {showEconomies && myReservations && reservationStats && (
+        <EconomiesScreen
+          reservations={myReservations}
+          lang={lang}
+          totalSavedCents={reservationStats.savedCents}
+          onClose={() => setShowEconomies(false)}
         />
       )}
 

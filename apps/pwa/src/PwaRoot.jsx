@@ -105,6 +105,9 @@ export default function PwaRoot() {
   const [showVouchers, setShowVouchers] = useState(false);
   const [showInviteFriends, setShowInviteFriends] = useState(false);
   const [showPaymentMethods, setShowPaymentMethods] = useState(false);
+  // Écran "Économies réalisées" (capture TGTG fournie par l'utilisateur) —
+  // ouvert depuis la stat "Économisé" de l'accueil Profil.
+  const [showEconomies, setShowEconomies] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showRecommendModal, setShowRecommendModal] = useState(false);
   const [showCustomerServiceModal, setShowCustomerServiceModal] = useState(false);
@@ -380,6 +383,7 @@ export default function PwaRoot() {
     setShowAccountModal,
     setShowAccountSettings,
     setShowCategoryModal,
+    setShowEconomies,
     setShowInviteFriends,
     setShowPaymentMethods,
     setShowVouchers,
@@ -393,6 +397,7 @@ export default function PwaRoot() {
     showAccountModal,
     showAccountSettings,
     showCategoryModal,
+    showEconomies,
     showInviteFriends,
     showPaymentMethods,
     showVouchers,
