@@ -92,6 +92,23 @@ export async function getMerchantReservations(merchantId) {
   return data;
 }
 
+// Dashboard admin (vue d'ensemble + facturation, voir LASTBITE.md) — toutes
+// les réservations, tous commerçants confondus. Nécessite la policy "admin
+// can read all reservations" (db/schema-26-admin-platform-stats.sql,
+// email+aal2) : un appel par un non-admin ne renverrait que ce que les
+// autres policies déjà en place laissent passer (ses propres réservations
+// client, et celles de ses propres sachets s'il est aussi commerçant), pas
+// une erreur. Pas d'email/pickup_code dans le select : inutile pour des
+// stats agrégées, évite de les exposer plus largement que nécessaire.
+export async function getAllReservations() {
+  const { data, error } = await supabase
+    .from("reservations")
+    .select("id, quantity, payment_status, created_at, bags(title, merchant_id, price_cents, merchants(business_name))")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
 // Même policy RLS que la lecture ci-dessus ("merchants can update
 // reservations on their own bags") couvre aussi l'update — un commerçant ne
 // peut valider que les retraits de SES propres sachets.

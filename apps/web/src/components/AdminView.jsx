@@ -1,13 +1,20 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@shared/lib/supabase";
 import MerchantVerification from "./MerchantVerification.jsx";
+import AdminStats from "./AdminStats.jsx";
+import AdminBilling from "./AdminBilling.jsx";
+import PwaInstallsStats from "./PwaInstallsStats.jsx";
+import AdminMarketingPush from "./AdminMarketingPush.jsx";
 
 // Même mécanisme que relief-project/src/components/AdminView.jsx : accès
 // réservé à is_admin() (vérifié côté serveur) + 2FA TOTP native de Supabase
 // (Google Authenticator/Authy) — lien magique = 1er facteur (possession de
-// l'email), code à 6 chiffres = 2e facteur. Réduit à la vérification
-// commerçant : pas de facturation, stats PWA ni push marketing côté
-// LastBite pour l'instant.
+// l'email), code à 6 chiffres = 2e facteur. Dashboard admin (voir
+// LASTBITE.md) : vue d'ensemble, vérification commerçant, facturation,
+// stats PWA, push marketing — chaque outil nouveau est nourri par une
+// policy RLS email+aal2 dédiée (jamais is_admin(), volontairement hors
+// RLS, voir schema-10-admin-verification.sql), pas par ce 2FA de page
+// à lui seul.
 export default function AdminView({ user, isAdmin }) {
   const [aal, setAal] = useState(null); // { currentLevel, nextLevel }
   const [factors, setFactors] = useState(null);
@@ -152,6 +159,10 @@ export default function AdminView({ user, isAdmin }) {
       <h1 className="page-title" style={{ color: "var(--ink)" }}>
         Admin
       </h1>
+      <AdminStats />
+      <AdminBilling />
+      <PwaInstallsStats />
+      <AdminMarketingPush />
       <MerchantVerification />
     </div>
   );

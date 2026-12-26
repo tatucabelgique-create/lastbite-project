@@ -78,6 +78,7 @@ création de chaque fonction, pas après coup :
 | `send-daily-reminders` | `rapid-worker` | Cron quotidien, rappel push |
 | `notify-new-bag` | `smart-endpoint` | Appelée après publication d'un panier, notifie les favoris |
 | `manage-payment-methods` | `hyper-action` | Lister/ajouter/supprimer une carte enregistrée (Phase 3 profil) |
+| `send-marketing-push` | `quick-service` | Push à tous les abonnés, bouton admin (dashboard admin) |
 
 `clever-api` a "Enforce JWT Verification" **décoché** (Stripe appelle avec sa
 propre signature, pas un JWT Supabase) — sécurisé par la vérification de
@@ -1813,6 +1814,68 @@ de build iOS simulateur ni de 2e confirmation du build Android en dehors
 de cette machine. Rien n'a été poussé (`git push`) non plus — en attente
 d'un "pousse" explicite. Plus aucun blocage côté code : les 2 phases sont
 complètes.
+
+## Dashboard admin — vue d'ensemble, facturation, stats PWA, push marketing (2026-12-26)
+
+L'admin ne faisait jusqu'ici que la vérification commerçant. 4 outils
+ajoutés, adaptés de `relief-project` (plan complet dans
+`/Users/mac/.claude/plans/transient-tickling-wombat.md`), mais
+**simplifiés** : LastBite n'a ni paiement en espèces, ni commission
+négociée par commerçant, ni TVA calculée (confirmé par grep sur tout
+`db/*.sql`) — la facturation ne fait donc que brut/commission 21%/net,
+pas le modèle plus riche de relief.lu.
+
+- **`db/schema-26-admin-platform-stats.sql`** : nouvelle policy `"admin
+  can read all reservations"` (email+aal2 en dur, jamais `is_admin()` —
+  cette fonction reste volontairement hors RLS, voir
+  `schema-10-admin-verification.sql`). `bags`/`merchants` étaient déjà
+  lisibles intégralement, aucune policy supplémentaire nécessaire.
+- **`packages/shared/lib/reservations.js`** : nouvelle `getAllReservations()`.
+- **`apps/web/src/components/AdminStats.jsx`** (nouveau) : vue d'ensemble
+  — ventes aujourd'hui/cette semaine/total (compte, brut, net 21%),
+  commerçants total/vérifiés/actifs, sachets publiés. Même pattern
+  d'agrégation client-side que le panneau "Ventes" de
+  `MerchantDashboard.jsx`.
+- **`packages/shared/lib/billing.js`** + **`AdminBilling.jsx`** (nouveaux) :
+  facturation hebdomadaire par commerçant (semaine précédente
+  pré-remplie), export CSV (Blob + `<a download>`). Pas de `paid_at` sur
+  `reservations` (ni chez relief.lu ni ici) — `created_at` sert de proxy,
+  raccourci assumé.
+- **`db/schema-27-pwa-installs.sql`** (table `pwa_installs`, directement
+  dans sa forme durcie email+aal2) + **`packages/shared/lib/pwaInstalls.js`**
+  (`logPwaInstall`) + **`InstallPrompt.jsx`** (2 points d'appel : détection
+  standalone+iOS une fois via `localStorage`, `appinstalled` pour
+  Android/desktop) + **`PwaInstallsStats.jsx`** (nouveau, tally côté admin).
+- **`supabase/functions/send-marketing-push/index.ts`** (nouveau) +
+  **`packages/shared/lib/marketingPush.js`** + **`AdminMarketingPush.jsx`** :
+  push à tous les abonnés. **Différence volontaire avec relief.lu** :
+  pas de secret séparé (`admin_secret`) — la fonction décode directement
+  les claims du vrai token de session admin (email+aal2), plus simple et
+  plus cohérent puisque ce bouton vit à l'intérieur d'`AdminView` (déjà
+  protégé par le TOTP natif Supabase), contrairement à la page marketing
+  de relief.lu qui est une route cachée *en dehors* de son 2FA.
+  **3e copie** du bloc VAPID/webpush (déjà dupliqué dans `notify-new-bag`
+  et `send-daily-reminders`) — pas factorisé dans ce chantier pour ne pas
+  toucher des fonctions déjà en prod sans y être invité ; piste de
+  nettoyage à part, pas faite ici.
+
+**`AdminView.jsx`** : les 4 nouveaux composants ajoutés dans l'ordre
+`AdminStats` → `AdminBilling` → `PwaInstallsStats` → `AdminMarketingPush`
+→ `MerchantVerification` (inchangée).
+
+**Vérification faite** : les 2 builds (`build:web`/`build:pwa`) passent
+sans erreur après chaque phase. **Vérification non faite** (comme pour
+`MerchantDashboard.jsx`/`MerchantVerification.jsx` avant) : test en
+direct avec un vrai compte admin (2FA) — pas d'identifiants disponibles
+pour moi. `AdminView` n'est atteignable que via le bouton "Admin" de la
+nav (visible seulement si `isAdmin`), pas via un paramètre d'URL — à
+tester par l'utilisateur avec son vrai compte `contact@lastbite.eu`.
+
+**Pas encore fait** : SQL (`schema-26`, `schema-27`) pas encore exécuté,
+`send-marketing-push` pas encore déployé (donc son vrai nom Supabase
+inconnu — à vérifier et corriger dans `marketingPush.js` juste après,
+même piège que d'habitude), rien poussé (`git push`) — en attente d'un
+"pousse" explicite.
 
 ## À faire / points ouverts
 

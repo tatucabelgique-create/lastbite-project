@@ -330,6 +330,10 @@ p { margin: 0 0 8px; line-height: 1.5; }
 .profile-stat b { font-size: 20px; font-weight: 800; color: var(--ink); }
 .profile-stat span { font-size: 11px; color: var(--ink-dim); }
 .link-btn { background: none; border: none; color: var(--navy); font-weight: 700; font-size: 13px; font-family: inherit; text-decoration: underline; }
+.admin-billing-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-billing-table th, .admin-billing-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-billing-table th { color: var(--ink-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.admin-billing-table tfoot td { border-bottom: none; border-top: 2px solid var(--line); }
 .profile-review-given { font-size: 16px; color: var(--honey); margin-top: 6px; letter-spacing: 1px; }
 
 /* ---------- Liste "Toutes les commandes / Détails du compte / ..." (bas de

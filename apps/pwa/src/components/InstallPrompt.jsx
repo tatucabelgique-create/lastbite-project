@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@shared/lib/i18n.jsx";
+import { logPwaInstall } from "@shared/lib/pwaInstalls";
+
+const IOS_INSTALL_LOGGED_KEY = "lastbite-pwa-install-logged-ios";
 
 // Détection iOS classique (pas de meilleure API disponible) — sert
 // uniquement à savoir si on doit proposer les instructions manuelles
@@ -44,6 +47,32 @@ export default function InstallPrompt() {
     };
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  // Statistiques d'installation PWA (dashboard admin, voir LASTBITE.md) —
+  // iOS n'émet jamais `appinstalled`, seul moyen de détecter une
+  // installation après coup : au montage, si déjà standalone sur iOS, on
+  // logue une seule fois par appareil (flag localStorage dédié à LastBite,
+  // nom différent de celui de relief.lu pour ne jamais confondre les 2 si
+  // jamais installées sur le même appareil).
+  useEffect(() => {
+    if (isNativeShell() || !isStandaloneNow() || !isIos()) return;
+    if (localStorage.getItem(IOS_INSTALL_LOGGED_KEY)) return;
+    localStorage.setItem(IOS_INSTALL_LOGGED_KEY, "1");
+    logPwaInstall("ios");
+  }, []);
+
+  // Android/Chrome/Edge : `appinstalled` se déclenche au moment précis de
+  // l'installation, pas besoin de flag localStorage (un seul évènement par
+  // installation réelle).
+  useEffect(() => {
+    if (isNativeShell()) return;
+    const handleInstalled = () => {
+      const isAndroid = /android/i.test(window.navigator.userAgent);
+      logPwaInstall(isAndroid ? "android" : "other");
+    };
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => window.removeEventListener("appinstalled", handleInstalled);
   }, []);
 
   if (isStandaloneNow() || isNativeShell() || dismissed) return null;
